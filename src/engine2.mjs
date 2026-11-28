@@ -4793,7 +4793,11 @@ function loadFrogChamber(room, idx, t) {
   const g = room.game;
   const L = FROG_LEVELS[idx - 1];
   g.chamber = idx;
-  g.flies = L.flies.map((f) => ({ x: f.x, y: f.y, taken: false }));
+  // Round 41 (additive only — the game is a co-op platformer, not
+  // the tongue-arcade the old spec imagined): the last fly of each
+  // chamber is GOLDEN. Eating it still counts as one fly, and it
+  // also restores one team heart.
+  g.flies = L.flies.map((f, i) => ({ x: f.x, y: f.y, taken: false, gold: i === L.flies.length - 1 }));
   g.crates = L.crates.map((c) => ({ x: c.x, y: c.y, vx: 0, vy: 0, ground: true }));
   room.players.forEach((p, i) => {
     const st = L.starts[i % L.starts.length];
@@ -4970,6 +4974,7 @@ function simulateFrogTick(room) {
       if (f && f.by == null && Math.hypot(fl.x - f.x, fl.y - f.y) < FROG_EAT_R) {
         fl.taken = true;
         g.fliesEaten = (g.fliesEaten || 0) + 1;
+        if (fl.gold) { g.hearts = Math.min(FROG_HEARTS, (g.hearts || 0) + 1); g.goldFlies = (g.goldFlies || 0) + 1; }
       }
     });
   });
@@ -5785,7 +5790,8 @@ function gameView(room, role, seat, t) {
     v.hearts = g.hearts;
     v.fliesEaten = g.fliesEaten || 0;
     v.fliesTotal = FROG_LEVELS.length * 3;
-    v.flies = (g.flies || []).map((fl, i) => ({ id: i, x: fl.x, y: fl.y, taken: !!fl.taken }));
+    v.flies = (g.flies || []).map((fl, i) => ({ id: i, x: fl.x, y: fl.y, taken: !!fl.taken, gold: !!fl.gold }));
+    v.goldFlies = g.goldFlies || 0;
     v.crates = (g.crates || []).map((c, i) => ({ id: i, x: Math.round(c.x * 100) / 100, y: Math.round(c.y * 100) / 100, vx: Math.round((c.vx || 0) * 100) / 100, vy: Math.round((c.vy || 0) * 100) / 100 }));
     v.frogs = {};
     if (g.frogs) room.players.forEach((p) => {
