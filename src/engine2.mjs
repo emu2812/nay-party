@@ -440,7 +440,7 @@ function beginRound(room) {
   } else if (g.id === 'dua-may-bay') {
     g.phase = 'fly';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FLY_MS;
-    g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [] };
+    g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [], rings: [flyRingPos(), flyRingPos(), flyRingPos()], leadSeat: null };
     g.flyVar = layoutPick(room, 'dua-may-bay', 3);
     const nClouds = g.flyVar === 1 ? 8 : g.flyVar === 2 ? 7 : 5;
     for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 3.6 });
@@ -3226,10 +3226,31 @@ function stepFly(room, t) {
   if (g.nextTickAt <= t) g.nextTickAt = t + TICK_MS;
   return true;
 }
+function flyCourseDist(room, seat) {
+  // Progress along the course in field units: each gate banked is
+  // worth ~17u (the min gate spacing), minus the distance still to
+  // fly to the current gate. Higher = further along.
+  const g = room.game;
+  const b = g.blobs[seat];
+  if (!b) return 0;
+  if (b.fin) return 10000 - b.fin;
+  const gate = g.fly.gates[seat];
+  const d = gate ? Math.hypot(gate.x - b.x, gate.y - b.y) : 0;
+  return b.gates * 17 - d;
+}
+function flyRingPos() {
+  return { x: Math.round((Math.random() * 26 - 13) * 10) / 10, y: Math.round((Math.random() * 14 - 7) * 10) / 10 };
+}
 function flyTick(room) {
   const g = room.game;
   g.tickCount += 1;
   const trk = trackStart(room);
+  // Rubber-band (Round 41, disclosed in the how-to as "luật bắt
+  // kịp"): a plane more than 8u of course behind the leader gets
+  // +6% thrust; the leader, once on the final third, gets -3%.
+  let leadSeat = null, leadDist = -1e9;
+  room.players.forEach((p) => { const cd = flyCourseDist(room, p.seat); if (cd > leadDist) { leadDist = cd; leadSeat = p.seat; } });
+  g.fly.leadSeat = leadSeat;
   const moves = {};
   room.players.forEach((p) => {
     const b = g.blobs[p.seat];
@@ -3245,6 +3266,9 @@ function flyTick(room) {
     const inCloud = g.fly.clouds.some((c) => Math.hypot(c.x - b.x, c.y - b.y) < c.r);
     b.stun = inCloud ? 4 : Math.max(0, (b.stun || 0) - 1);
     let acc = 0.055, maxV = 0.85;
+    const deficit = leadDist - flyCourseDist(room, p.seat);
+    if (deficit > 8) { acc *= 1.06; maxV *= 1.06; }
+    if (p.seat === leadSeat && b.gates >= 7) acc *= 0.97;
     if (mv.boost && b.boost > 0) { acc = 0.105; maxV = 1.3; b.boost = Math.max(0, b.boost - 1.7); }
     else b.boost = Math.min(100, b.boost + 0.55);
     if (mv.x || mv.y) {
@@ -3263,6 +3287,14 @@ function flyTick(room) {
       if (b.gates >= FLY_GATES_WIN) { b.fin = g.tickCount; g.fly.finOrder.push(p.seat); }
       else g.fly.gates[p.seat] = flyGatePos(room, p.seat);
     }
+    // Boost rings (Round 41): fly through one to refill the boost
+    // meter completely; the ring then relocates.
+    (g.fly.rings || []).forEach((rg) => {
+      if (Math.hypot(rg.x - b.x, rg.y - b.y) < 1.8) {
+        b.boost = 100;
+        const np = flyRingPos(); rg.x = np.x; rg.y = np.y;
+      }
+    });
   });
   const alive = room.players.filter((p) => g.blobs[p.seat] && !g.blobs[p.seat].fin);
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
@@ -5590,7 +5622,8 @@ function gameView(room, role, seat, t) {
     v.planes = {}; v.gatesMap = {}; v.gatesDone = {};
     v.layoutName = ['Cổ điển', 'Nhiều mây', 'Cổng xa'][g.flyVar || 0];
     if (g.blobs) room.players.forEach((p) => { const b = g.blobs[p.seat]; if (b) { v.planes[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: b.vx || 0, vy: b.vy || 0, gates: b.gates, boost: Math.round(b.boost), stun: b.stun || 0, fin: b.fin || 0 }; v.gatesDone[p.seat] = b.gates; } });
-    if (g.fly) { v.clouds = g.fly.clouds; room.players.forEach((p) => { if (g.fly.gates[p.seat]) v.gatesMap[p.seat] = g.fly.gates[p.seat]; }); v.finOrder = g.fly.finOrder; }
+    if (g.fly) { v.clouds = g.fly.clouds; room.players.forEach((p) => { if (g.fly.gates[p.seat]) v.gatesMap[p.seat] = g.fly.gates[p.seat]; }); v.finOrder = g.fly.finOrder; v.rings = g.fly.rings || []; v.leadSeat = g.fly.leadSeat || null;
+      v.positions = room.players.map((p) => p.seat).sort((a, b2) => flyCourseDist(room, b2) - flyCourseDist(room, a)); }
     v.blobs = v.planes;
     if (seat) v.myGate = g.fly ? g.fly.gates[seat] : null;
   } else if (g.id === 'co-vua') {

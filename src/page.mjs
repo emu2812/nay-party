@@ -162,6 +162,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .aboost { position: absolute; left: -16px; top: 30px; width: 32px; height: 5px; border-radius: 3px; background: rgba(11,14,26,.45); overflow: hidden; }
 .aboost i { display: block; height: 100%; background: #FFC93D; }
 .agate { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 6px solid #fff; z-index: 2; pointer-events: none; }
+.aring2 { position: absolute; transform: translate(-50%, -50%); font-size: 40px; z-index: 1; pointer-events: none; opacity: .9; }
 .acloud { position: absolute; transform: translate(-50%, -50%); font-size: 44px; z-index: 1; opacity: .92; pointer-events: none; }
 .pgate { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; z-index: 2; pointer-events: none; }
 .ahand { position: absolute; left: 62%; top: 34%; font-size: 24px; line-height: 1; pointer-events: none; z-index: 3; }
@@ -1574,7 +1575,7 @@ var GUIDE = {
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy 6, ĐÁ trúng ngựa địch, hoặc đưa ngựa về đích = được thảy thêm lượt. Ba số 6 liên tiếp thì mất lượt', 'Hai ngựa của bạn chung một ô = CHỐT CHẶN: địch không đá được cũng không nhảy qua được. Ô có sao là ô an toàn'] },
   'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'THỐI: còn cầm heo/bom khi có người về nhất là mất điểm vào tay họ — heo đỏ 30, heo đen 15, bom 40'] },
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
-  'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
+  'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Bay qua vòng sáng để nạp ĐẦY thanh tăng tốc ngay', 'Luật bắt kịp: ai bị bỏ xa được tăng nhẹ lực đẩy, người dẫn đầu ở 3 cổng cuối bị giảm nhẹ — đoàn đua luôn sát nhau. Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
@@ -2446,6 +2447,7 @@ function hostStage(v) {
     for (var fI3 = 0; fI3 < v.players.length; fI3++) { var fp4 = v.players[fI3]; h += '<span class="scorechip" style="border:2px solid ' + COLORS[fp4.color] + '">✈ ' + esc(fp4.name) + ' · ⭕ <b id="flygates-' + fp4.seat + '">' + (g.gatesDone ? (g.gatesDone[fp4.seat] || 0) : 0) + '</b>/10</span>'; }
     h += '</div>';
     h += '<div class="afield flysky" id="afield">';
+    (g.rings || []).forEach(function (rg, rgi) { h += '<div class="aring2" id="aring-' + rgi + '" style="left:' + PX(rg.x) + '%;top:' + PY(rg.y) + '%">' + String.fromCharCode(0x2B55) + '</div>'; });
     (g.clouds || []).forEach(function (c) { h += '<div class="acloud" style="left:' + PX(c.x) + '%;top:' + PY(c.y) + '%">\u26C8\uFE0F</div>'; });
     for (var fI4 = 0; fI4 < v.players.length; fI4++) {
       var fp5 = v.players[fI4]; var fb = g.planes ? g.planes[fp5.seat] : null;
@@ -2564,7 +2566,10 @@ function chessBoardHTML(g, playSeat, legal, flip, small) {
   return h + '</div>';
 }
 function chessSideHTML(v, g) {
-  var h = '<div class="chside"><h3>Quân đã ăn</h3>';
+  var PV = { P: 1, N: 3, B: 3, R: 3, Q: 5, K: 0 };
+  var mat = function (arr) { var s = 0; (arr || []).forEach(function (pc) { s += PV[pc.toUpperCase()] || 0; }); return s; };
+  var diff = mat(g.capByW) - mat(g.capByB);
+  var h = '<div class="chside"><h3>Quân đã ăn' + (diff !== 0 ? ' · <span style="color:#B7791F">' + (diff > 0 ? '⚪ Trắng +' + diff : '⚫ Đen +' + (-diff)) + '</span>' : '') + '</h3>';
   h += '<div class="chcap">' + (g.capByW || []).map(chessGlyphSpan).join('') + '</div>';
   h += '<div class="chcap">' + (g.capByB || []).map(chessGlyphSpan).join('') + '</div>';
   h += '<h3 style="margin-top:10px">Nước đi</h3>';
@@ -3768,10 +3773,11 @@ function patchPositions(v) {
       if (bst) { var bw = Math.round((pb.boost || 0) / 10) * 10; if (bst._bw !== bw) { bst._bw = bw; bst.style.width = bw + '%'; } }
       setT(el('flygates-' + pSeat), '' + (pb.gates || 0));
     }
+    if (g.rings) for (var rgi2 = 0; rgi2 < g.rings.length; rgi2++) { var rn = el('aring-' + rgi2); if (rn) moveEl(rn, g.rings[rgi2].x, g.rings[rgi2].y, 'std'); }
     if (g.gatesMap) {
       var gItems = [];
       for (var gSeat in g.gatesMap) { var gm = g.gatesMap[gSeat]; var gp2 = playerOf(v, +gSeat); gItems.push({ id: gSeat, x: gm.x, y: gm.y, vx: 0, vy: 0, color: gp2 ? gp2.color : 0, n: g.gatesDone ? (g.gatesDone[gSeat] || 0) : 0 }); }
-      syncDyn(gItems, 'agate-', 'agate', function (n, it) { n.style.borderColor = COLORS[it.color]; n.innerHTML = '<span id="agateN-' + it.id + '" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)"></span>'; });
+      syncDyn(gItems, 'agate-', 'agate', function (n, it) { n.style.borderColor = (it.n >= 7) ? '#FFD23E' : COLORS[it.color]; n.innerHTML = '<span id="agateN-' + it.id + '" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)"></span>'; });
       for (var gSeat2 in g.gatesMap) setT(el('agateN-' + gSeat2), '' + ((g.gatesDone ? (g.gatesDone[gSeat2] || 0) : 0) + 1));
     }
   }
