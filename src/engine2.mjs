@@ -1828,12 +1828,14 @@ function processGuns(room, moves) {
       g.facing[p.seat] = { x: mv.x / dd, y: mv.y / dd };
     }
     if (mv.burst && g.fireCd[p.seat] <= 0) {
+      // Tank Trouble rule (Round 41): at most 5 of your shells alive.
+      if (g.id === 'xe-tank' && g.shells.reduce((n, s) => n + (s.seat === p.seat ? 1 : 0), 0) >= 5) return;
       const f = g.facing[p.seat] || { x: 1, y: 0 };
       g.shellSeq += 1;
       g.shells.push({
         id: g.shellSeq, seat: p.seat,
         x: Math.round((b.x + f.x * 1.1) * 100) / 100, y: Math.round((b.y + f.y * 1.1) * 100) / 100,
-        vx: f.x * SHELL_SPEED, vy: f.y * SHELL_SPEED,
+        vx: f.x * SHELL_SPEED, vy: f.y * SHELL_SPEED, bounces: 0, age: 0,
       });
       g.fireCd[p.seat] = SHELL_CD_TICKS;
     }
@@ -1842,25 +1844,44 @@ function processGuns(room, moves) {
 // Shells fly straight; they die on cover walls and out of bounds, and
 // hit the first valid target: enemy players (never the owner, never an
 // invulnerable one — the shell passes through those) and/or slimes.
+// Xe Tăng passes opts.ricochet (Tank Trouble, Round 41): shells bounce
+// off hard walls and the arena edge at true angles, live ~4s or 6
+// bounces, and after the first bounce they can kill their own owner.
 function stepShells(room, opts) {
   const g = room.game;
   const keep = [];
   for (const s of g.shells) {
+    const px = s.x, py = s.y;
     s.x += s.vx; s.y += s.vy;
-    let dead = Math.abs(s.x) > 16.5 || Math.abs(s.y) > 9.5; // out of the wide field
+    s.age = (s.age || 0) + 1;
+    let dead = false;
+    if (opts.ricochet) {
+      if (s.age > 64 || (s.bounces || 0) > 6) dead = true;
+      if (!dead && Math.abs(s.x) > 16.4) { s.vx = -s.vx; s.x = Math.sign(s.x) * 16.4; s.bounces = (s.bounces || 0) + 1; }
+      if (!dead && Math.abs(s.y) > 9.4) { s.vy = -s.vy; s.y = Math.sign(s.y) * 9.4; s.bounces = (s.bounces || 0) + 1; }
+    } else {
+      dead = Math.abs(s.x) > 16.5 || Math.abs(s.y) > 9.5; // out of the wide field
+    }
     if (!dead && opts.walls) {
       const wi = opts.walls.findIndex((w) => s.x >= w.x - 0.1 && s.x <= w.x + w.w + 0.1 && s.y >= w.y - 0.1 && s.y <= w.y + w.h + 0.1);
       if (wi >= 0) {
-        dead = true;
+        const w = opts.walls[wi];
         // Wooden crates (tank layout 3) are destroyed by the hit; the
         // walls array IS the game's live block list, so the view and
         // the bots' line-of-sight update on their own.
-        if (opts.walls[wi].soft) opts.walls.splice(wi, 1);
+        if (w.soft) { opts.walls.splice(wi, 1); dead = true; }
+        else if (opts.ricochet) {
+          if (px < w.x - 0.1 || px > w.x + w.w + 0.1) { s.vx = -s.vx; s.x = px < w.x ? w.x - 0.11 : w.x + w.w + 0.11; }
+          else if (py < w.y - 0.1 || py > w.y + w.h + 0.1) { s.vy = -s.vy; s.y = py < w.y ? w.y - 0.11 : w.y + w.h + 0.11; }
+          else { s.vx = -s.vx; s.vy = -s.vy; s.x = px; s.y = py; }
+          s.bounces = (s.bounces || 0) + 1;
+          if (s.bounces > 6) dead = true;
+        } else dead = true;
       }
     }
     if (!dead && opts.hitPlayers) {
       for (const q of room.players) {
-        if (q.seat === s.seat) continue;
+        if (q.seat === s.seat && !(opts.ricochet && (s.bounces || 0) >= 1)) continue;
         const tb = g.blobs[q.seat];
         if (tb && tb.alive && (g.invuln[q.seat] || 0) <= 0 && Math.hypot(tb.x - s.x, tb.y - s.y) <= SHELL_HIT_DIST) {
           damageBlob(room, q.seat); dead = true; break;
@@ -1886,8 +1907,9 @@ function tickInvuln(room) {
 }
 
 // --- Game 17: Xe Tăng Đấu Trường (tick arena, cover blocks) ---------------
-// Tanks trade shells across a walled arena with four cover blocks
-// (slideCircle collisions; shells die on the blocks). Placement is the
+// Tanks trade shells across a walled arena with cover blocks
+// (slideCircle collisions; shells RICOCHET off the blocks and the
+// arena edge — Tank Trouble rules in stepShells). Placement is the
 // shared arena rule (finishArena): alive first by lives, then the
 // elimination order reversed.
 function stepTank(room, t) {
@@ -1915,7 +1937,7 @@ function simulateTankTick(room) {
   moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y);
   separateBlobs(room);
   processGuns(room, moves);
-  stepShells(room, { walls: g.tankBlocks || TANK_BLOCKS, hitPlayers: true });
+  stepShells(room, { walls: g.tankBlocks || TANK_BLOCKS, hitPlayers: true, ricochet: true });
   tickInvuln(room);
   snapshotPad(room);
   const aliveCount = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive).length;

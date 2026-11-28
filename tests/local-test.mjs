@@ -1229,9 +1229,13 @@ async function main() {
   assert(tv.game.facing[1].y === 1, 'tank: facing follows the last movement direction (down)');
   tv = await padTicks(tkDrv, tk1.playerToken, { a: true }, 1);
   await tkDrv.pAct(tk1.playerToken, { action: 'pad', pad: {} });
-  tv = await padTicks(tkDrv, tk1.playerToken, {}, 2);
-  assert(tv.game.shells.length === 0 && tv.game.blobs[2].lives === 2,
-    'tank: the cover block eats the shell — no shell survives, no damage dealt');
+  // RICOCHET (Round 41): the shell bounces off the block's top face,
+  // flies back up the same column — and the shooter, standing in the
+  // return path, is killed by his OWN bounced shell (owner is only
+  // immune before the first bounce).
+  tv = await pumpD(tkDrv, 125, (s) => s.game && s.game.shells.length === 0, 'ricochet shell resolves', 30);
+  assert(tv.game.blobs[1].lives === 2 && tv.game.blobs[2].lives === 2,
+    'tank: RICOCHET — own bounced shell hits the shooter (3->2 lives), opponent untouched');
   // Elimination: back to the lane, two more hits end the match. (The
   // 0.36 tolerance covers the step grid: a blob can park at a small
   // offset inside driveSeat's per-axis deadband.)
