@@ -231,6 +231,7 @@ function beginRound(room) {
     g.phase = 'dodge';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + DODGE_MS;
     g.blobs = {}; g.lasers = []; g.laserSeq = 0; g.spawnIn = 20; g.elimOrder = []; g.elimTick = {};
+    g.star = null; g.starIn = 200; g.starT = 0;
     g.dodgeVar = layoutPick(room, 'ne-dan', 3); g.laserWarn = g.dodgeVar === 2 ? 9 : LASER_WARN_TICKS;
     g.botIntent = {}; g.dashCd = {}; g.jumpCd = {}; g.shoveCd = {}; preservePads(room); g.invuln = {};
     room.players.forEach((p, i) => {
@@ -797,6 +798,11 @@ function simulateTick(room) {
     if (!b || !b.alive || !mv) return;
     if (g.shoveCd[p.seat] > 0) g.shoveCd[p.seat] -= 1;
     if (!mv.shove || g.shoveCd[p.seat] > 0) return;
+    // Committed lunge (Bloop Sumo): pressing shove ALWAYS costs the
+    // cooldown and throws your own body forward — whiffing beside the
+    // edge can throw YOU out. A hit knocks the victim harder the
+    // closer they stand to the edge (scaled by ring distance).
+    g.shoveCd[p.seat] = SHOVE_CD_TICKS;
     let foe = null, foeD = 1e9;
     room.players.forEach((q) => {
       if (q.seat !== p.seat && g.blobs[q.seat] && g.blobs[q.seat].alive) {
@@ -804,10 +810,14 @@ function simulateTick(room) {
         if (d < foeD) { foeD = d; foe = g.blobs[q.seat]; }
       }
     });
+    let lx = mv.x, ly = mv.y;
+    if (foe && foeD > 0.01 && foeD <= SHOVE_RANGE + 1.2) { lx = (foe.x - b.x) / foeD; ly = (foe.y - b.y) / foeD; }
+    const ll = Math.hypot(lx, ly);
+    if (ll > 0.01) { b.x += (lx / ll) * 0.9 * (4 / 3); b.y += (ly / ll) * 0.9 * (3 / 4); }
     if (foe && foeD <= SHOVE_RANGE && foeD > 0.01) {
-      foe.x += ((foe.x - b.x) / foeD) * SHOVE_FORCE * (4 / 3);
-      foe.y += ((foe.y - b.y) / foeD) * SHOVE_FORCE * (3 / 4);
-      g.shoveCd[p.seat] = SHOVE_CD_TICKS;
+      const edgeMul = 0.7 + 0.9 * Math.min(1.2, ellipseDist(foe, g.arenaR));
+      foe.x += ((foe.x - b.x) / foeD) * SHOVE_FORCE * edgeMul * (4 / 3);
+      foe.y += ((foe.y - b.y) / foeD) * SHOVE_FORCE * edgeMul * (3 / 4);
     }
   });
   if (g.pillar) {
@@ -918,20 +928,25 @@ function botBrainDodge(room, p) {
   g.botIntent[p.seat] = intent;
   return intent;
 }
-function spawnLaser(room) {
+function spawnLaser(room, forced) {
   const g = room.game;
-  const axis = Math.random() < 0.5 ? 'h' : 'v';
-  const kind = Math.random() < 0.62 ? 'low' : 'high';
+  const axis = forced && forced.axis ? forced.axis : (Math.random() < 0.5 ? 'h' : 'v');
+  const kind = forced && forced.kind ? forced.kind : (Math.random() < 0.62 ? 'low' : 'high');
   let pos;
-  const alive = room.players.filter((pl) => g.blobs[pl.seat] && g.blobs[pl.seat].alive);
-  if (alive.length && Math.random() < 0.55) {
-    const b = g.blobs[alive[randInt(0, alive.length - 1)].seat];
-    pos = (axis === 'h' ? b.y : b.x) + rand(-1.2, 1.2);
+  if (forced && typeof forced.pos === 'number') {
+    pos = forced.pos;
   } else {
-    pos = axis === 'h' ? rand(-8, 8) : rand(-15, 15);
+    const alive = room.players.filter((pl) => g.blobs[pl.seat] && g.blobs[pl.seat].alive);
+    if (alive.length && Math.random() < 0.55) {
+      const b = g.blobs[alive[randInt(0, alive.length - 1)].seat];
+      pos = (axis === 'h' ? b.y : b.x) + rand(-1.2, 1.2);
+    } else {
+      pos = axis === 'h' ? rand(-8, 8) : rand(-15, 15);
+    }
   }
   pos = Math.round(Math.max(axis === 'h' ? -8.2 : -15.2, Math.min(axis === 'h' ? 8.2 : 15.2, pos)) * 100) / 100;
   g.lasers.push({ id: ++g.laserSeq, axis, pos, kind, state: 'warn', tLeft: g.laserWarn || LASER_WARN_TICKS });
+  return { axis, pos, kind };
 }
 function simulateDodgeTick(room) {
   const g = room.game;
@@ -975,17 +990,51 @@ function simulateDodgeTick(room) {
   // LASER_FIRE_TICKS and is gone.
   g.spawnIn -= 1;
   if (g.spawnIn <= 0) {
-    spawnLaser(room);
+    const main = spawnLaser(room);
     // Variant boards (Round 34): 1 "Dồn dập" ramps faster and doubles
     // earlier; 2 "Chớp nhoáng" keeps the classic cadence but its beams
     // telegraph for only 9 ticks (see laserWarn at setup).
     const dv = g.dodgeVar || 0;
+    const storm = g.tickCount > 1440; // last 15s of 105s: BAO LAZE
     const dblAt = dv === 1 ? 192 : dv === 2 ? 256 : 320;
-    const dblP = dv === 1 ? 0.5 : 0.4;
+    const dblP = storm ? 0.65 : (dv === 1 ? 0.5 : 0.4);
     if (g.tickCount > dblAt && Math.random() < dblP) spawnLaser(room);
+    // Composed patterns (Round 41): a PARALLEL PAIR (same axis, offset
+    // +-3.4 — slip between them or around) from 40s, and a CROSS (one
+    // beam of each axis at once) from 60s.
+    if (g.tickCount > 640 && Math.random() < 0.25) {
+      spawnLaser(room, { axis: main.axis, kind: main.kind, pos: main.pos + (Math.random() < 0.5 ? -3.4 : 3.4) });
+    } else if (g.tickCount > 960 && Math.random() < 0.2) {
+      spawnLaser(room, { axis: main.axis === 'h' ? 'v' : 'h' });
+    }
     g.spawnIn = dv === 1
       ? Math.max(10, 24 - 2 * Math.floor(g.tickCount / 128))
       : Math.max(13, 30 - 2 * Math.floor(g.tickCount / 160));
+    if (storm) g.spawnIn = Math.min(g.spawnIn, 9);
+  }
+  // Bonus star (Round 41): every ~15s a star lands somewhere risky;
+  // walking over it restores 1 life (never above the 3 you start
+  // with). It fades after 8s unclaimed.
+  if (g.star) {
+    g.starT -= 1;
+    if (g.starT <= 0) { g.star = null; g.starIn = 240; }
+  } else {
+    g.starIn -= 1;
+    if (g.starIn <= 0) {
+      g.star = { id: 1, x: Math.round(rand(-13, 13) * 10) / 10, y: Math.round(rand(-7, 7) * 10) / 10 };
+      g.starT = 128;
+    }
+  }
+  if (g.star) {
+    room.players.forEach((p) => {
+      if (!g.star) return;
+      const b = g.blobs[p.seat];
+      if (!b || !b.alive || b.lives >= DODGE_LIVES) return;
+      if (Math.hypot(b.x - g.star.x, b.y - g.star.y) < 1.1) {
+        b.lives += 1;
+        g.star = null; g.starIn = 240;
+      }
+    });
   }
   g.lasers.forEach((L) => { L.tLeft -= 1; });
   g.lasers = g.lasers.filter((L) => {
@@ -1209,12 +1258,30 @@ function dirIntent(tx, ty) {
 function spawnStar(room, gold) {
   const g = room.game;
   let x = 0, y = 0;
-  for (let i = 0; i < 8; i++) {
-    const ang = rand(0, Math.PI * 2); const rr = rand(2, 8.5);
-    x = Math.cos(ang) * rr * (4 / 3); y = Math.sin(ang) * rr * (3 / 4);
-    let ok = true;
-    (g.stars || []).forEach((s) => { if (Math.hypot(s.x - x, s.y - y) < 2) ok = false; });
-    if (ok) break;
+  if (gold) {
+    // Gold stars (Round 41): spawn at the candidate FARTHEST from the
+    // current leader — the comeback star lands where the leader is
+    // not. (Normal stars keep the original first-fit draw below, so
+    // their random sequence is unchanged.)
+    let leader = null, top = -1;
+    room.players.forEach((p) => { if ((g.banked[p.seat] || 0) > top) { top = g.banked[p.seat] || 0; leader = g.blobs[p.seat]; } });
+    let best = -1e9;
+    for (let i = 0; i < 8; i++) {
+      const ang = rand(0, Math.PI * 2); const rr = rand(2, 8.5);
+      const cx = Math.cos(ang) * rr * (4 / 3), cy = Math.sin(ang) * rr * (3 / 4);
+      let ok = true;
+      (g.stars || []).forEach((s) => { if (Math.hypot(s.x - cx, s.y - cy) < 2) ok = false; });
+      const score = leader ? Math.hypot(leader.x - cx, leader.y - cy) - (ok ? 0 : 100) : (ok ? 1 : -1);
+      if (score > best) { best = score; x = cx; y = cy; }
+    }
+  } else {
+    for (let i = 0; i < 8; i++) {
+      const ang = rand(0, Math.PI * 2); const rr = rand(2, 8.5);
+      x = Math.cos(ang) * rr * (4 / 3); y = Math.sin(ang) * rr * (3 / 4);
+      let ok = true;
+      (g.stars || []).forEach((s) => { if (Math.hypot(s.x - x, s.y - y) < 2) ok = false; });
+      if (ok) break;
+    }
   }
   g.starSeq += 1;
   const st = { id: g.starSeq, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, gold: !!gold, pickAt: g.tickCount };
@@ -1317,9 +1384,13 @@ function simulateStealTick(room) {
   });
   g.stars = remaining;
   trackEnd(room, trk);
+  // MUA SAO (Round 41): the last 20s of the 75s match double the star
+  // supply — the floor keeps 4 normal stars and gold ticks twice as
+  // fast, so a trailing player can still flip the board.
+  const starStorm = g.tickCount > 880;
   let normals = g.stars.filter((s) => !s.gold).length;
-  while (normals < 2) { spawnStar(room, false); normals += 1; }
-  g.goldIn -= 1;
+  while (normals < (starStorm ? 4 : 2)) { spawnStar(room, false); normals += 1; }
+  g.goldIn -= starStorm ? 2 : 1;
   if (g.goldIn <= 0) {
     if (!g.stars.some((s) => s.gold)) spawnStar(room, true);
     g.goldIn = GOLD_EVERY_TICKS;
@@ -4861,6 +4932,8 @@ function gameView(room, role, seat, t) {
       if (b) { v.blobs[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, air: (b.air || 0) > 0, vx: b.vx || 0, vy: b.vy || 0 }; if (p.type === 'human') v.blobs[p.seat].pm = padMask(g.pad && g.pad[p.seat]); }
     });
     v.lasers = (g.lasers || []).map((L) => ({ id: L.id, axis: L.axis, pos: L.pos, kind: L.kind, state: L.state }));
+    v.star = g.star ? { x: g.star.x, y: g.star.y } : null;
+    v.storm = g.tickCount > 1440;
     v.layoutName = ['Cổ điển', 'Dồn dập', 'Chớp nhoáng'][g.dodgeVar || 0];
   } else if (g.id === 'cuop-sao') {
     v.arenaR = ARENA_R0;
@@ -4870,6 +4943,7 @@ function gameView(room, role, seat, t) {
       if (b) { v.blobs[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, vx: b.vx || 0, vy: b.vy || 0 }; if (p.type === 'human') v.blobs[p.seat].pm = padMask(g.pad && g.pad[p.seat]); }
     });
     v.stars = (g.stars || []).map((s) => ({ id: s.id, x: s.x, y: s.y, gold: s.gold }));
+    v.starStorm = g.tickCount > 880;
     v.layoutName = ['Cổ điển', 'Sao bay', 'Mưa sao'][g.stealVar || 0];
     v.banked = g.banked;
     if (seat) v.mine = g.banked[seat] || 0;

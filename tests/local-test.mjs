@@ -625,17 +625,23 @@ async function main() {
   // --- Cướp Sao: star values, the golden star, and the shove drop -----
   // Star spawns are forced by a random queue. Draw order in spawnStar is
   // angle then radius; rand(0,2PI)/rand(2,8.5) map the queue values to:
-  // star1 (4,0), star2 (-4,0), respawn (0,-7), golden@tick48 (0,3),
-  // respawn (0,7) — deliberately far from (-9.2,0), where the shove
-  // below lands H2, so the landing cannot re-bank a star in the same
-  // tick — and golden@tick96: attempts on (0,-7) and (0,7) are rejected
-  // (too close to stars sitting there), the third lands at (4,0).
+  // star1 (4,0), star2 (-4,0), respawn (0,-7). GOLD spawns (Round 41
+  // port) draw 8 candidates and keep the one FARTHEST from the current
+  // leader: gold1's candidates cluster near leader H1 at (6.33,0)
+  // except (0,3) -> (0,2.25), which wins at distance 6.72. Then respawn
+  // (0,7) — deliberately far from (-9.2,0), where the shove below lands
+  // H2 — and gold2's candidates cluster near H1 (by then ~(-6.8,0))
+  // except (4,0) -> (5.33,0), which wins and sits unbanked, so no
+  // further gold draws happen before the results.
   const stDrv = await newDrv();
   const st1 = await stDrv.join('Mot');
   const stP2 = await stDrv.join('Hai');
   await stDrv.act({ action: 'startGame', game: 'cuop-sao' });
   await withRandomQueue(
-    [0.0, 0.3077, 0.5, 0.3077, 0.75, 0.7692, 0.25, 0.1538, 0.25, 0.7692, 0.75, 0.7692, 0.25, 0.7692, 0.0, 0.3077],
+    [0.0, 0.3077, 0.5, 0.3077, 0.75, 0.7692,
+     0.0, 0.0, 0.125, 0.0, 0.875, 0.0, 0.0, 0.1538, 0.25, 0.1538, 0.05, 0.0, 0.95, 0.0, 0.0, 0.077,
+     0.25, 0.7692,
+     0.0, 0.3077, 0.5, 0.0, 0.45, 0.0, 0.55, 0.0, 0.5, 0.077, 0.4, 0.0, 0.6, 0.0, 0.5, 0.1538],
     async () => {
       let v = await pumpD(stDrv, 125, (s) => s.game && s.game.phase === 'steal', 'steal begins');
       const byId = v.game.stars.slice().sort((a, b) => a.id - b.id);

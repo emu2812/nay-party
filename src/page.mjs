@@ -167,6 +167,9 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ahand { position: absolute; left: 62%; top: 34%; font-size: 24px; line-height: 1; pointer-events: none; z-index: 3; }
 .abullet { position: absolute; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%; background: #FFD23D; border: 2px solid #B45309; z-index: 4; pointer-events: none; }
 .aboomfx { position: absolute; transform: translate(-50%, -50%); font-size: 58px; z-index: 5; pointer-events: none; }
+.adodgestar { position: absolute; transform: translate(-50%, -50%); font-size: 30px; z-index: 3; pointer-events: none; }
+.stormchip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #C0392B; color: #fff; font-weight: 800; padding: 4px 14px; border-radius: 999px; z-index: 6; font-size: 19px; pointer-events: none; }
+.stage.g-ne-dan.storm .afield { background: #57102E; }
 .awpnitem { position: absolute; transform: translate(-50%, -50%); font-size: 30px; z-index: 3; pointer-events: none; }
 .ngside { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; overflow: hidden; }
 .ngside h3 { margin: 0 0 8px; font-size: 17px; }
@@ -1548,9 +1551,9 @@ var GAME_CTL = {
 // seat's own key set is shown in its seat panel.
 var GUIDE = {
   'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao, đúng liên tiếp có điểm chuỗi', 'Câu 4 là câu ĐIỂM ×2 — đừng bỏ lỡ'] },
-  'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô lúc đối thủ đứng sát mép hiệu quả nhất', 'Có bàn sàn thu hẹp dần — đừng đứng sát mép'] },
-  'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua', 'Tia tím cao: đứng yên — nhảy lên là trúng'] },
-  'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vừa rơi có vài giây chưa ai nhặt lại được'] },
+  'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô hụt cũng lao người về phía trước — xô hụt sát mép là tự rơi đấy', 'Đối thủ càng đứng gần mép, bị xô càng bay xa'] },
+  'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua · Tia tím cao: đứng yên — nhảy lên là trúng', 'Sao ⭐ rơi giữa sân hồi 1 mạng — và 15 giây cuối là BÃO LAZE'] },
+  'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vàng luôn xuất hiện xa người đang dẫn đầu — và 20 giây cuối là MƯA SAO'] },
   'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
   'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
   'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Phá thùng gỗ rơi vật phẩm: 🔥 lửa dài hơn · 💣 thêm bom · 👟 chạy nhanh hơn', 'Bom nổ hình chữ thập và kích nổ dây chuyền — đừng đứng ở góc chết'] },
@@ -2132,7 +2135,7 @@ function hostStage(v) {
   } else if (g.id === 'day-ra') {
     if (g.phase === 'arena') {
       h += '<div class="baloo" style="font-size:25px">Đẩy hết đối thủ ra khỏi vòng tròn! Sàn đang thu hẹp dần…</div>';
-      h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
+      h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '' + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
       for (var aI = 0; aI < v.players.length; aI++) { var ap = v.players[aI]; h += '<div class="ablob" id="ablob-' + ap.seat + '" style="left:50%;top:50%;color:' + COLORS[ap.color] + '">' + orbSVG(ap.color, 62) + '<div class="aname">' + esc(ap.name) + '</div><div class="alives" id="alives-' + ap.seat + '"></div></div>'; }
       h += '</div>';
 
@@ -2140,7 +2143,7 @@ function hostStage(v) {
   } else if (g.id === 'ne-dan') {
     if (g.phase === 'dodge') {
       h += '<div class="baloo" style="font-size:25px">Né laze! Tia ĐỎ thấp: bấm A để NHẢY qua · Tia TÍM cao: đứng yên dưới đất</div>';
-      h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
+      h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '<div class="stormchip" id="stormChip" style="display:none">🌩️ BÃO LAZE!</div><div class="adodgestar" id="adodgestar" style="display:none">⭐</div>' + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
       for (var dI = 0; dI < v.players.length; dI++) { var dp = v.players[dI]; h += '<div class="ablob" id="ablob-' + dp.seat + '" style="left:50%;top:50%;color:' + COLORS[dp.color] + '">' + orbSVG(dp.color, 62) + '<div class="aname">' + esc(dp.name) + '</div><div class="alives" id="alives-' + dp.seat + '"></div></div>'; }
       h += '</div>';
 
@@ -2148,7 +2151,7 @@ function hostStage(v) {
   } else if (g.id === 'cuop-sao') {
     if (g.phase === 'steal') {
       h += '<div class="baloo" style="font-size:25px">Nhặt sao vàng, xô đối thủ cho rơi sao! Sao lớn = 3 sao thường</div>';
-      h += '<div class="afield" id="afield"><div class="aring" id="aring"></div>';
+      h += '<div class="afield" id="afield"><div class="aring" id="aring"></div><div class="stormchip" id="stealStormChip" style="display:none">🌟 MƯA SAO!</div>';
       for (var aI2 = 0; aI2 < v.players.length; aI2++) { var ap2 = v.players[aI2]; h += '<div class="ablob" id="ablob-' + ap2.seat + '" style="left:50%;top:50%;color:' + COLORS[ap2.color] + '">' + orbSVG(ap2.color, 62) + '<div class="aname">' + esc(ap2.name) + '</div></div>'; }
       h += '</div>';
       h += '<div class="scorebar">';
@@ -4090,6 +4093,29 @@ function tick() {
       if (stgC) stgC.classList.toggle('rush', isRush);
       var rcC = document.getElementById('rushChip');
       if (rcC) rcC.style.display = isRush ? '' : 'none';
+    }
+  }
+  if (g && g.id === 'cuop-sao') {
+    var isStarStorm = !!g.starStorm;
+    if (S._stealStorm !== isStarStorm) {
+      S._stealStorm = isStarStorm;
+      var ssC = document.getElementById('stealStormChip');
+      if (ssC) ssC.style.display = isStarStorm ? '' : 'none';
+    }
+  }
+  if (g && g.id === 'ne-dan') {
+    var isStorm = !!g.storm;
+    if (S._dodgeStorm !== isStorm) {
+      S._dodgeStorm = isStorm;
+      var stgD = document.querySelector('.stage.g-ne-dan');
+      if (stgD) stgD.classList.toggle('storm', isStorm);
+      var scD = document.getElementById('stormChip');
+      if (scD) scD.style.display = isStorm ? '' : 'none';
+    }
+    var starEl = document.getElementById('adodgestar');
+    if (starEl) {
+      if (g.star) { starEl.style.display = ''; moveEl(starEl, g.star.x, g.star.y, 'std'); }
+      else if (starEl.style.display !== 'none') starEl.style.display = 'none';
     }
   }
   if (g && g.id === 'do-vui' && g.phase === 'question') {
