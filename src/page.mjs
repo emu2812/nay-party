@@ -143,7 +143,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .chsq.tgtcap::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid rgba(20, 60, 20, .35); background: transparent; }
 .chpc { font-size: 42px; line-height: 1; pointer-events: none; }
 .chboard.small .chpc { font-size: 31px; }
-.chpc.w { color: #FAFAF5; text-shadow: 0 0 3px #000, 0 2px 2px rgba(0,0,0,.55); }
+.chpc.w { color: #FAFAF5; -webkit-text-stroke: 1.6px #191919; text-shadow: 0 0 3px #000, 0 2px 2px rgba(0,0,0,.55); }
 .chpc.b { color: #161616; text-shadow: 0 0 3px rgba(255,255,255,.35), 0 2px 2px rgba(0,0,0,.3); }
 .chcoord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; }
 .chcoord.rk { left: 2px; top: 1px; } .chcoord.fl { right: 3px; bottom: 1px; }
@@ -157,8 +157,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-dua-may-bay.afield, .afield.g-dua-may-bay { background-color: #7FB2E0; }
 .afield.flysky { background-color: #7FB2E0; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.13) 0 26px, transparent 26px 92px); }
 .aplane { position: absolute; width: 0; height: 0; z-index: 5; }
-.aplaneIc { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: 40px; line-height: 1; }
-.aplane .aname { position: absolute; left: 0; top: 16px; transform: translateX(-50%); }
+.aplaneIc { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: 57px; line-height: 1; }
+.aplane .aname { position: absolute; left: 0; top: 27px; transform: translateX(-50%); }
 .aboost { position: absolute; left: -16px; top: 30px; width: 32px; height: 5px; border-radius: 3px; background: rgba(11,14,26,.45); overflow: hidden; }
 .aboost i { display: block; height: 100%; background: #FFC93D; }
 .agate { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 6px solid #fff; z-index: 2; pointer-events: none; }
@@ -194,6 +194,11 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .opt:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
 .opt.right { background: #3ED97E; color: #fff; }
 .opt.dim { opacity: .55; }
+.opt.qopt { color: #fff; display: flex; align-items: center; gap: 12px; }
+.opt.qopt .qsh { font-size: 1.15em; flex: none; }
+.opt.qopt.q0 { background: #E21B3C; } .opt.qopt.q1 { background: #1368CE; } .opt.qopt.q2 { background: #D89E00; } .opt.qopt.q3 { background: #26890C; }
+.opt.qopt.right { outline: 5px solid #fff; outline-offset: -5px; }
+.stage .opt.qopt { font-size: 28px; padding: 24px 20px; min-height: 92px; }
 .tbar { height: 12px; background: rgba(0,0,0,.22); border-radius: 999px; overflow: hidden; margin: 10px 0; }
 .tbar i { display: block; height: 100%; background: #fff; border-radius: 999px; }
 .scorebar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
@@ -244,6 +249,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-den-lua-nuoc { background: #241305; }
 .fplat { position: absolute; z-index: 1; pointer-events: none; border-radius: 7px; background: #2A1220; border: 2px solid #FF7890; }
 .fplat.oneway { background: #5A3250; border-color: #C8A0FF; }
+.fplat.oneway::after { content: ''; position: absolute; left: -2px; right: -2px; top: 100%; height: 11px; background: #5A3250; border: 2px solid #C8A0FF; border-top: none; border-radius: 0 0 7px 7px; }
 .admg { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 15px; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.5); min-height: 16px; }
 .tbrick { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px; background: #4A2F1B; border: 2px solid #FFC46E; }
 .tpool { position: absolute; z-index: 1; pointer-events: none; border-radius: 8px 8px 4px 4px; overflow: hidden; }
@@ -282,7 +288,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .goalbanner { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); z-index: 6; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: clamp(30px, 6.2vw, 64px); color: #FFE066; text-shadow: 0 4px 0 rgba(120,53,15,.85); animation: pop .45s ease; pointer-events: none; white-space: nowrap; }
 .fspike { position: absolute; z-index: 1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 14 L9 0 L18 14 Z' fill='%232E2A33'/%3E%3Cpath d='M0 14 L9 0 L18 14 Z' fill='none' stroke='%23B9B3C7' stroke-width='1.4'/%3E%3C/svg%3E"); background-repeat: repeat-x; background-position: bottom left; background-size: 18px 100%; }
 .fdoor { position: absolute; z-index: 1; pointer-events: none; border-radius: 9px 9px 3px 3px; border: 3px solid #3ED97E; background: rgba(62,217,126,.35); }
-.ffly { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; z-index: 2; pointer-events: none; transition: left .18s linear, top .18s linear; background: #14141C; box-shadow: 0 0 0 3px rgba(255,255,255,.28); }
+.ffly { position: absolute; width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; border-radius: 50%; z-index: 2; pointer-events: none; transition: left .18s linear, top .18s linear; background: radial-gradient(circle, #26232E 0 32%, #EDEDF2 36% 100%); box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 .ffly.taken { opacity: 0; }
 .afrog { position: absolute; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; text-align: center; z-index: 3; pointer-events: none; }
 .afrog svg { display: block; margin: 0 auto; width: 58px; height: 58px; }
@@ -381,10 +387,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-nguoi-que .afield { background-color: #3A2A4E; }
 .g-ech-op .afield { background-color: #14424E; }
 .g-ne-dan .afield { background-color: #0D1526; background-image: linear-gradient(rgba(120,220,255,.08) 2px, transparent 2px), linear-gradient(90deg, rgba(120,220,255,.08) 2px, transparent 2px); background-size: 46px 46px; }
-.g-da-bong .afield { background-color: #2E8B47; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 64px, rgba(255,255,255,0) 64px 128px); }
-.g-da-bong .afield.ice { background-color: #6FA8C8; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 64px, rgba(255,255,255,0) 64px 128px); }
-.g-da-bong .afield::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: rgba(255,255,255,.45); transform: translateX(-50%); pointer-events: none; }
-.g-da-bong .afield::after { content: ''; position: absolute; left: 50%; top: 50%; width: 17%; aspect-ratio: 1; border: 3px solid rgba(255,255,255,.45); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.g-da-bong .afield { background: linear-gradient(180deg, #10395B 0 13%, #1B5A84 13% 82%, #2E8B47 82% 100%); }
+.g-da-bong .afield.ice { background: linear-gradient(180deg, #2C5F7C 0 13%, #6FA8C8 13% 82%, #BFE3F2 82% 100%); }
 .g-dat-bom .afield { background-color: #2E7D3B; background-image: linear-gradient(45deg, #379548 25%, transparent 25%, transparent 75%, #379548 75%), linear-gradient(45deg, #379548 25%, transparent 25%, transparent 75%, #379548 75%); background-size: 92px 92px; background-position: 0 0, 46px 46px; }
 .bsoft { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 13px); }
 .bhard { border-top: 3px solid #637691; }
@@ -428,15 +432,15 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ablob, .aball, .ashell, .aring, .astar, .acrown, .acrate, .abomb, .aslime, .tgem, .ffly, .alaser { will-change: transform; }
 .ablob svg { display: block; margin: 0 auto; }
 .ablob.holder svg { filter: none; }
-.astar { position: absolute; transform: translate(-50%, -50%); z-index: 1; font-size: 34px; line-height: 1; color: #FFE066;
+.astar { position: absolute; transform: translate(-50%, -50%); z-index: 1; font-size: 47px; line-height: 1; color: #FFE066;
   pointer-events: none; }
-.astar.gold { font-size: 50px; color: #FFC93D; }
+.astar.gold { font-size: 66px; color: #FFC93D; }
 /* FLAT: starBob removed — stars stay still and readable. */
 .acrown { position: absolute; transform: translate(-50%, -135%); z-index: 3; pointer-events: none;
   transition: left .18s linear, top .18s linear; }
 .acrate { position: absolute; width: 10%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
-  transition: left .18s linear, top .18s linear; display: flex; align-items: center; justify-content: center; font-size: 30px;
-  background: #8A5518; border: 3px solid #E8B96A; border-radius: 9px; }
+  transition: left .18s linear, top .18s linear; display: flex; align-items: center; justify-content: center; font-size: 64px;
+  background: repeating-linear-gradient(0deg, #A9711F 0 26px, #8A5518 26px 30px); border: 5px solid #5F3D0E; border-radius: 9px; }
 .agoal { position: absolute; z-index: 0; pointer-events: none; border: 3px dashed #3ED97E; border-radius: 10px;
   background: rgba(62,217,126,.14);
   display: flex; align-items: center; justify-content: center; color: #8FF5B8; font-family: 'Baloo 2', cursive; font-weight: 800; letter-spacing: 2px; }
@@ -447,9 +451,9 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .mydirs { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; font-weight: 800; }
 .mydirs .dirarrow { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px;
   background: #FFB03A; color: #4A2503; font-size: 28px; box-shadow: 0 3px 0 rgba(120,70,0,.55); }
-.water { position: relative; height: 300px; border-radius: 18px; margin: 14px 0; overflow: hidden;
+.water { position: relative; height: min(48vh, 540px); border-radius: 18px; margin: 14px 0; overflow: hidden;
   background: rgba(2,80,130,.4); }
-.aboat { position: absolute; bottom: 60px; font-size: 88px; line-height: 1; transform: translateX(-50%); transition: left .4s ease; }
+.aboat { position: absolute; bottom: 84px; font-size: 118px; line-height: 1; transform: translateX(-50%); transition: left .4s ease; }
 .buoy { position: absolute; right: 6px; bottom: 22px; font-size: 44px; line-height: 1; }
 .beating { position: absolute; left: 50%; top: 44%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; pointer-events: none;
   border: 5px solid rgba(255,224,102,.9); opacity: 0; }
@@ -585,7 +589,7 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
 .stage p.center { font-size: 13.5px; margin: 6px 0 0; line-height: 1.35; }
 .stage .chatrow { padding: 5px 10px; margin: 4px 0; font-size: 14px; }
 .stage .tbar { margin: 6px 0; }
-.stage .diceface { width: 48px; height: 48px; font-size: 29px; border-radius: 12px; }
+.stage .diceface { width: 64px; height: 64px; font-size: 40px; border-radius: 14px; }
 /* Text/card stages (quiz, werewolf village, rope, rowing…) widen to a
    generous cap instead of stretching edge-to-edge on a TV; field stages
    are excluded — they take the whole bleed. */
@@ -711,6 +715,7 @@ var LIGHT = { blue: '#9AD1F5', pink: '#FFB3D1', green: '#A9E8B2', purple: '#CDBF
 var SYMNAMES = ['ĐỎ', 'XANH', 'VÀNG', 'HỒNG'];
 var SYMCOLORS = ['#FF4757', '#3FA9F5', '#FFC93D', '#F77FB0'];
 var LETTERS = ['A', 'B', 'C', 'D'];
+var QSHAPES = ['▲', '◆', '●', '■'];
 var WOLF_ROLE_NAMES = { soi: 'Sói 🐺', 'tien-tri': 'Tiên Tri 🔮', 'bao-ve': 'Bảo Vệ 🛡️', 'phu-thuy': 'Phù Thủy 🧙', dan: 'Dân Làng 🧑‍🌾' };
 var DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 var TL_RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
@@ -819,7 +824,7 @@ function stickSVG(colorName, pose, face) {
   else if (pose === 'atkh') { arms = f > 0 ? [[47, 14], [10, 30]] : [[1, 14], [38, 30]]; legs = [[13, 40], [35, 41]]; }
   else if (pose === 'hit') { arms = [[12, 10], [36, 10]]; legs = [[14, 40], [34, 40]]; }
   else { arms = [[15, 26], [33, 26]]; legs = [[17, 41], [31, 41]]; }
-  var s = '<svg width="64" height="64" viewBox="0 0 48 48">';
+  var s = '<svg width="77" height="77" viewBox="0 0 48 48">';
   s += '<circle cx="24" cy="9" r="6.5" fill="' + c + '" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/>';
   s += '<g stroke="' + c + '" stroke-width="4" stroke-linecap="round">';
   s += '<line x1="24" y1="15" x2="24" y2="29"/>';
@@ -1761,7 +1766,7 @@ function mySeatInner(v) {
       h += '<div class="baloo" style="font-size:19px">' + esc(g.question || '') + '</div>';
       if (g.mine == null) {
         h += '<div class="optgrid">';
-        for (var a4 = 0; a4 < 4; a4++) h += '<button class="opt" data-cmd="myAnswer" data-i="' + a4 + '">' + LETTERS[a4] + '. ' + esc(g.options[a4]) + '</button>';
+        for (var a4 = 0; a4 < 4; a4++) h += '<button class="opt qopt q' + a4 + '" data-cmd="myAnswer" data-i="' + a4 + '"><span class="qsh">' + QSHAPES[a4] + '</span>' + LETTERS[a4] + '. ' + esc(g.options[a4]) + '</button>';
         h += '</div>';
       } else h += '<p class="center baloo" style="font-size:19px">Đã trả lời! Đợi mọi người…</p>';
     } else if (g.phase === 'reveal' && g.reveal) {
@@ -1954,9 +1959,9 @@ function hostStage(v) {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - DUR['do-vui']) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="optgrid">';
       for (var a = 0; a < 4; a++) {
-        var cls = 'opt';
+        var cls = 'opt qopt q' + a;
         if (g.phase === 'reveal' && g.reveal) cls += (a === g.reveal.correct ? ' right' : ' dim');
-        h += '<div class="' + cls + '">' + LETTERS[a] + '. ' + esc(g.options[a]) + '</div>';
+        h += '<div class="' + cls + '"><span class="qsh">' + QSHAPES[a] + '</span>' + LETTERS[a] + '. ' + esc(g.options[a]) + '</div>';
       }
       h += '</div>';
       if (g.phase === 'question') {
@@ -3860,6 +3865,16 @@ function tick() {
     var pct = Math.max(0, Math.min(100, (end - t) / (end - start) * 100));
     bars[i].style.width = pct + '%';
   }
+  var afEl = document.getElementById('afield');
+  if (afEl && afEl.parentElement && g) {
+    var bnEl = afEl.parentElement.querySelector('.baloo');
+    if (bnEl) {
+      var banKey = g.id + '|' + g.phase + '|' + (g.round || 1) + '|' + (g.endsAt || 0);
+      if (S._banKey !== banKey) { S._banKey = banKey; S._banAt = Date.now(); S._banDone = false; }
+      if (!S._banDone && Date.now() - S._banAt > 8000) { S._banDone = true; bnEl.style.transition = 'opacity .8s'; bnEl.style.opacity = '0'; }
+      else if (S._banDone && bnEl.style.opacity !== '0') bnEl.style.opacity = '0';
+    }
+  } else if (S._banKey) { S._banKey = null; S._banDone = false; }
   if (g && g.id === 'do-vui' && g.phase === 'question') {
     var rem = g.endsAt - t;
     if (rem <= 3000 && rem > 0) { var s2 = Math.ceil(rem / 1000); if (s2 !== S.lastTickSec) { S.lastTickSec = s2; beep(1150, 0.045, 'square', 0.09); } }
@@ -3974,7 +3989,7 @@ function playerGame(v) {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - DUR['do-vui']) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       if (g.mine == null) {
         h += '<div class="optgrid">';
-        for (var a = 0; a < 4; a++) h += '<button class="opt" data-cmd="answer" data-i="' + a + '">' + LETTERS[a] + '. ' + esc(g.options[a]) + '</button>';
+        for (var a = 0; a < 4; a++) h += '<button class="opt qopt q' + a + '" data-cmd="answer" data-i="' + a + '"><span class="qsh">' + QSHAPES[a] + '</span>' + LETTERS[a] + '. ' + esc(g.options[a]) + '</button>';
         h += '</div>';
       } else {
         h += '<div class="center baloo" style="font-size:26px">Đã trả lời! Đợi mọi người…</div>';

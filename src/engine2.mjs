@@ -1594,8 +1594,29 @@ function botBrainBox(room, p) {
   // Stand on the far side of the crate from the goal, then push into it.
   const bx = c.x - ((gx - c.x) / dGoal) * (BOX_CRATE_R + 0.85);
   const by = c.y - ((gy - c.y) / dGoal) * (BOX_CRATE_R + 0.85);
-  const inContact = Math.hypot(c.x - me.x, c.y - me.y) <= BOX_CRATE_R + 0.85;
-  const intent = inContact ? dirIntent(gx - c.x, gy - c.y) : dirIntent(bx - me.x, by - me.y);
+  const distC = Math.hypot(me.x - c.x, me.y - c.y);
+  const ux = (gx - c.x) / dGoal, uy = (gy - c.y) / dGoal;
+  const along = (me.x - c.x) * ux + (me.y - c.y) * uy;
+  const perpOff = (me.x - c.x) * -uy + (me.y - c.y) * ux;
+  let intent;
+  if (distC <= BOX_CRATE_R + 1.15 && along < -0.3) intent = dirIntent(gx - me.x, gy - me.y);
+  else if (distC <= BOX_CRATE_R + 0.85) {
+    // Touching the crate on the goal side: walk AROUND it (tangent
+    // toward the stand point) instead of pressing straight in, which
+    // shoved the crate away from the goal and pinned it on the wall.
+    const rx = (me.x - c.x) / (distC || 1), ry = (me.y - c.y) / (distC || 1);
+    let txv = -ry, tyv = rx;
+    if (txv * (bx - me.x) + tyv * (by - me.y) < 0) { txv = -txv; tyv = -tyv; }
+    intent = dirIntent(txv, tyv);
+  } else if (along > -0.5 && Math.abs(perpOff) < 2.6) {
+    // Head-on: the straight line to the stand point crosses the crate,
+    // and contact on the way presses it backwards. Detour to the flank
+    // first, then slot in behind it.
+    const s = perpOff >= 0 ? 1 : -1;
+    const fx = c.x + -uy * s * (BOX_CRATE_R + 1.5) + ux * 0.4;
+    const fy = c.y + ux * s * (BOX_CRATE_R + 1.5) + uy * 0.4;
+    intent = dirIntent(fx - me.x, fy - me.y);
+  } else intent = dirIntent(bx - me.x, by - me.y);
   g.botIntent[p.seat] = { x: intent.x, y: intent.y };
   return intent;
 }
@@ -1660,11 +1681,16 @@ function simulateBoxTick(room) {
     // summed intent and the whole push steps up to 1.5x faster when
     // the team leans on A together. Bots never set shove, so bot
     // pushes are unchanged.
-    let sx = 0, sy = 0, wsum = 0;
-    contact.forEach((p) => { const mv = moves[p.seat]; if (mv) { const w = mv.shove ? 2 : 1; sx += mv.x * w; sy += mv.y * w; wsum += w; } });
+    // Bot contacts count only when the bot is behind its own push
+    // (intent pressing into the crate): a bot still walking around the
+    // crate would otherwise shove it backwards with its approach intent.
+    // Human contacts always count — the summed-intent model is the
+    // calibrated human physics (local-test box assertions).
+    let sx = 0, sy = 0, wsum = 0, pushers = 0;
+    contact.forEach((p) => { const b = g.blobs[p.seat]; const mv = moves[p.seat]; if (!b || !mv) return; if (p.type === 'bot' && mv.x * (b.x - c.x) + mv.y * (b.y - c.y) >= 0) return; const w = mv.shove ? 2 : 1; sx += mv.x * w; sy += mv.y * w; wsum += w; pushers += 1; });
     const mag = Math.hypot(sx, sy);
-    if (mag >= BOX_PUSH_MIN) {
-      const hardMul = 1 + 0.5 * ((wsum / contact.length) - 1);
+    if (mag >= BOX_PUSH_MIN && pushers >= 2) {
+      const hardMul = 1 + 0.5 * ((wsum / pushers) - 1);
       slideCircle(c, (sx / mag) * STEP_X * BOX_STEP_MUL * hardMul, (sy / mag) * STEP_Y * BOX_STEP_MUL * hardMul,
         BOX_CRATE_R, g.walls, CLAMP_X - BOX_CRATE_R, CLAMP_Y - BOX_CRATE_R);
     }
