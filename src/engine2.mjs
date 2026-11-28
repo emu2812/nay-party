@@ -305,7 +305,7 @@ function beginRound(room) {
       };
       g.dashCd[p.seat] = 0;
     });
-    g.layout = 0; g.deliveries = 0;
+    g.layout = 0; g.deliveries = 0; g.parBeaten = 0; g.lastParAt = -999; g.resetFlashAt = -999;
     loadBoxLayout(room);
   } else if (g.id === 'cheo-thuyen') {
     g.phase = 'row';
@@ -1676,12 +1676,18 @@ function finishShared(room) {
 // goal / wall rects mapped x*4/3, y*3/4 from the old layouts, goals
 // widened a touch); the >=2-pushers rule is untouched.
 const BOX_LAYOUTS = [
-  { crate: { x: -8.6, y: 0 }, goal: { x: 8.7, y: -1.1, w: 4, h: 2.2 }, walls: [
+  { par: 25, crate: { x: -8.6, y: 0 }, goal: { x: 8.7, y: -1.1, w: 4, h: 2.2 }, walls: [
     { x: -2, y: 2.2, w: 4, h: 0.85 }, { x: -2, y: -3.05, w: 4, h: 0.85 } ] },
-  { crate: { x: -8.7, y: -3.75 }, goal: { x: 8, y: 2.6, w: 4.3, h: 2.25 }, walls: [
+  { par: 30, crate: { x: -8.7, y: -3.75 }, goal: { x: 8, y: 2.6, w: 4.3, h: 2.25 }, walls: [
     { x: -12.3, y: 1.35, w: 8.5, h: 0.9 }, { x: 3.7, y: -2.25, w: 8.5, h: 0.9 } ] },
-  { crate: { x: 0, y: -4.9 }, goal: { x: -2.1, y: 3.9, w: 4.3, h: 2.25 }, walls: [
+  { par: 35, crate: { x: 0, y: -4.9 }, goal: { x: -2.1, y: 3.9, w: 4.3, h: 2.25 }, walls: [
     { x: -4.8, y: -0.75, w: 1.5, h: 2.85 }, { x: 3.3, y: -0.75, w: 1.5, h: 2.85 }, { x: -3.3, y: 2.1, w: 8.1, h: 0.85 } ] },
+  { par: 40, crate: { x: -13, y: -6 }, goal: { x: 11, y: 5, w: 4, h: 2.2 }, walls: [
+    { x: -16, y: -1.6, w: 12, h: 0.85 }, { x: 4, y: 0.75, w: 12, h: 0.85 } ] },
+  { par: 35, crate: { x: 0, y: 6.5 }, goal: { x: -2.1, y: -9, w: 4.3, h: 2.25 }, walls: [
+    { x: -5, y: -1.5, w: 1.2, h: 5 }, { x: 3.8, y: -1.5, w: 1.2, h: 5 } ] },
+  { par: 45, crate: { x: -14.5, y: 7 }, goal: { x: 12.5, y: -8.8, w: 4, h: 2.2 }, walls: [
+    { x: -3, y: -0.4, w: 6, h: 0.85 }, { x: -13, y: 2, w: 0.9, h: 5 } ] },
 ];
 function loadBoxLayout(room) {
   const g = room.game;
@@ -1689,6 +1695,21 @@ function loadBoxLayout(room) {
   g.crate = { x: L.crate.x, y: L.crate.y };
   g.goal = { x: L.goal.x, y: L.goal.y, w: L.goal.w, h: L.goal.h };
   g.walls = L.walls.map((w) => ({ x: w.x, y: w.y, w: w.w, h: w.h }));
+  g.levelStart = g.tickCount || 0;
+  g.crateStuckT = 0; g.crateStuck = false; g.resetHoldT = 0;
+}
+function boxCrateCornered(g) {
+  // A crate is deadlocked when wedged into a corner: two perpendicular
+  // arena bounds, or one bound plus a wall face. Mid-field parking is
+  // NOT a deadlock — the team can still walk up and push it out.
+  const c = g.crate; if (!c) return false;
+  const R = BOX_CRATE_R + 0.2;
+  const nearX = Math.abs(c.x) > CLAMP_X - R, nearY = Math.abs(c.y) > CLAMP_Y - R;
+  if (nearX && nearY) return true;
+  if (nearX || nearY) {
+    for (const w of (g.walls || [])) if (circleRectHit(c.x, c.y, BOX_CRATE_R + 0.15, w)) return true;
+  }
+  return false;
 }
 function circleRectHit(cx, cy, r, w) {
   const nx = Math.max(w.x, Math.min(cx, w.x + w.w));
@@ -1824,15 +1845,49 @@ function simulateBoxTick(room) {
   c.vx = Math.round((c.x - cox) * 100) / 100; c.vy = Math.round((c.y - coy) * 100) / 100;
   const gl = g.goal;
   if (c.x >= gl.x && c.x <= gl.x + gl.w && c.y >= gl.y && c.y <= gl.y + gl.h) {
+    // Par (Round 41): delivering inside the layout's par time banks a
+    // +50 team bonus per fast delivery (settled in finishBox).
+    const L = BOX_LAYOUTS[g.layout % BOX_LAYOUTS.length];
+    if (g.tickCount - (g.levelStart || 0) <= (L.par || 999) * 16) { g.parBeaten = (g.parBeaten || 0) + 1; g.lastParAt = g.tickCount; }
     g.deliveries += 1;
     g.layout = (g.layout + 1) % BOX_LAYOUTS.length;
     loadBoxLayout(room);
+  }
+  // Deadlock + mercy reset (Round 41): a cornered crate glows after
+  // 5s; the whole human team holding X together for 1s respawns it at
+  // its layout start — at the price of 10s off the clock. Bots never
+  // hold X, so they neither trigger nor block the rescue.
+  if (boxCrateCornered(g)) {
+    g.crateStuckT = (g.crateStuckT || 0) + 1;
+    if (g.crateStuckT >= 80) g.crateStuck = true;
+  } else { g.crateStuckT = 0; g.crateStuck = false; }
+  if (g.crateStuck) {
+    const humans = room.players.filter((p) => p.type === 'human');
+    const allX = humans.length > 0 && humans.every((p) => (g.pad[p.seat] || {}).x);
+    if (allX) {
+      g.resetHoldT = (g.resetHoldT || 0) + 1;
+      if (g.resetHoldT >= 16) {
+        const L = BOX_LAYOUTS[g.layout % BOX_LAYOUTS.length];
+        g.crate.x = L.crate.x; g.crate.y = L.crate.y; g.crate.vx = 0; g.crate.vy = 0;
+        g.endsAt = Math.max(now() + 5000, g.endsAt - 10000);
+        g.crateStuck = false; g.crateStuckT = 0; g.resetHoldT = 0; g.resetFlashAt = g.tickCount;
+      }
+    } else g.resetHoldT = 0;
   }
   snapshotPad(room);
 }
 function finishBox(room) {
   const g = room.game;
-  finishCoop(room, g.deliveries, coopTier(g.deliveries, BOX_TIERS), 'lượt giao');
+  // finishCoop's shape, plus the par bonus folded into pointsEach so
+  // endGame snapshots the boosted totals in one pass.
+  const tier = coopTier(g.deliveries, BOX_TIERS);
+  const bonus = 50 * (g.parBeaten || 0);
+  const pointsEach = TIER_POINTS[tier] + bonus;
+  g.teamResult = { score: g.deliveries, tier, tierLabel: TIER_LABELS[tier], pointsEach, unit: 'lượt giao', parBonus: bonus };
+  const entries = room.players.map((p) => ({ seat: p.seat, points: pointsEach }));
+  entries.forEach((e) => { g.points[e.seat] = pointsEach; });
+  g.lastRound = { round: 1, entries };
+  endGame(room);
 }
 
 // --- Game 16: Chèo Thuyền (co-op rhythm rowing, phase-based) ---------------
@@ -5072,7 +5127,12 @@ function gameView(room, role, seat, t) {
     v.goal = g.goal;
     v.walls = g.walls;
     v.layout = g.layout;
+    v.layoutCount = BOX_LAYOUTS.length;
     v.deliveries = g.deliveries;
+    v.crateStuck = !!g.crateStuck;
+    v.parBeaten = g.parBeaten || 0;
+    v.parFlash = g.tickCount - (g.lastParAt || -999) < 48;
+    v.resetFlash = g.tickCount - (g.resetFlashAt || -999) < 48;
     v.phaseDur = BOX_MS;
   } else if (g.id === 'cheo-thuyen') {
     const el = Math.max(0, t - g.rowStart);

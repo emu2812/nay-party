@@ -167,6 +167,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ahand { position: absolute; left: 62%; top: 34%; font-size: 24px; line-height: 1; pointer-events: none; z-index: 3; }
 .abullet { position: absolute; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%; background: #FFD23D; border: 2px solid #B45309; z-index: 4; pointer-events: none; }
 .aboomfx { position: absolute; transform: translate(-50%, -50%); font-size: 58px; z-index: 5; pointer-events: none; }
+.acrate.stuck { background: #7F1D1D; border: 3px solid #EF4444; border-radius: 10px; }
 .adodgestar { position: absolute; transform: translate(-50%, -50%); font-size: 30px; z-index: 3; pointer-events: none; }
 .stormchip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #C0392B; color: #fff; font-weight: 800; padding: 4px 14px; border-radius: 999px; z-index: 6; font-size: 19px; pointer-events: none; }
 .stage.g-ne-dan.storm .afield { background: #57102E; }
@@ -1535,7 +1536,7 @@ var GAME_CTL = {
   'dua-may-bay': '🎮 Gamepad: phím hướng lái · A tăng tốc · B phanh cua',
   'tien-len': '📱 Điện thoại: chọn bài & đánh',
   'chung-mot-than': '🎮 D-Pad: mỗi người lái một hướng của thân chung',
-  'day-hop': '🎮 D-Pad: đẩy hộp · A: đẩy mạnh · B: lướt',
+  'day-hop': '🎮 D-Pad: đẩy hộp · A: đẩy mạnh · B: lướt · X (cả đội giữ): đặt lại thùng kẹt',
   'cheo-thuyen': '🎮 A: chèo theo nhịp trống',
   'thu-thanh': '🎮 D-Pad: di chuyển · A: bắn slime · B: lướt',
   'nguoi-que': '🎮 D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh/loạt đạn · B: lướt · Y: nhảy · nhặt 🗡️🔫 trên sàn',
@@ -1563,7 +1564,7 @@ var GUIDE = {
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
-  'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh', phone: 'D-Pad: đi · giữ A: đẩy mạnh', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Đẩy thùng sát tường rất khó kéo ra — căn đường trước'] },
+  'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
   'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
@@ -2188,7 +2189,7 @@ function hostStage(v) {
     }
   } else if (g.id === 'day-hop') {
     if (g.phase === 'box') {
-      h += '<div class="scorebar"><span class="scorechip">📦 Đã giao: <b id="delivn">' + (g.deliveries || 0) + '</b> hộp</span><span class="scorechip">Mê cung ' + ((g.layout || 0) + 1) + '/3</span></div>';
+      h += '<div class="scorebar"><span class="scorechip">📦 Đã giao: <b id="delivn">' + (g.deliveries || 0) + '</b> hộp</span><span class="scorechip">Mê cung ' + ((g.layout || 0) + 1) + '/' + (g.layoutCount || 3) + '</span><span class="scorechip" id="parChip" style="display:none;background:#B7791F;color:#fff">⚡ NHANH HƠN PAR! +50</span><span class="scorechip" id="stuckChip" style="display:none;background:#C0392B;color:#fff">🧱 Thùng kẹt góc! Cả đội giữ X để đặt lại (−10 giây)</span><span class="scorechip" id="resetChip" style="display:none">↩️ Đã đặt lại thùng (−10 giây)</span></div>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 75000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="afield" id="afield">';
       if (g.goal) h += '<div class="agoal" style="' + rectStyle(g.goal) + '">ĐÍCH</div>';
@@ -3975,7 +3976,10 @@ function patchPositions(v) {
       if (xn) moveEl(xn, xb.x, xb.y, 'std', xb.vx, xb.vy);
     }
     var crt = el('acrate');
-    if (crt && g.crate) moveEl(crt, g.crate.x, g.crate.y, 'std', g.crate.vx, g.crate.vy);
+    if (crt && g.crate) { moveEl(crt, g.crate.x, g.crate.y, 'std', g.crate.vx, g.crate.vy); var stk = !!g.crateStuck; if (crt._stk !== stk) { crt._stk = stk; crt.classList.toggle('stuck', stk); } }
+    var stc = el('stuckChip'); if (stc) { var ssv = g.crateStuck ? '' : 'none'; if (stc._sv !== ssv) { stc._sv = ssv; stc.style.display = ssv; } }
+    var pch = el('parChip'); if (pch) { var psv = g.parFlash ? '' : 'none'; if (pch._sv !== psv) { pch._sv = psv; pch.style.display = psv; } }
+    var rch = el('resetChip'); if (rch) { var rsv = g.resetFlash ? '' : 'none'; if (rch._sv !== rsv) { rch._sv = rsv; rch.style.display = rsv; } }
     var dv = el('delivn'); if (dv) dv.textContent = g.deliveries || 0;
     var dvp = el('delivp'); if (dvp) dvp.textContent = g.deliveries || 0;
   }
@@ -5017,7 +5021,8 @@ var PAD_SPEC = {
   'den-lua-nuoc': { layout: 'row', order: ['y', 'a'], btns: { a: 'NHẢY', y: 'NHẢY' } },
   'da-bong': { layout: 'row', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
   'ech-op': { layout: 'row', order: ['y', 'a', 'b'], btns: { y: 'NHẢY', a: 'NHẢY', b: 'NUỐT / NHẢ' } },
-  'can-goc': { layout: 'row', order: ['x', 'a'], btns: { x: 'HƯỚNG', a: 'BẮN' } }
+  'can-goc': { layout: 'row', order: ['x', 'a'], btns: { x: 'HƯỚNG', a: 'BẮN' } },
+  'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } }
 };
 function abtnsHTML(gid, aLabel, bLabel) {
   var spec = PAD_SPEC[gid];
