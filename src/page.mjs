@@ -1518,7 +1518,7 @@ var GAME_CTL = {
 // observed. kb/phone use pad terms (D-Pad/A/B/X/Y) — each keyboard
 // seat's own key set is shown in its seat panel.
 var GUIDE = {
-  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao', 'Đúng liên tiếp được cộng điểm chuỗi'] },
+  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', mouse: 'Click vào sân: bắn · Click phải: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao', 'Đúng liên tiếp được cộng điểm chuỗi'] },
   'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô lúc đối thủ đứng sát mép hiệu quả nhất', 'Có bàn sàn thu hẹp dần — đừng đứng sát mép'] },
   'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua', 'Tia tím cao: đứng yên — nhảy lên là trúng'] },
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vừa rơi có vài giây chưa ai nhặt lại được'] },
@@ -1538,7 +1538,7 @@ var GUIDE = {
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
-  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn', tips: ['Nhìn cờ gió — gió đẩy đạn lệch sang một bên', 'Địa hình bị bắn vỡ dần, núp sau đồi không an toàn mãi'] }
+  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Nhìn cờ gió — gió đẩy đạn lệch sang một bên', 'Địa hình bị bắn vỡ dần, núp sau đồi không an toàn mãi'] }
 };
 function guideHTML(v, isHost) {
   var gid = v.guide;
@@ -1552,6 +1552,7 @@ function guideHTML(v, isHost) {
   h += '<div style="text-align:left;max-width:640px;margin:0 auto;font-size:19px;line-height:1.55">';
   if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
   if (gd.phone) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
+  if (gd.mouse) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
   if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
   h += '</div>';
   if (isHost) {
@@ -1572,6 +1573,58 @@ window.addEventListener('keydown', function (ev) {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   var btn = document.querySelector('[data-cmd="guideStart"]');
   if (btn) { ev.preventDefault(); btn.click(); }
+});
+// Mouse play for the host's first keyboard seat (Round 41): on the
+// big screen the mouse is a second hand for that seat — press on the
+// stage = A (shoot / place / act), right-press = B — and in Đại Bác
+// Căn Góc moving the mouse aims through the engine's setAim while
+// click fires. Inert when the host has no keyboard seat.
+var MS = { aimAt: 0, lastAim: '' };
+function mouseSeat() {
+  if (!S.view || S.role !== 'host') return null;
+  for (var i = 0; i < S.view.players.length; i++) if (S.view.players[i].local) return S.view.players[i].seat;
+  return null;
+}
+function mousePad(bit, down) {
+  var seat = mouseSeat(); if (seat == null) return;
+  var st = lkState(seat);
+  if (st.pad[bit] === down) return;
+  st.pad[bit] = down; sendLocalPad(seat);
+}
+document.addEventListener('pointerdown', function (ev) {
+  if (S.role !== 'host' || !S.view || S.view.phase !== 'playing' || !S.view.game) return;
+  if (!ev.target || !ev.target.closest || !ev.target.closest('.stage')) return;
+  if (ev.button === 0) mousePad('a', true);
+  else if (ev.button === 2) mousePad('b', true);
+});
+document.addEventListener('pointerup', function (ev) {
+  if (ev.button === 0) mousePad('a', false);
+  else if (ev.button === 2) mousePad('b', false);
+});
+document.addEventListener('contextmenu', function (ev) {
+  if (ev.target && ev.target.closest && ev.target.closest('.stage')) ev.preventDefault();
+});
+document.addEventListener('pointermove', function (ev) {
+  var v = S.view;
+  if (S.role !== 'host' || !v || v.phase !== 'playing' || !v.game || v.game.id !== 'can-goc' || v.game.phase !== 'aim') return;
+  var seat = mouseSeat(); if (seat == null || v.game.turn !== seat) return;
+  var c = v.game.cannons && v.game.cannons[seat]; if (!c) return;
+  var fld = document.getElementById('afield') || document.querySelector('.stage'); if (!fld) return;
+  var r = fld.getBoundingClientRect(); if (!r.width || !r.height) return;
+  var cx = r.left + (c.x + 16) / 32 * r.width;
+  var cy = r.top + (c.y + 9) / 18 * r.height;
+  var dx = ev.clientX - cx, dy = cy - ev.clientY;
+  if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+  var face = dx >= 0 ? 1 : -1;
+  var ang = Math.round(Math.atan2(Math.max(dy, 0), Math.abs(dx)) * 180 / Math.PI);
+  ang = Math.max(5, Math.min(85, ang));
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var pow = Math.max(4, Math.min(100, Math.round(dist / (r.height * 0.55) * 100)));
+  var key = ang + '/' + pow + '/' + face;
+  var now = Date.now();
+  if (key === MS.lastAim || now - MS.aimAt < 70) return;
+  MS.lastAim = key; MS.aimAt = now;
+  localAct(seat, { action: 'setAim', angle: ang, power: pow, face: face });
 });
 var GCOLORS = {
   'do-vui': '#6BCBFF',
