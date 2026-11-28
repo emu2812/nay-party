@@ -1295,18 +1295,21 @@ async function main() {
       bv = await padTicks(bmDrv, bm1.playerToken, { a: true }, 1);
       await bmDrv.pAct(bm1.playerToken, { action: 'pad', pad: {} });
       assert(bv.game.bombs.length === 2, 'bomber: two live bombs, one per player');
-      // H3 flees; H1's bomb must be chained by H3's, before its own
-      // 16-tick fuse (2s) could ever run out.
-      let chainTicks = 0;
+      // H3 flees; H1's bomb must be chained by H3's — but since the
+      // Round 41 ripple it detonates 2 ticks AFTER the first bomb
+      // (visible chain), not in the same tick and not on its own fuse.
+      let chainTicks = 0; let sawOne = false;
       while (chainTicks < 24) {
         bv = await bmDrv.state();
         if (!bv.game.bombs.length) break;
+        if (bv.game.bombs.length === 1) sawOne = true;
         await bmDrv.pAct(bm3.playerToken, { action: 'pad', pad: { d: true, r: true } });
         tick(125); chainTicks++;
       }
-      assert(bv.game.bombs.length === 0 && chainTicks < 16,
-        'bomber: CHAIN — the second bomb detonated with the first after ' + chainTicks + ' ticks (its own fuse is 16)');
-      const cells = bv.game.blasts && bv.game.blasts.length ? bv.game.blasts[bv.game.blasts.length - 1].cells : [];
+      assert(bv.game.bombs.length === 0 && sawOne && chainTicks >= 16 && chainTicks <= 19,
+        'bomber: CHAIN RIPPLE — the second bomb detonated ~2 ticks after the first (sawOne=' + sawOne + ', steps=' + chainTicks + ')');
+      const cells = [];
+      (bv.game.blasts || []).forEach((bl) => bl.cells.forEach((cc) => cells.push(cc)));
       const has = (c, r) => cells.some(([cc, rr]) => cc === c && rr === r);
       assert(has(0, 0) && has(2, 0) && has(4, 0), 'bomber: the combined blast covers both bomb cells and the soft block');
       assert(!has(5, 0), 'bomber: the soft block stops the blast arm — (5,0) is untouched');

@@ -313,6 +313,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .bhard { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #374151; border: 2px solid #DCE6FF; }
 .bsoft { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #96622A; border: 2px solid #FFD696; }
 .abomb { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; font-size: 30px; line-height: 1; animation: bombPulse .5s ease-in-out infinite alternate; }
+.aitem { position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; font-size: 25px; line-height: 1; background: #FFD93D; border: 3px solid #141824; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 @keyframes bombPulse { from { scale: 1; } to { scale: 1.22; } }
 .ablast { position: absolute; z-index: 2; pointer-events: none; border-radius: 6px; background: rgba(255,140,40,.75); }
 .aslime { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50% 50% 46% 46%; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: #58C472; }
@@ -1550,7 +1551,7 @@ var GUIDE = {
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vừa rơi có vài giây chưa ai nhặt lại được'] },
   'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
   'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Núp sau vật chắn để né đạn', 'Căn đường đạn trước khi bắn — đạn bay thẳng'] },
-  'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Bom nổ hình chữ thập sau 2 giây', 'Đặt bom xong chạy nấp sau tường đá ngay'] },
+  'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Phá thùng gỗ rơi vật phẩm: 🔥 lửa dài hơn · 💣 thêm bom · 👟 chạy nhanh hơn', 'Bom nổ hình chữ thập và kích nổ dây chuyền — đừng đứng ở góc chết'] },
   'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Đừng lộ vai đặc biệt quá sớm'] },
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy được 6 mới xuất chuồng và được thảy tiếp', 'Đá trúng ngựa đối thủ gửi nó về chuồng'] },
   'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'Ai hết bài trước thắng ván'] },
@@ -3763,6 +3764,7 @@ function patchPositions(v) {
   }
   if (g.id === 'dat-bom') {
     if (g.bombs) syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.textContent = '\uD83D\uDCA3'; });
+    if (g.items) syncDyn(g.items, 'aitem-', 'aitem', function (n, it) { n.textContent = it.kind === 'flame' ? '🔥' : (it.kind === 'bomb' ? '💣' : '👟'); });
     if (g.soft) {
       var softSet = {};
       for (var sfI = 0; sfI < g.soft.length; sfI++) softSet[g.soft[sfI][0] + ',' + g.soft[sfI][1]] = 1;

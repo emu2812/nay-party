@@ -326,6 +326,8 @@ function beginRound(room) {
       g.dashCd[p.seat] = 0; g.shoveCd[p.seat] = 0; g.invuln[p.seat] = 0;
     });
     g.hardCells = []; g.softCells = []; g.bombs = []; g.bombSeq = 0; g.blasts = [];
+    g.stats = {}; g.items = []; g.itemSeq = 0;
+    room.players.forEach((p) => { g.stats[p.seat] = { range: 2, maxBombs: 1, speedMul: 1 }; });
     g.bomLayout = layoutPick(room, 'dat-bom', 4);
     const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.18 : BOM_SOFT_P;
     for (let r = 0; r < BOM_ROWS; r++) {
@@ -2010,7 +2012,7 @@ function blastCells(room, bomb) {
   const cells = [[bomb.col, bomb.row]];
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (const [dc, dr] of dirs) {
-    for (let k = 1; k <= 2; k++) {
+    for (let k = 1; k <= (bomb.range || 2); k++) {
       const c = bomb.col + dc * k, r = bomb.row + dr * k;
       if (c < 0 || c >= BOM_COLS || r < 0 || r >= BOM_ROWS) break;
       const key = c + ',' + r;
@@ -2036,13 +2038,22 @@ function detonateBombs(room, initial) {
       const key = c + ',' + r;
       if (!cellSet.has(key)) { cellSet.add(key); allCells.push([c, r]); }
     });
-    // Chain reaction: any other live bomb caught in the blast goes off
-    // in the same tick, with its own full blast cross.
-    g.bombs.forEach((b) => {
-      if (!done.has(b.id) && cells.some(([c, r]) => c === b.col && r === b.row)) queue.push(b);
-    });
+    // Chain reactions are NOT resolved here any more (Round 41): the
+    // tick loop re-arms a caught bomb to +2 ticks, so chains ripple
+    // visibly at 120ms instead of collapsing into one tick.
   }
+  // Power-up economy (Round 41): soft blocks destroyed by this blast
+  // may drop an item; items already lying in the blast burn away.
+  const destroyedSoft = g.softCells.filter(([c, r]) => cellSet.has(c + ',' + r));
   g.softCells = g.softCells.filter(([c, r]) => !cellSet.has(c + ',' + r));
+  if (g.items) g.items = g.items.filter((it) => !cellSet.has(it.col + ',' + it.row));
+  destroyedSoft.forEach(([c, r]) => {
+    if (Math.random() >= 0.35) return;
+    const roll = Math.random();
+    const kind = roll < 0.35 ? 'flame' : (roll < 0.7 ? 'bomb' : 'speed');
+    g.itemSeq = (g.itemSeq || 0) + 1;
+    g.items.push({ id: g.itemSeq, kind, col: c, row: r, x: bomCellX(c), y: bomCellY(r) });
+  });
   g.bombs = g.bombs.filter((b) => !done.has(b.id));
   g.blasts.push({ cells: allCells, until: now() + 650 });
   if (g.blasts.length > 3) g.blasts = g.blasts.slice(-3);
@@ -2092,20 +2103,51 @@ function simulateBomberTick(room) {
     if (!occupied) b.solid = true;
   });
   const moves = collectMoves(room, botBrainBomber);
+  // Speed+ items scale the intent (collectMoves returns fresh objects).
+  room.players.forEach((p) => {
+    const mv = moves[p.seat]; const st = g.stats && g.stats[p.seat];
+    if (mv && st && st.speedMul !== 1) { mv.x *= st.speedMul; mv.y *= st.speedMul; }
+  });
   moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge
   separateBlobs(room);
-  // A places a bomb on the current cell; one live bomb per player.
+  // Item pickups: stepping onto a dropped item applies it at once.
+  if (g.items && g.items.length) {
+    g.items = g.items.filter((it) => {
+      const taker = room.players.find((p) => {
+        const b = g.blobs[p.seat];
+        return b && b.alive && bomColOf(b.x) === it.col && bomRowOf(b.y) === it.row;
+      });
+      if (!taker) return true;
+      const st = g.stats[taker.seat];
+      if (it.kind === 'flame') st.range = Math.min(6, st.range + 1);
+      else if (it.kind === 'bomb') st.maxBombs = Math.min(4, st.maxBombs + 1);
+      else if (it.kind === 'speed') st.speedMul = Math.min(1.36, Math.round((st.speedMul + 0.12) * 100) / 100);
+      return false;
+    });
+  }
+  // A places a bomb on the current cell; live bombs per player are
+  // capped by their Bomb+ stat (1 at start).
   room.players.forEach((p) => {
     const b = g.blobs[p.seat]; const mv = moves[p.seat];
     if (!b || !b.alive || !mv || !mv.burst) return;
-    if (g.bombs.some((x) => x.seat === p.seat)) return;
+    const st = g.stats[p.seat] || { range: 2, maxBombs: 1 };
+    if (g.bombs.filter((x) => x.seat === p.seat).length >= st.maxBombs) return;
     const col = bomColOf(b.x), row = bomRowOf(b.y);
     if (g.bombs.some((x) => x.col === col && x.row === row)) return;
     g.bombSeq += 1;
-    g.bombs.push({ id: g.bombSeq, seat: p.seat, col, row, x: bomCellX(col), y: bomCellY(row), boomTick: g.tickCount + BOM_FUSE_TICKS, solid: false });
+    g.bombs.push({ id: g.bombSeq, seat: p.seat, col, row, x: bomCellX(col), y: bomCellY(row), boomTick: g.tickCount + BOM_FUSE_TICKS, solid: false, range: st.range });
   });
   const due = g.bombs.filter((b) => g.tickCount >= b.boomTick);
-  if (due.length) detonateBombs(room, due);
+  if (due.length) {
+    // Chain ripple: a live bomb caught in a due bomb's cross is
+    // re-armed to +2 ticks (120ms), never instantly.
+    const dueCells = new Set();
+    due.forEach((b) => blastCells(room, b).forEach(([c, r]) => dueCells.add(c + ',' + r)));
+    g.bombs.forEach((b) => {
+      if (g.tickCount < b.boomTick && dueCells.has(b.col + ',' + b.row)) b.boomTick = Math.min(b.boomTick, g.tickCount + 2);
+    });
+    detonateBombs(room, due);
+  }
   tickInvuln(room);
   snapshotPad(room);
   const aliveCount = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive).length;
@@ -2141,9 +2183,15 @@ function botBrainBomber(room, p) {
     });
     const near = nearestFoe(room, p);
     if (near.foe && near.foeD < td) { target = { x: near.foe.x, y: near.foe.y }; td = near.foeD; }
+    let targetIsItem = false;
+    (g.items || []).forEach((it) => {
+      if (danger.has(it.col + ',' + it.row)) return;
+      const d = Math.hypot(it.x - me.x, it.y - me.y);
+      if (d < td) { td = d; target = { x: it.x, y: it.y }; targetIsItem = true; }
+    });
     if (target) {
       tx = target.x - me.x; ty = target.y - me.y;
-      if (td <= 2.6) burst = true;
+      if (td <= 2.6 && !targetIsItem) burst = true;
     }
   }
   const intent = Object.assign(dirIntent(tx, ty), { burst });
@@ -4776,6 +4824,8 @@ function gameView(room, role, seat, t) {
     v.soft = g.softCells;
     v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS) }));
     v.blasts = (g.blasts || []).filter((bl) => bl.until > t).map((bl) => ({ cells: bl.cells }));
+    v.items = (g.items || []).map((it) => ({ id: it.id, kind: it.kind, x: it.x, y: it.y }));
+    v.stats = g.stats || {};
   } else if (g.id === 'ma-soi') {
     // SECRECY (hard rule, asserted in tests by string search): before
     // the wolfEnd phase NO view — host or player — may carry another
