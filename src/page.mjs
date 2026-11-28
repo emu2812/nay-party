@@ -390,6 +390,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .rope .knot { position: absolute; top: 50%; width: 34px; height: 34px; border-radius: 50%; background: #FFC93D;
   border: 4px solid #fff; transform: translate(-50%, -50%); transition: left .3s; }
 .chatrow { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.22); border-radius: 14px; padding: 7px 12px; margin: 6px 0; font-weight: 700; text-align: left; }
+.chatbox { max-width: 880px; margin: 12px auto; background: rgba(20,16,40,.45); border: 2px solid rgba(255,255,255,.4); border-radius: 18px; padding: 12px 16px; }
 .afield { position: relative; width: min(100%, max(340px, calc((100vh - 190px) * 16 / 9))); width: min(100%, max(340px, calc((100dvh - 190px) * 16 / 9))); aspect-ratio: 16 / 9; margin: 6px auto; border-radius: 18px;
   background: rgba(255,255,255,.06);
   border: 5px solid #241A12;
@@ -1615,6 +1616,9 @@ function guideHTML(v, isHost) {
 }
 window.addEventListener('keydown', function (ev) {
   if (ev.code !== 'Enter' || ev.repeat) return;
+  var t0 = ev.target;
+  if (t0 && t0.id === 'myChatText') { var b1 = document.querySelector('[data-cmd="myChatSend"]'); if (b1) { ev.preventDefault(); b1.click(); } return; }
+  if (t0 && t0.id === 'chatText') { var b2 = document.querySelector('[data-cmd="chatSend"]'); if (b2) { ev.preventDefault(); b2.click(); } return; }
   if (S.role !== 'host' || !S.view || !S.view.guide) return;
   var t = ev.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -1895,7 +1899,10 @@ function mySeatInner(v) {
     } else if (g.phase === 'dawn') {
       h += '<p class="center baloo" style="font-size:19px">' + (g.dawnDeaths && g.dawnDeaths.length ? '☀️ Đêm qua làng mất: ' + g.dawnDeaths.map(function (d3) { return esc(nm(d3.seat)); }).join(', ') : '☀️ Đêm qua bình yên — không ai ra đi!') + '</p>';
     } else if (g.phase === 'discuss') {
-      h += '<p class="center">🗣️ Bàn luận: ai là sói? (xem bàn chung ở trên)</p>';
+      h += '<div class="baloo" style="font-size:19px">🗣️ Bàn luận: ai là sói?</div>';
+      if (g.chatLog) for (var mcI = Math.max(0, g.chatLog.length - 8); mcI < g.chatLog.length; mcI++) { var mcp = playerOf(v, g.chatLog[mcI].seat); h += '<div class="chatrow">' + blobSVG(mcp ? mcp.color : 'blue', 'cuoi', 24) + ' <b>' + esc(mcp ? mcp.name : '') + ':</b> ' + esc(g.chatLog[mcI].text) + '</div>'; }
+      if (g.myAlive) h += '<p class="center"><input type="text" id="myChatText" maxlength="60" placeholder="Nói gì đó…" style="width:min(70vw,300px)"> <button class="btn small blue" data-cmd="myChatSend">Gửi</button></p>';
+      else h += '<p class="center muted">Bạn đã chết — chỉ theo dõi bàn luận thôi.</p>';
     } else if (g.phase === 'vote') {
       if (g.voted && g.voted[seat]) h += '<p class="center baloo" style="font-size:19px">Đã bỏ phiếu! Đợi kết quả…</p>';
       else { h += '<div class="baloo" style="font-size:19px">⚖️ Treo cổ ai? Chọn người bạn nghi là sói:</div>' + pickBtns('myVote', null, true, null); }
@@ -2329,7 +2336,10 @@ function hostStage(v) {
     } else if (g.phase === 'discuss') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 60000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       if (g.lastShot && g.lastShot.night === g.night) { var lsb = playerOf(v, g.lastShot.by); var lst = g.lastShot.target ? playerOf(v, g.lastShot.target) : null; h += '<div class="center baloo" style="font-size:21px">🏹 Thợ Săn ' + esc(lsb ? lsb.name : '') + (lst ? ' đã bắn ' + esc(lst.name) + ' — đó là ' + (WOLF_ROLE_NAMES[g.lastShot.role] || '') + '!' : ' đã không bắn ai.') + '</div>'; }
-      if (g.chatLog) for (var cI7 = 0; cI7 < g.chatLog.length; cI7++) { var cp7 = playerOf(v, g.chatLog[cI7].seat); h += '<div class="chatrow">' + blobSVG(cp7 ? cp7.color : 'blue', 'cuoi', 26) + ' <b>' + esc(cp7 ? cp7.name : '') + ':</b> ' + esc(g.chatLog[cI7].text) + '</div>'; }
+      h += '<div class="chatbox"><div class="baloo" style="font-size:21px">💬 BÀN LUẬN — ai là sói?</div>';
+      if (g.chatLog && g.chatLog.length) { for (var cI7 = Math.max(0, g.chatLog.length - 10); cI7 < g.chatLog.length; cI7++) { var cp7 = playerOf(v, g.chatLog[cI7].seat); h += '<div class="chatrow">' + blobSVG(cp7 ? cp7.color : 'blue', 'cuoi', 26) + ' <b>' + esc(cp7 ? cp7.name : '') + ':</b> ' + esc(g.chatLog[cI7].text) + '</div>'; } }
+      else h += '<p class="center" style="margin:6px 0">Người chơi gõ bàn luận trên điện thoại của họ — tin nhắn sẽ hiện tại đây.</p>';
+      h += '</div>';
     } else if (g.phase === 'vote') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="scorebar">';
@@ -4468,9 +4478,9 @@ function playerGame(v) {
         h += '<div class="center baloo" style="font-size:24px">☀️ Đêm qua làng mất: ' + g.dawnDeaths.map(function (d3) { var dp6 = playerOf(v, d3.seat); return esc(dp6 ? dp6.name : ''); }).join(', ') + '</div>';
       } else h += '<div class="center baloo" style="font-size:24px">☀️ Đêm qua bình yên — không ai ra đi!</div>';
     } else if (g.phase === 'discuss') {
-      h += '<div class="baloo" style="font-size:21px">Bàn luận: ai là sói?</div>';
-      if (g.chatLog) for (var pI7 = 0; pI7 < g.chatLog.length; pI7++) { var pp7 = playerOf(v, g.chatLog[pI7].seat); h += '<div class="chatrow">' + blobSVG(pp7 ? pp7.color : 'blue', 'cuoi', 24) + ' <b>' + esc(pp7 ? pp7.name : '') + ':</b> ' + esc(g.chatLog[pI7].text) + '</div>'; }
-      h += '<p class="center"><input type="text" id="chatText" maxlength="60" placeholder="Nói gì đó…" style="width:min(70vw,300px)"> <button class="btn small blue" data-cmd="chatSend">Gửi</button></p>';
+      h += '<div class="chatbox"><div class="baloo" style="font-size:21px">💬 Bàn luận: ai là sói?</div>';
+      if (g.chatLog) for (var pI7 = Math.max(0, g.chatLog.length - 10); pI7 < g.chatLog.length; pI7++) { var pp7 = playerOf(v, g.chatLog[pI7].seat); h += '<div class="chatrow">' + blobSVG(pp7 ? pp7.color : 'blue', 'cuoi', 24) + ' <b>' + esc(pp7 ? pp7.name : '') + ':</b> ' + esc(g.chatLog[pI7].text) + '</div>'; }
+      h += '<p class="center"><input type="text" id="chatText" maxlength="60" placeholder="Nói gì đó…" style="width:min(70vw,300px)"> <button class="btn small blue" data-cmd="chatSend">Gửi</button></p></div>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 60000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     } else if (g.phase === 'vote') {
       if (g.voted && g.voted[S.seat]) {
