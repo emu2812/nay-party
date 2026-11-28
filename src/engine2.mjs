@@ -2750,12 +2750,44 @@ function finishWolf(room, winner, t) {
 }
 
 // --- Game: Cờ Cá Ngựa (Vietnamese Ludo) -------------------------------------
+function nguaCellCounts(room) {
+  // Loop-cell occupancy per seat — the blockade test (Round 41):
+  // 2+ horses of one seat on one loop cell form a blockade.
+  const ng = room.game.ng;
+  const counts = {};
+  room.players.forEach((q) => {
+    ng.horses[q.seat].forEach((qp) => {
+      const cell = nguaCellOf(room, q.seat, qp);
+      if (cell == null) return;
+      if (!counts[cell]) counts[cell] = {};
+      counts[cell][q.seat] = (counts[cell][q.seat] || 0) + 1;
+    });
+  });
+  return counts;
+}
+function nguaBlockedFor(counts, cell, seat) {
+  if (cell == null || NGUA_SAFE.has(cell)) return false;
+  const c = counts[cell] || {};
+  return Object.keys(c).some((s) => +s !== seat && c[s] >= 2);
+}
 function nguaLegal(room, seat, dice) {
   const horses = room.game.ng.horses[seat];
+  const counts = nguaCellCounts(room);
   const out = [];
   horses.forEach((p, h) => {
-    if (p === 0) { if (dice === 6) out.push(h); }
-    else if (p + dice <= 58) out.push(h);
+    if (p === 0) {
+      if (dice === 6 && !nguaBlockedFor(counts, nguaCellOf(room, seat, 1), seat)) out.push(h);
+      return;
+    }
+    const to = p + dice;
+    if (to > 58) return;
+    // Blockade (Ludo King): an enemy blockade can neither be landed
+    // on nor jumped over — every loop cell on the path is checked.
+    let blocked = false;
+    for (let pp = p + 1; pp <= to; pp++) {
+      if (nguaBlockedFor(counts, nguaCellOf(room, seat, pp), seat)) { blocked = true; break; }
+    }
+    if (!blocked) out.push(h);
   });
   return out;
 }
@@ -2812,9 +2844,13 @@ function nguaMove(room, seat, h, t) {
   else if (to === 58) text += ' VỀ CHUỒNG ĐÍCH!';
   else text += ' đi tới ô ' + to;
   kicked.forEach((ks) => { text += ' · ĐÁ NGỰA của ' + playerAt(room, ks).name + '!'; });
+  // Ludo King extra turns: a capture OR bringing a horse home earns
+  // another roll, exactly like rolling a six.
+  const bonus = dice === 6 || kicked.length > 0 || to === 58;
+  if (bonus && dice !== 6) text += ' · Được thảy thêm lượt!';
   nguaLog(room, text);
   if (ng.horses[seat].every((p) => p === 58)) { finishNgua(room, seat, t); return; }
-  if (dice === 6) {
+  if (bonus) {
     // A six earns another roll (chain < 3 is guaranteed: a third
     // consecutive six never reaches the move step at all).
     g.phase = 'roll'; ng.dice = null; ng.legal = [];
