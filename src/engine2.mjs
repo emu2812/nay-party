@@ -534,6 +534,8 @@ function beginRound(room) {
       c.face = c.x <= 0 ? 1 : -1;
       g.dmgDealt[p.seat] = 0;
     });
+    g.ammo = {}; g.weaponSel = {}; g.turnNo = 0;
+    room.players.forEach((p) => { g.ammo[p.seat] = Object.assign({}, CANNON_AMMO_START); g.weaponSel[p.seat] = 'std'; });
     g.shell = null; g.boomFx = null; g.lastImpact = null;
     g.matchEndsAt = t + CANNON_MATCH_MS;
     cannonNextTurn(room, t, null);
@@ -5005,6 +5007,21 @@ function cannonNextTurn(room, t, afterSeat) {
     }
   }
   g.turnSeat = next;
+  g.turnNo = (g.turnNo || 0) + 1;
+  // Sudden death (Round 41): from turn 13 on, every turn start
+  // drains 5 HP from every living tank — campers cannot stall.
+  if (g.turnNo > 12 && next != null) {
+    let aliveN = 0;
+    room.players.forEach((p) => {
+      const c = g.cannons[p.seat];
+      if (!c || !c.alive) return;
+      c.hp -= 5;
+      if (c.hp <= 0) { c.alive = false; c.hp = 0; g.elimOrder.push(p.seat); }
+      else aliveN += 1;
+    });
+    if (aliveN <= 1) { finishCannon(room); return; }
+    if (next != null && (!g.cannons[next] || !g.cannons[next].alive)) { cannonNextTurn(room, t, next); return; }
+  }
   g.wind = randInt(-6, 6);
   g.phase = 'aim';
   g.endsAt = t + CANNON_AIM_MS;
@@ -5017,13 +5034,19 @@ function cannonFire(room, seat) {
   const g = room.game;
   const c = g.cannons[seat];
   if (!c || !c.alive) return;
+  const shooter = playerAt(room, seat);
+  let kind = (shooter && shooter.type === 'bot') ? 'std' : ((g.weaponSel || {})[seat] || 'std');
+  if (kind !== 'std') {
+    if (!g.ammo[seat] || (g.ammo[seat][kind] || 0) <= 0) kind = 'std';
+    else { g.ammo[seat][kind] -= 1; g.weaponSel[seat] = 'std'; }
+  }
   const rad = (c.angle * Math.PI) / 180;
   const v = Math.max(4, c.power) / 100 * BALLISTICS.maxV;
   const dx = c.face * Math.cos(rad), dy = -Math.sin(rad);
   g.shell = {
     x: Math.round((c.x + dx * 1.0) * 1000) / 1000,
     y: Math.round((c.y - 0.4 + dy * 1.0) * 1000) / 1000,
-    vx: dx * v, vy: dy * v, by: seat, trail: [], born: now(),
+    vx: dx * v, vy: dy * v, by: seat, kind, trail: [], born: now(),
   };
   g.phase = 'shell';
   g.nextTickAt = now() + TICK_MS;
@@ -5055,6 +5078,15 @@ function stepCannon(room, t) {
         if (pad.l) c.power = Math.max(0, c.power - 1.5);
         if (pad.r) c.power = Math.min(100, c.power + 1.5);
         if (pad.x && !prev.x) c.face = -c.face;
+        if (pad.y && !prev.y) {
+          // Y cycles the weapon hand to the next kind still in ammo.
+          const order = ['std', 'cluster', 'dig', 'dirt', 'mega'];
+          let cur = order.indexOf((g.weaponSel || {})[seat] || 'std');
+          for (let k = 1; k <= order.length; k++) {
+            const cand = order[(cur + k) % order.length];
+            if (cand === 'std' || ((g.ammo[seat] || {})[cand] || 0) > 0) { g.weaponSel[seat] = cand; break; }
+          }
+        }
         g.padPrev[seat] = Object.assign({}, pad);
         g.nextTickAt += TICK_MS;
         nCU++;
@@ -5126,37 +5158,101 @@ function simulateShellTick(room) {
     g.endsAt = now() + 300;
   }
 }
+// Weapon hand (Round 41, Pocket Tanks compressed): standard is
+// infinite; cluster/dig/dirt/mega are limited per match. Y cycles the
+// hand during aim; the phone picks directly (setWeapon).
+const CANNON_WEAPONS = {
+  std: { blastR: 2.2, dmgMax: 60 },
+  cluster: { blastR: 1.5, dmgMax: 36 },
+  dig: { blastR: 3.3, dmgMax: 24 },
+  dirt: { blastR: 2.6, dmgMax: 0 },
+  mega: { blastR: 4.2, dmgMax: 102 },
+};
+const CANNON_AMMO_START = { cluster: 2, dig: 2, dirt: 1, mega: 1 };
 function resolveBoom(room, ix, iy) {
   const g = room.game;
   const B = BALLISTICS;
   const by = g.shell ? g.shell.by : null;
+  const kind = (g.shell && g.shell.kind) || 'std';
+  const W = CANNON_WEAPONS[kind] || CANNON_WEAPONS.std;
   const hits = {};
-  room.players.forEach((p) => {
-    const c = g.cannons[p.seat];
-    if (!c || !c.alive) return;
-    const d = Math.hypot(ix - c.x, iy - (c.y - 0.4));
-    if (d < B.blastR) {
-      const dmg = Math.round(B.dmgMax * (1 - d / B.blastR));
-      if (dmg > 0) {
-        hits[p.seat] = dmg;
-        c.hp -= dmg;
-        if (by != null && by !== p.seat) g.dmgDealt[by] = (g.dmgDealt[by] || 0) + dmg;
+  const oldY = {};
+  room.players.forEach((p) => { const c = g.cannons[p.seat]; if (c) oldY[p.seat] = c.y; });
+  const boomAt = (bx, by2, R, dmgMax, carve) => {
+    room.players.forEach((p) => {
+      const c = g.cannons[p.seat];
+      if (!c || !c.alive) return;
+      const d = Math.hypot(bx - c.x, by2 - (c.y - 0.4));
+      if (d < R) {
+        const dmg = Math.round(dmgMax * (1 - d / R));
+        if (dmg > 0) {
+          hits[p.seat] = (hits[p.seat] || 0) + dmg;
+          c.hp -= dmg;
+          if (by != null && by !== p.seat) g.dmgDealt[by] = (g.dmgDealt[by] || 0) + dmg;
+        }
+      }
+    });
+    if (carve > 0) {
+      for (let i = 0; i < CANNON_COLS; i++) {
+        const cx = -16 + (i + 0.5) * 0.2;
+        const dx = Math.abs(cx - bx);
+        if (dx < R) {
+          const depth = Math.sqrt(R * R - dx * dx);
+          const target = Math.min(7.6, by2 + depth);
+          if (target > g.heights[i]) g.heights[i] = Math.round(target * 100) / 100;
+        }
+      }
+    } else if (carve < 0) {
+      // Dirt shell: RAISE the ground — build a mound, bury a lane,
+      // lift yourself out of a crater.
+      for (let i = 0; i < CANNON_COLS; i++) {
+        const cx = -16 + (i + 0.5) * 0.2;
+        const dx = Math.abs(cx - bx);
+        if (dx < R) {
+          const depth = Math.sqrt(R * R - dx * dx);
+          const target = Math.max(-7.6, by2 - depth);
+          if (target < g.heights[i]) g.heights[i] = Math.round(target * 100) / 100;
+        }
       }
     }
-  });
-  for (let i = 0; i < CANNON_COLS; i++) {
-    const cx = -16 + (i + 0.5) * 0.2;
-    const dx = Math.abs(cx - ix);
-    if (dx < B.blastR) {
-      const depth = Math.sqrt(B.blastR * B.blastR - dx * dx);
-      const target = Math.min(7.6, iy + depth);
-      if (target > g.heights[i]) g.heights[i] = Math.round(target * 100) / 100;
-    }
+  };
+  if (kind === 'cluster') {
+    // Three bursts in a row along the ground line.
+    [-1.3, 0, 1.3].forEach((off) => {
+      const bx = Math.max(-15.8, Math.min(15.8, ix + off));
+      boomAt(bx, g.heights[cannonColAt(bx)], W.blastR, W.dmgMax, 1);
+    });
+  } else if (kind === 'dirt') {
+    boomAt(ix, iy, W.blastR, 0, -1);
+  } else {
+    boomAt(ix, iy, W.blastR, W.dmgMax, 1);
+  }
+  // Mega kick: the blast physically throws tanks sideways.
+  if (kind === 'mega') {
+    room.players.forEach((p) => {
+      const c = g.cannons[p.seat];
+      if (!c || !c.alive) return;
+      const d = Math.hypot(ix - c.x, iy - (c.y - 0.4));
+      if (d < W.blastR) {
+        const push = (1 - d / W.blastR) * 2.4 * (c.x === ix ? 1 : Math.sign(c.x - ix));
+        c.x = Math.round(Math.max(-15.5, Math.min(15.5, c.x + push)) * 100) / 100;
+        c.col = cannonColAt(c.x);
+      }
+    });
   }
   room.players.forEach((p) => {
     const c = g.cannons[p.seat];
     if (!c || !c.alive) return;
     c.y = g.heights[c.col];
+    // Fall damage: a tank dropped more than 3u by carved terrain
+    // takes (drop - 3) x 8 — craters are weapons, not just scenery.
+    const drop = c.y - (oldY[p.seat] || c.y);
+    if (drop > 3 && c.hp > 0) {
+      const fd = Math.round((drop - 3) * 8);
+      c.hp -= fd;
+      hits[p.seat] = (hits[p.seat] || 0) + fd;
+      if (by != null && by !== p.seat) g.dmgDealt[by] = (g.dmgDealt[by] || 0) + fd;
+    }
     if (c.hp <= 0) {
       c.alive = false;
       c.hp = 0;
@@ -5636,10 +5732,16 @@ function gameView(room, role, seat, t) {
       trail: g.shell.trail || [],
     } : null;
     v.boom = g.phase === 'boom' && g.boomFx ? { x: g.boomFx.x, y: g.boomFx.y, hits: g.boomFx.hits, at: g.boomFx.at } : null;
+    v.turnNo = g.turnNo || 1;
+    v.suddenDeath = (g.turnNo || 0) > 12;
+    v.ammo = g.ammo || {};
+    v.weaponSel = g.weaponSel || {};
     if (seat != null) {
       v.myTurn = g.turnSeat === seat && g.phase === 'aim';
       const mc = g.cannons ? g.cannons[seat] : null;
       v.myCannon = mc ? { angle: Math.round(mc.angle * 10) / 10, power: Math.round(mc.power), face: mc.face, hp: Math.max(0, mc.hp), alive: !!mc.alive } : null;
+      v.myWeapon = (g.weaponSel || {})[seat] || 'std';
+      v.myAmmo = (g.ammo || {})[seat] || {};
     }
   }
   return v;
@@ -6112,6 +6214,14 @@ function playerAction(room, player, body) {
     if (typeof body.angle === 'number' && isFinite(body.angle)) c.angle = Math.max(5, Math.min(85, body.angle));
     if (typeof body.power === 'number' && isFinite(body.power)) c.power = Math.max(0, Math.min(100, body.power));
     if (body.face === 1 || body.face === -1) c.face = body.face;
+    return null;
+  }
+  if (a === 'setWeapon') {
+    if (g.id !== 'can-goc' || g.phase !== 'aim' || g.turnSeat !== seat) return 'Chưa tới lượt bạn chọn đạn.';
+    const kind = body.weapon;
+    if (!CANNON_WEAPONS[kind]) return 'Loại đạn không hợp lệ.';
+    if (kind !== 'std' && ((g.ammo[seat] || {})[kind] || 0) <= 0) return 'Đã hết loại đạn này.';
+    g.weaponSel[seat] = kind;
     return null;
   }
   if (a === 'chat') {

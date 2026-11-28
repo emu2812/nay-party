@@ -1555,7 +1555,7 @@ var GAME_CTL = {
   'den-lua-nuoc': '🎮 D-Pad: chạy · A: nhảy',
   'da-bong': '🎮 D-Pad: chạy · A: sút · B: lướt · Y: nhảy',
   'ech-op': '🎮 D-Pad: chọn hướng · A: nhảy · B: nuốt / nhả',
-  'can-goc': '🎮 D-Pad: chỉnh góc & lực · X: đổi hướng · A: bắn'
+  'can-goc': '🎮 D-Pad: chỉnh góc & lực · X: đổi hướng · Y: đổi đạn · A: bắn'
 };
 // Pre-game how-to content (Round 41). Every control named here was
 // proven by effect (press -> engine result) in the Round 39/41
@@ -1583,7 +1583,7 @@ var GUIDE = {
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
-  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Nhìn cờ gió — gió đẩy đạn lệch sang một bên', 'Địa hình bị bắn vỡ dần, núp sau đồi không an toàn mãi'] }
+  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
 };
 function guideHTML(v, isHost) {
   var gid = v.guide;
@@ -2493,6 +2493,8 @@ function hostStage(v) {
     var windTxt = !g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind));
     h += '<div class="scorebar"><span class="scorechip">Lượt: <b>' + (turnP3 ? esc(turnP3.name) : '—') + '</b></span><span class="scorechip">🌬️ Gió: <b>' + windTxt + '</b></span>';
     if (g.phase === 'aim' && turnP3 && g.cannons && g.cannons[g.turn]) h += '<span class="scorechip" id="aiminfo">Góc ' + g.cannons[g.turn].angle + '° · Lực ' + g.cannons[g.turn].power + '</span>';
+    if (g.phase === 'aim' && turnP3) { var WLAB2 = { std: 'Thường', cluster: 'Chùm', dig: 'Đào', dirt: 'Đất', mega: 'KHỦNG' }; h += '<span class="scorechip">Đạn: <b>' + (WLAB2[(g.weaponSel || {})[g.turn]] || 'Thường') + '</b></span>'; }
+    if (g.suddenDeath) h += '<span class="scorechip" style="background:#C0392B;color:#fff">☠️ GIỜ TỬ THẦN — mỗi lượt −5 HP!</span>';
     h += '</div>';
     if (g.phase === 'aim') h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     h += '<div class="afield art" id="afield"><div class="artwrap"><svg viewBox="0 0 320 180" preserveAspectRatio="none">';
@@ -2757,7 +2759,7 @@ function viewSig(v) {
       // whole SVG stage (160-segment terrain) — the aim collapse
       // found by the weak-profile sweep. patchPositions updates
       // the barrel lines and the aim chip directly instead.
-      gp = pl ? [g.id, g.phase, g.turn, g.wind, g.myTurn, g.myCannon, ck, g.boom, g.lastRound]
+      gp = pl ? [g.id, g.phase, g.turn, g.wind, g.myTurn, g.myCannon, ck, g.boom, g.lastRound, g.myWeapon, JSON.stringify(g.myAmmo || {})]
         : [g.id, g.phase, g.turn, g.wind, ck, g.shell ? 's' : '', g.boom, g.lastRound];
     } else {
       if (pl) {
@@ -2801,7 +2803,7 @@ function playerCtrlKey(v) {
       return g.id + '|' + g.phase + '|' + (g.myState || '');
     case 'can-goc': {
       var mc = g.myCannon;
-      return g.id + '|' + g.phase + '|' + (!mc || !mc.alive ? 'ko' : g.myTurn ? 'aim' : 'wait');
+      return g.id + '|' + g.phase + '|' + (!mc || !mc.alive ? 'ko' : g.myTurn ? 'aim' : 'wait') + '|' + (g.myWeapon || '') + '|' + JSON.stringify(g.myAmmo || {});
     }
     case 'do-vui':
       return g.id + '|' + g.phase + '|' + g.round + '|' + (g.mine == null ? 'ans' : 'done');
@@ -4594,6 +4596,14 @@ function playerGame(v) {
     } else if (g.phase === 'aim' && g.myTurn) {
       h += '<div class="center baloo" style="font-size:24px">🎯 LƯỢT CỦA BẠN! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
       h += '<div class="center baloo" style="font-size:27px">Góc: <span id="aimangle">' + mc.angle + '</span>° · Lực: <span id="aimpower">' + mc.power + '</span> · Hướng: ' + (mc.face > 0 ? '▶' : '◀') + '</div>';
+      var WLAB = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+      var wsel = g.myWeapon || 'std'; var wammo = g.myAmmo || {};
+      h += '<div class="optgrid">';
+      ['std', 'cluster', 'dig', 'dirt', 'mega'].forEach(function (wk) {
+        var left = wk === 'std' ? '∞' : (wammo[wk] || 0);
+        h += '<button class="opt' + (wsel === wk ? ' sel' : '') + '" data-cmd="weapon" data-w="' + wk + '"' + (left === 0 ? ' disabled style="opacity:.4"' : '') + '>' + WLAB[wk] + (wk === 'std' ? '' : ' ×' + left) + '</button>';
+      });
+      h += '</div>';
       h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'BẮN', '') + '</div>';
       h += '<p class="center small">Giữ ▲▼ để chỉnh GÓC · giữ ◀▶ để chỉnh LỰC · X = đổi hướng nòng · A = BẮN! Đạn bay theo vòng cung và bị gió đẩy — căn cho khéo.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
@@ -4973,6 +4983,9 @@ function runCmd(node) {
     }
     else if (cmd === 'myTlPass') localAct(mySeat, { action: 'pass' });
     else if (cmd === 'myTlClear') { S.myTlSel = []; S.mySeatSig = ''; S.sig = ''; render(); }
+  } else if (cmd === 'weapon') {
+    sfxTap();
+    act({ action: 'setWeapon', weapon: node.getAttribute('data-w') });
   } else if (cmd === 'wolfPick') {
     sfxTap();
     var wk = node.getAttribute('data-kind');
