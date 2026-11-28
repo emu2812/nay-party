@@ -1544,7 +1544,7 @@ var GAME_CTL = {
   'cuop-sao': '🎮 D-Pad: chạy · A: xô rơi sao · B: lướt',
   'giu-vuong-mien': '🎮 D-Pad: chạy · A: xô người giữ · B: lướt',
   'xe-tank': '🎮 D-Pad: lái xe · A: bắn · B: lướt',
-  'dat-bom': '🎮 D-Pad: chạy · A: đặt bom · B: lướt',
+  'dat-bom': '🎮 D-Pad: chạy · A: đặt bom',
   'ma-soi': '📱 Điện thoại: chọn hành động mỗi đêm',
   'ca-ngua': '📱 Điện thoại: tung xúc xắc & chọn ngựa',
   'co-vua': '📱 Điện thoại: chạm quân của bạn rồi chạm ô đích để đi',
@@ -4365,7 +4365,7 @@ function playerGame(v) {
     if (g.phase === 'box') {
       h += '<div class="center baloo" style="font-size:22px">📦 Đội đã giao: <span id="delivp">' + (g.deliveries || 0) + '</span> hộp</div>';
       h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐẨY MẠNH', 'Lướt') + '</div>';
-      h += '<p class="center small">Cùng một đồng đội áp sát hộp và đẩy cùng một hướng — một người đẩy hộp không đi đâu cả! Giữ A để đẩy mạnh hơn.</p>';
+      h += '<p class="center small">Cùng một đồng đội áp sát hộp và đẩy cùng một hướng — một người đẩy hộp không đi đâu cả! Giữ A để đẩy mạnh hơn. Thùng kẹt góc: CẢ ĐỘI giữ X để đặt lại (−10 giây).</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 75000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
   } else if (g.id === 'cheo-thuyen') {
@@ -4395,9 +4395,9 @@ function playerGame(v) {
         h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>Xem TV đợi kết quả nhé…</p></div>';
       } else {
         h += '<div class="center baloo" style="font-size:20px">Mạng: <span id="mylives" style="color:#FFD7DE">' + (myF ? '♥'.repeat(Math.max(0, myF.lives)) : '') + '</span> · Sát thương: <span id="mydmg">' + (g.myDmg || 0) + '%</span></div>';
-        h += '<div class="center baloo" style="font-size:19px">Vũ khí: ' + (myF && myF.wpn === 'sword' ? '🗡️ GƯƠM — A chém xa & đau, X chém cực mạnh' : myF && myF.wpn === 'gun' ? '🔫 SÚNG — còn ' + (myF.ammo || 0) + ' đạn · A bắn · X bắn loạt 3 viên' : '✋ Tay không — nhặt 🗡️/🔫 rơi trên sàn!') + '</div>';
+        h += '<div class="center baloo" style="font-size:19px">Vũ khí: ' + (myF && myF.wpn === 'sword' ? '🗡️ GƯƠM — A chém xa & đau, X chém cực mạnh' : myF && myF.wpn === 'gun' ? '🔫 SÚNG LỤC — còn ' + (myF.ammo || 0) + ' viên · A bắn · X loạt 3 viên' : myF && myF.wpn === 'shotgun' ? '💥 SÚNG TÁN — còn ' + (myF.ammo || 0) + ' viên · A bắn 3 viên đạn chùm' : myF && myF.wpn === 'heavy' ? '🚀 ĐẠI BÁC — còn ' + (myF.ammo || 0) + ' viên · A bắn đạn cực mạnh, giật lùi' : myF && myF.wpn === 'grenade' ? '🍍 LỰU ĐẠN — còn ' + (myF.ammo || 0) + ' quả · A ném, nổ diện rộng (trúng cả mình!)' : '✋ Tay không — nhặt vũ khí rơi trên sàn!') + '</div>';
         h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐÁNH', 'LƯỚT') + '</div>';
-        h += '<p class="center small">▲ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh — đối thủ % càng cao càng văng xa · X: ĐÁNH MẠNH (+16%, văng xa gấp rưỡi, hồi chiêu lâu hơn) · B: lướt · Bị đánh văng khỏi sàn thì về điểm hồi sinh trên bục cao.</p>';
+        h += '<p class="center small">▲ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh/bắn — đối thủ % càng cao càng văng xa · X: đòn mạnh (kiếm) / loạt đạn (súng) · Súng HẾT ĐẠN: A = đánh bằng báng súng, X = NÉM súng vào đối thủ · B: lướt.</p>';
         h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       }
     }
@@ -5074,7 +5074,8 @@ var PAD_SPEC = {
   'den-lua-nuoc': { layout: 'row', order: ['y', 'a'], btns: { a: 'NHẢY', y: 'NHẢY' } },
   'da-bong': { layout: 'row', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
   'ech-op': { layout: 'row', order: ['y', 'a', 'b'], btns: { y: 'NHẢY', a: 'NHẢY', b: 'NUỐT / NHẢ' } },
-  'can-goc': { layout: 'row', order: ['x', 'a'], btns: { x: 'HƯỚNG', a: 'BẮN' } },
+  'can-goc': { layout: 'row', order: ['y', 'x', 'a'], btns: { y: 'ĐỔI ĐẠN', x: 'HƯỚNG', a: 'BẮN' } },
+  'dat-bom': { layout: 'row', order: ['a'], btns: { a: 'ĐẶT BOM' } },
   'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } },
   'thu-thanh': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'BẮN', b: 'LƯỚT', x: 'XÂY THÁP' } }
 };
