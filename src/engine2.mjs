@@ -350,6 +350,8 @@ function beginRound(room) {
     initGuns(room);
     g.crystal = { hp: DEF_CRYSTAL_HP };
     g.slimes = []; g.slimeSeq = 0; g.kills = 0; g.spawnIn = 16;
+    g.xu = 0; g.wave = 0; g.bossSpawned = false; g.buyPrevX = {}; g.lastBuyAt = -999;
+    g.pads = DEF_PADS.map((pd) => ({ x: pd.x, y: pd.y, type: pd.type, level: 0, cd: 0 }));
     g.defVar = layoutPick(room, 'thu-thanh', 3);
   } else if (g.id === 'nguoi-que') {
     g.layout = layoutPick(room, 'nguoi-que', FIGHT_LAYOUTS.length);
@@ -2081,9 +2083,24 @@ function stepShells(room, opts) {
     }
     if (!dead && opts.hitSlimes) {
       for (const sl of g.slimes) {
+        if (sl.dead) continue;
+        // Ghost slimes (Round 41) can only be hit while flickered
+        // visible — shells pass straight through the hidden phase.
+        if (sl.type === 'ghost' && !defGhostVis(sl, g.tickCount)) continue;
         if (Math.hypot(sl.x - s.x, sl.y - s.y) <= sl.r + 0.35) {
-          sl.hp -= 1;
-          if (sl.hp <= 0) { sl.dead = true; g.kills += 1; }
+          const dmg = s.dmg || 1;
+          sl.hp -= dmg;
+          if (sl.hp <= 0 && !sl.dead) { sl.dead = true; g.kills += 1; g.xu = (g.xu || 0) + (sl.xu || 1); }
+          if (s.splash) {
+            g.slimes.forEach((o) => {
+              if (o === sl || o.dead) return;
+              if (o.type === 'ghost' && !defGhostVis(o, g.tickCount)) return;
+              if (Math.hypot(o.x - sl.x, o.y - sl.y) <= s.splash) {
+                o.hp -= dmg;
+                if (o.hp <= 0 && !o.dead) { o.dead = true; g.kills += 1; g.xu = (g.xu || 0) + (o.xu || 1); }
+              }
+            });
+          }
           dead = true; break;
         }
       }
@@ -3692,6 +3709,61 @@ function stepDefend(room, t) {
   }
   return false;
 }
+// --- Thủ Thành (Round 41): Bloons-style waves + build economy ------
+// Six 15s waves with COMPOSITIONS, not just a spawn ramp: fast (W2),
+// armoured (W3), splitters (W4), ghosts that can only be hit while
+// flickered visible (W5), and a BOSS at W6 that splits into mediums
+// and shatters the crystal outright if it leaks. Kills earn xu into a
+// SHARED pool; any human standing on a build pad presses X to build
+// or upgrade that pad's turret (gun / cannon / ice) mid-wave — the
+// Bloons spend decision compressed into real time (no build pause,
+// the match stays 90s).
+const DEF_WAVE_TICKS = 240; // 15s per wave at 16 ticks/s
+const DEF_WAVE_NAMES = ['Slime thường', 'Slime nhanh', 'Slime giáp', 'Slime tách đôi', 'Slime ma', 'BOSS — Slime Khổng Lồ'];
+const DEF_SLIME_TYPES = {
+  basic: { hp: 1, r: 0.7, speed: 0.07, xu: 1, leak: 1 },
+  fast: { hp: 1, r: 0.5, speed: 0.115, xu: 1, leak: 1 },
+  armor: { hp: 3, r: 0.85, speed: 0.055, xu: 2, leak: 2 },
+  split: { hp: 2, r: 1.0, speed: 0.05, xu: 2, leak: 2 },
+  small: { hp: 1, r: 0.45, speed: 0.1, xu: 1, leak: 1 },
+  med: { hp: 2, r: 0.85, speed: 0.06, xu: 2, leak: 1 },
+  ghost: { hp: 2, r: 0.7, speed: 0.075, xu: 2, leak: 1 },
+  boss: { hp: 14, r: 1.6, speed: 0.03, xu: 10, leak: 99 },
+};
+const DEF_WAVE_MIX = [
+  [['basic', 100]],
+  [['basic', 70], ['fast', 30]],
+  [['basic', 55], ['fast', 25], ['armor', 20]],
+  [['basic', 45], ['fast', 25], ['armor', 15], ['split', 15]],
+  [['basic', 35], ['fast', 25], ['armor', 15], ['split', 10], ['ghost', 15]],
+  [['basic', 30], ['fast', 25], ['armor', 15], ['split', 10], ['ghost', 20]],
+];
+const DEF_PADS = [
+  { x: -2.3, y: -2.3, type: 'gun' }, { x: 2.3, y: -2.3, type: 'cannon' },
+  { x: -2.3, y: 2.3, type: 'ice' }, { x: 2.3, y: 2.3, type: 'gun' },
+];
+const DEF_BUILD_COST = 30, DEF_UPGRADE_COST = 50;
+function defGhostVis(sl, tick) { return ((tick + sl.id * 5) % 30) < 18; }
+function defWaveOf(g) { return Math.min(5, Math.floor(g.tickCount / DEF_WAVE_TICKS)); }
+function defSpawnSlime(room, type, x, y) {
+  const g = room.game;
+  const T = DEF_SLIME_TYPES[type];
+  g.slimeSeq += 1;
+  const sl = {
+    id: g.slimeSeq, type, x, y,
+    hp: T.hp + (g.defVar === 2 && (type === 'armor' || type === 'boss') ? 1 : 0),
+    r: T.r, speed: T.speed, xu: T.xu, leak: T.leak, big: type === 'split' || type === 'boss',
+  };
+  sl.maxHp = sl.hp;
+  g.slimes.push(sl);
+  return sl;
+}
+function defPickType(g) {
+  const mix = DEF_WAVE_MIX[defWaveOf(g)];
+  let roll = Math.random() * 100, acc = 0;
+  for (const [type, w] of mix) { acc += w; if (roll < acc) return type; }
+  return 'basic';
+}
 function simulateDefendTick(room) {
   const g = room.game;
   g.tickCount += 1;
@@ -3700,34 +3772,86 @@ function simulateDefendTick(room) {
   separateBlobs(room);
   processGuns(room, moves);
   stepShells(room, { hitSlimes: true });
-  if (g.slimes.some((sl) => sl.dead)) g.slimes = g.slimes.filter((sl) => !sl.dead);
-  // Waves: spawn interval ramps 24 -> 10 ticks across the minute;
-  // bigger, slower 3-HP slimes join from the 20 second mark.
+  // Splitters burst where they died (never when they leaked).
+  if (g.slimes.some((sl) => sl.dead)) {
+    const born = [];
+    g.slimes.forEach((sl) => {
+      if (!sl.dead || sl.leaked) return;
+      if (sl.type === 'split') [[0.7, 0], [-0.7, 0], [0, 0.7]].forEach((o) => born.push(['small', sl.x + o[0], sl.y + o[1]]));
+      if (sl.type === 'boss') [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((o) => born.push(['med', sl.x + o[0], sl.y + o[1]]));
+    });
+    g.slimes = g.slimes.filter((sl) => !sl.dead);
+    born.forEach((b) => defSpawnSlime(room, b[0], b[1], b[2]));
+  }
+  // Wave tracking + the W6 boss entrance.
+  g.wave = defWaveOf(g);
+  if (g.wave >= 5 && !g.bossSpawned) {
+    g.bossSpawned = true;
+    const ang = rand(0, Math.PI * 2);
+    defSpawnSlime(room, 'boss', Math.round(Math.cos(ang) * 14.1 * 100) / 100, Math.round(Math.sin(ang) * 7.95 * 100) / 100);
+  }
   g.spawnIn -= 1;
   if (g.spawnIn <= 0) {
-    // 16:9 wave: slimes pour in from the wide field's rim — a point on
-    // the spawn ellipse (the old 10.6 circle under the field map), so
-    // they arrive along every edge; speeds scale ~x1.1 so the average
-    // march time to the crystal matches the old game's.
     const ang = rand(0, Math.PI * 2);
-    const big = g.tickCount >= (g.defVar === 1 ? 240 : 320) && Math.random() < (g.defVar === 2 ? 0.5 : 0.3);
-    g.slimeSeq += 1;
-    g.slimes.push({
-      id: g.slimeSeq,
-      x: Math.round(Math.cos(ang) * 10.6 * (4 / 3) * 100) / 100, y: Math.round(Math.sin(ang) * 10.6 * (3 / 4) * 100) / 100,
-      hp: big ? (g.defVar === 2 ? 4 : 3) : 1, maxHp: big ? (g.defVar === 2 ? 4 : 3) : 1, r: big ? 1.05 : 0.7, speed: big ? 0.045 : 0.07, big,
-    });
+    defSpawnSlime(room, defPickType(g), Math.round(Math.cos(ang) * 10.6 * (4 / 3) * 100) / 100, Math.round(Math.sin(ang) * 10.6 * (3 / 4) * 100) / 100);
     const spBase = Math.max(20, Math.round(48 - 28 * (g.tickCount / (DEF_MS / TICK_MS))));
     g.spawnIn = g.defVar === 1 ? Math.max(14, Math.round(spBase * 0.78)) : spBase;
   }
+  // Build / upgrade: a human on a pad presses X (edge). Bots never
+  // spend — the pool is the humans' decision.
+  room.players.forEach((p) => {
+    if (p.type !== 'human') return;
+    const b = g.blobs[p.seat];
+    const xNow = !!((g.pad[p.seat] || {}).x);
+    const edge = xNow && !(g.buyPrevX || {})[p.seat];
+    if (!g.buyPrevX) g.buyPrevX = {};
+    g.buyPrevX[p.seat] = xNow;
+    if (!edge || !b || !b.alive) return;
+    const pad = (g.pads || []).find((pd) => Math.hypot(pd.x - b.x, pd.y - b.y) <= 1.4);
+    if (!pad) return;
+    if (pad.level === 0 && g.xu >= DEF_BUILD_COST) { pad.level = 1; g.xu -= DEF_BUILD_COST; g.lastBuyAt = g.tickCount; }
+    else if (pad.level === 1 && g.xu >= DEF_UPGRADE_COST) { pad.level = 2; g.xu -= DEF_UPGRADE_COST; g.lastBuyAt = g.tickCount; }
+  });
+  // Turrets: ice slows by aura; gun/cannon fire real shells.
+  (g.pads || []).forEach((pd) => {
+    if (!pd.level) return;
+    if (pd.type === 'ice') {
+      const rad = pd.level === 2 ? 3.8 : 3.2, mul = pd.level === 2 ? 0.45 : 0.6;
+      g.slimes.forEach((sl) => {
+        if (Math.hypot(sl.x - pd.x, sl.y - pd.y) <= rad) { sl.slowUntil = g.tickCount + 6; sl.slowMul = mul; }
+      });
+      return;
+    }
+    pd.cd = (pd.cd || 0) - 1;
+    if (pd.cd > 0) return;
+    let tgt = null, td = 1e9;
+    g.slimes.forEach((sl) => {
+      if (sl.type === 'ghost' && !defGhostVis(sl, g.tickCount)) return;
+      const d = Math.hypot(sl.x - pd.x, sl.y - pd.y);
+      if (d < td) { td = d; tgt = sl; }
+    });
+    const range = pd.type === 'cannon' ? 7 : 7.5;
+    if (!tgt || td > range) return;
+    const spd = pd.type === 'cannon' ? 1.1 : 1.6;
+    const lead = td / spd;
+    const tx = tgt.x + (tgt.vx || 0) * lead - pd.x, ty = tgt.y + (tgt.vy || 0) * lead - pd.y;
+    const tl = Math.hypot(tx, ty) || 1;
+    g.shells.push({
+      x: pd.x, y: pd.y, vx: (tx / tl) * spd, vy: (ty / tl) * spd, owner: 0, age: 0, bounces: 0,
+      dmg: pd.type === 'cannon' ? (pd.level === 2 ? 3 : 2) : 1,
+      splash: pd.type === 'cannon' ? (pd.level === 2 ? 2.1 : 1.7) : 0,
+    });
+    pd.cd = pd.type === 'cannon' ? 26 : (pd.level === 2 ? 6 : 10);
+  });
   let crystalDown = false;
   g.slimes.forEach((sl) => {
     const d = Math.hypot(sl.x, sl.y) || 1;
-    sl.vx = -(sl.x / d) * sl.speed; sl.vy = -(sl.y / d) * sl.speed;
+    const spd = sl.speed * (g.tickCount < (sl.slowUntil || 0) ? (sl.slowMul || 1) : 1);
+    sl.vx = -(sl.x / d) * spd; sl.vy = -(sl.y / d) * spd;
     sl.x += sl.vx; sl.y += sl.vy;
     if (Math.hypot(sl.x, sl.y) <= 1.35) {
-      sl.dead = true;
-      g.crystal.hp -= 1;
+      sl.dead = true; sl.leaked = true;
+      g.crystal.hp -= sl.leak;
       if (g.crystal.hp <= 0) crystalDown = true;
     }
   });
@@ -5328,10 +5452,14 @@ function gameView(room, role, seat, t) {
     v.blobs = blobsView(room);
     v.facing = facingView(room);
     v.shells = shellsView(room);
-    v.slimes = (g.slimes || []).map((s) => ({ id: s.id, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, hp: s.hp, maxHp: s.maxHp, big: s.big, vx: Math.round((s.vx || 0) * 100) / 100, vy: Math.round((s.vy || 0) * 100) / 100 }));
-    v.layoutName = ['Cổ điển', 'Slime nhanh', 'Slime khổng lồ'][g.defVar || 0];
+    v.slimes = (g.slimes || []).map((s) => ({ id: s.id, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, hp: s.hp, maxHp: s.maxHp, big: s.big, type: s.type || 'basic', vis: s.type === 'ghost' ? defGhostVis(s, g.tickCount) : true, vx: Math.round((s.vx || 0) * 100) / 100, vy: Math.round((s.vy || 0) * 100) / 100 }));
+    v.layoutName = ['Cổ điển', 'Slime nhanh', 'Slime giáp nặng'][g.defVar || 0];
     v.crystal = g.crystal ? { hp: g.crystal.hp, max: DEF_CRYSTAL_HP } : null;
     v.kills = g.kills;
+    v.xu = g.xu || 0;
+    v.wave = (g.wave || 0) + 1;
+    v.waveName = DEF_WAVE_NAMES[g.wave || 0];
+    v.pads = (g.pads || []).map((pd) => ({ x: pd.x, y: pd.y, type: pd.type, level: pd.level, cost: pd.level === 0 ? DEF_BUILD_COST : pd.level === 1 ? DEF_UPGRADE_COST : 0 }));
   } else if (g.id === 'nguoi-que') {
     v.phaseDur = FIGHT_MS;
     v.platforms = g.plats || FIGHT_PLATFORMS;

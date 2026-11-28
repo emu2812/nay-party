@@ -324,6 +324,17 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ablast { position: absolute; z-index: 2; pointer-events: none; border-radius: 6px; background: rgba(255,140,40,.75); }
 .aslime { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50% 50% 46% 46%; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: #58C472; }
 .aslime.big { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+.aslime.t-fast { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: #A3C42B; }
+.aslime.t-armor { background: #8D9BB5; border: 3px solid #4A5568; }
+.aslime.t-split { background: #9B59B6; }
+.aslime.t-small { width: 24px; height: 24px; margin: -12px 0 0 -12px; background: #C39BD3; }
+.aslime.t-med { background: #7FB069; }
+.aslime.t-ghost { background: #D6EAF8; border: 2px dashed #5DADE2; }
+.aslime.t-ghost.ghide { opacity: .25; }
+.aslime.t-boss { width: 92px; height: 92px; margin: -46px 0 0 -46px; background: #C0392B; }
+.apad { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border: 2px dashed #F5CBA7; border-radius: 12px; background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; font-size: 26px; z-index: 1; pointer-events: none; }
+.apad.built { border-style: solid; border-color: #F39C12; background: rgba(0,0,0,.45); }
+.apadlv { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #FDEBD0; white-space: nowrap; }
 .aslime i { position: absolute; top: 32%; width: 5px; height: 7px; border-radius: 50%; background: #10331C; }
 .aslime i:first-child { left: 30%; } .aslime i:last-child { right: 30%; }
 .acrystal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; text-align: center; pointer-events: none; font-size: 44px; line-height: 1; }
@@ -1538,7 +1549,7 @@ var GAME_CTL = {
   'chung-mot-than': '🎮 D-Pad: mỗi người lái một hướng của thân chung',
   'day-hop': '🎮 D-Pad: đẩy hộp · A: đẩy mạnh · B: lướt · X (cả đội giữ): đặt lại thùng kẹt',
   'cheo-thuyen': '🎮 A: chèo theo nhịp trống',
-  'thu-thanh': '🎮 D-Pad: di chuyển · A: bắn slime · B: lướt',
+  'thu-thanh': '🎮 D-Pad: di chuyển · A: bắn slime · B: lướt · X: xây/nâng tháp khi đứng trên ô xây',
   'nguoi-que': '🎮 D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh/loạt đạn · B: lướt · Y: nhảy · nhặt 🗡️🔫 trên sàn',
   'den-lua-nuoc': '🎮 D-Pad: chạy · A: nhảy',
   'da-bong': '🎮 D-Pad: chạy · A: sút · B: lướt · Y: nhảy',
@@ -1566,7 +1577,7 @@ var GUIDE = {
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
-  'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
+  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
@@ -2228,8 +2239,9 @@ function hostStage(v) {
     }
   } else if (g.id === 'thu-thanh') {
     if (g.phase === 'defend') {
-      h += '<div class="scorebar"><span class="scorechip">💎 Pha lê: <b id="crystalhp">' + (g.crystal ? g.crystal.hp : 10) + '</b>/10</span><span class="scorechip">🟢 Đã hạ: <b id="killn">' + (g.kills || 0) + '</b> slime</span></div>';
+      h += '<div class="scorebar"><span class="scorechip">💎 Pha lê: <b id="crystalhp">' + (g.crystal ? g.crystal.hp : 10) + '</b>/10</span><span class="scorechip">🟢 Đã hạ: <b id="killn">' + (g.kills || 0) + '</b> slime</span><span class="scorechip">🌊 Đợt <b id="waven">' + (g.wave || 1) + '</b>/6 · <span id="wavename">' + esc(g.waveName || '') + '</span></span><span class="scorechip" style="background:#B7791F;color:#fff">🪙 Xu chung: <b id="xun">' + (g.xu || 0) + '</b></span></div>';
       h += '<div class="afield" id="afield"><div class="aring" style="width:95%;height:91.1%"></div>';
+      (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });
       h += '<div class="acrystal">💎<div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
       for (var dI4 = 0; dI4 < v.players.length; dI4++) { var dp4 = v.players[dI4]; var fc2 = g.facing ? g.facing[dp4.seat] : null; var deg2 = fc2 ? Math.round(Math.atan2(fc2.y, fc2.x) * 180 / Math.PI) : 0; h += '<div class="ablob" id="ablob-' + dp4.seat + '" style="left:50%;top:50%;color:' + COLORS[dp4.color] + '"><span class="orbwrap">' + orbSVG(dp4.color, 62) + '<span class="abarrel" id="barrel-' + dp4.seat + '" style="transform:rotate(' + deg2 + 'deg)"></span></span><div class="aname">' + esc(dp4.name) + '</div></div>'; }
       h += '</div>';
@@ -3796,7 +3808,11 @@ function patchPositions(v) {
     if (g.blasts) syncBlasts(g.blasts);
   }
   if (g.id === 'thu-thanh') {
-    if (g.slimes) syncDyn(g.slimes, 'slime-', 'aslime', function (n, it) { n.className = 'aslime' + (it.big ? ' big' : ''); n.innerHTML = '<i></i><i></i>'; });
+    if (g.slimes) syncDyn(g.slimes, 'slime-', 'aslime', function (n, it) { n.className = 'aslime' + (it.big ? ' big' : '') + ' t-' + (it.type || 'basic') + (it.type === 'ghost' && !it.vis ? ' ghide' : ''); n.innerHTML = '<i></i><i></i>'; });
+    if (g.pads) g.pads.forEach(function (pd, pdi) { var pl = el('apadlv-' + pdi); if (pl) { var pt = pd.level === 0 ? (pd.cost + ' xu') : pd.level === 1 ? ('Lv1 · nâng ' + pd.cost) : 'Lv2 MAX'; if (pl._t !== pt) { pl._t = pt; pl.textContent = pt; } } var pn = el('apad-' + pdi); if (pn) { var pc = 'apad' + (pd.level ? ' built lv' + pd.level : ''); if (pn._c !== pc) { pn._c = pc; pn.className = pc; } } });
+    var xn = el('xun'); if (xn) setT(xn, g.xu || 0);
+    var wn = el('waven'); if (wn) setT(wn, g.wave || 1);
+    var wnm = el('wavename'); if (wnm) setT(wnm, g.waveName || '');
     var ch2 = el('crystalhp'); if (ch2 && g.crystal) setT(ch2, g.crystal.hp);
     var chh = el('crystalhearts'); if (chh && g.crystal) setT(chh, '\u2764'.repeat(Math.max(0, g.crystal.hp)));
     var kn = el('killn'); if (kn) setT(kn, g.kills || 0);
@@ -5024,7 +5040,8 @@ var PAD_SPEC = {
   'da-bong': { layout: 'row', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
   'ech-op': { layout: 'row', order: ['y', 'a', 'b'], btns: { y: 'NHẢY', a: 'NHẢY', b: 'NUỐT / NHẢ' } },
   'can-goc': { layout: 'row', order: ['x', 'a'], btns: { x: 'HƯỚNG', a: 'BẮN' } },
-  'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } }
+  'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } },
+  'thu-thanh': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'BẮN', b: 'LƯỚT', x: 'XÂY THÁP' } }
 };
 function abtnsHTML(gid, aLabel, bLabel) {
   var spec = PAD_SPEC[gid];
