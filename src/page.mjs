@@ -307,6 +307,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .aframe { position: absolute; border: 3px solid #78DCFF; border-radius: 14px; pointer-events: none; }
 .ablock { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #5B6470; border: 2px solid #2E3440; border-top: 6px solid #8A94A6; }
 .ablock.soft { background: #8A5A33; border-color: #5B3A1E; border-top-color: #C98F4E; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 12px); }
+.ablock.hedge { background: #1E5631; border-color: #0E3520; border-top: 6px solid #3E7C4F; }
 .orbwrap { position: relative; display: inline-block; }
 .abarrel { position: absolute; left: 50%; top: 50%; width: 42px; height: 11px; margin-top: -5.5px; transform-origin: 0 50%; border-radius: 4px; background: #FFC93D; pointer-events: none; }
 .ashell { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; z-index: 3; pointer-events: none; transition: left .18s linear, top .18s linear; background: #FFC93D; border: 2px solid #FF7A1A; }
@@ -1557,7 +1558,7 @@ var GUIDE = {
   'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'Ai hết bài trước thắng ván'] },
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
-  'chung-mot-than': { t: '~90 giây', goal: 'Cả đội lái chung một thân đi chạm càng nhiều sao càng tốt', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Mỗi người giữ đúng một hướng: lên, xuống, trái hoặc phải', 'Muốn rẽ phải thả hướng khác, chỉ giữ hướng cần đi'] },
+  'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh', phone: 'D-Pad: đi · giữ A: đẩy mạnh', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Đẩy thùng sát tường rất khó kéo ra — căn đường trước'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
   'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
@@ -2166,13 +2167,14 @@ function hostStage(v) {
     }
   } else if (g.id === 'chung-mot-than') {
     if (g.phase === 'shared') {
-      h += '<div class="scorebar"><span class="scorechip">⭐ Điểm kiểm tra: <b id="checkn">' + (g.checks || 0) + '</b></span><span class="scorechip">Tim đội: <b id="teamhearts">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</b></span>';
+      h += '<div class="scorebar"><span class="scorechip">⭐ Sao: <b id="checkn">' + (g.checks || 0) + '</b>/15</span><span class="scorechip">Tim đội: <b id="teamhearts">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</b></span><span class="scorechip" id="swapChip" style="display:none;background:#7C4DFF;color:#fff">🔄 ĐỔI CHÂN!</span><span class="scorechip" id="crashChip" style="display:none;background:#D43A2F;color:#fff"></span>';
       var dirNames = { u: '▲ Lên', r: '▶ Phải', d: '▼ Xuống', l: '◀ Trái' };
       var dirKeys = ['u', 'r', 'd', 'l'];
       for (var oI = 0; oI < 4; oI++) { var op = g.owners ? playerOf(v, g.owners[dirKeys[oI]]) : null; if (op) h += '<span class="scorechip">' + dirNames[dirKeys[oI]] + ': ' + esc(op.name) + '</span>'; }
       h += '</div>';
-      h += '<div class="tbar"><i data-start="' + (g.endsAt - 60000) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+      h += '<div class="tbar"><i data-start="' + (g.endsAt - 90000) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="afield" id="afield"><div class="aring" style="width:95%;height:91.1%"></div>';
+      if (g.walls) for (var wI = 0; wI < g.walls.length; wI++) h += '<div class="ablock hedge" style="' + rectStyle(g.walls[wI]) + '"></div>';
       if (g.star) h += '<div class="astar gold" id="cstar" style="left:' + PX(g.star.x) + '%;top:' + PY(g.star.y) + '%">★</div>';
       h += '<div class="ablob" id="sharedblob" style="left:50%;top:50%">' + sharedOrbSVG(v, 66) + '<div class="aname">CẢ ĐỘI</div></div>';
       h += '</div>';
@@ -3935,6 +3937,19 @@ function patchPositions(v) {
     if (cs && g.star) moveEl(cs, g.star.x, g.star.y, 'std', 0, 0);
     if (g.balls) syncDynIdx(g.balls, 'nball-', 'aball');
     var cn2 = el('checkn'); if (cn2) cn2.textContent = g.checks || 0;
+    var swC = el('swapChip'); if (swC) { var swD = g.swapFlash ? '' : 'none'; if (swC._d !== swD) { swC._d = swD; swC.style.display = swD; } }
+    var crC = el('crashChip');
+    if (crC) {
+      var crKey = g.crashSeats ? g.crashSeats.join(',') : '';
+      if (crC._k !== crKey) {
+        crC._k = crKey;
+        if (crKey) {
+          var names = g.crashSeats.map(function (s) { var pp = playerOf(v, s); return pp ? pp.name : ''; }).join(' + ');
+          crC.textContent = '\uD83D\uDCA5 ' + names + ' \u0111\u00E2m r\u00E0o \u2014 r\u01A1i 1 sao!';
+          crC.style.display = '';
+        } else crC.style.display = 'none';
+      }
+    }
     var th = el('teamhearts'); if (th) th.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
     var thp2 = el('teamheartsp'); if (thp2) thp2.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
     var cnp = el('checknp'); if (cnp) cnp.textContent = g.checks || 0;
@@ -4163,6 +4178,7 @@ function pfieldHTML(v, g) {
     if (g.myGate) { var mgc = playerOf(v, S.seat); h += '<div class="pgate" style="left:' + PX(g.myGate.x) + '%;top:' + PY(g.myGate.y) + '%;border-color:' + COLORS[mgc ? mgc.color : 0] + '"></div>'; }
   }
   if (g.id === 'chung-mot-than') {
+    if (g.walls) for (var wI2 = 0; wI2 < g.walls.length; wI2++) h += '<div class="ablock hedge" style="' + rectStyle(g.walls[wI2]) + '"></div>';
     h += '<div class="ablob" id="sharedblob" style="left:50%;top:50%">' + sharedOrbSVG(v, 66) + '<div class="aname">CẢ ĐỘI</div></div>';
   } else if (g.id !== 'can-goc') {
     for (var i = 0; i < v.players.length; i++) {

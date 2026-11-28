@@ -880,21 +880,24 @@ async function main() {
       'shared: both players bank the equal 50 team points, got ' + JSON.stringify(res.lastGame.points));
   });
 
-  // --- J4: checkpoint tiers 3/5/8 -> Đồng/Bạc/Vàng ---------------------
+  // --- J4: star tiers 6/10/15 -> Đồng/Bạc/Vàng (Round 41 port) -------
   // Queue 0.999: the star always (re)spawns at ~(11.32,-0.04) — right
   // where the blob parks against it (drive target (12,0)), so checks
   // tick up exactly 1/tick; cannonballs fly a path that misses the
-  // parked blob by ~5 units.
+  // parked blob by ~5 units. Fresh rooms deal maze layout 0 (the open
+  // classic field), so the scripted drive is unobstructed.
   // The moment checks hit N the clock jumps past endsAt: stepShared
-  // finishes on time BEFORE any further sim tick, freezing checks at N.
-  for (const [need, tier, pts] of [[3, 'dong', 100], [5, 'bac', 200], [8, 'vang', 300]]) {
+  // finishes on time BEFORE any further sim tick, freezing checks at
+  // N. At N=15 the game finishes on the star itself — the until also
+  // accepts a finished game.
+  for (const [need, tier, pts] of [[6, 'dong', 100], [10, 'bac', 200], [15, 'vang', 300]]) {
     const tDrv = await newDrv();
     const t1 = await tDrv.join('Mot');
     const t2 = await tDrv.join('Hai');
     await withRandomQueue(new Array(2000).fill(0.999), async () => {
       await tDrv.act({ action: 'startGame', game: 'chung-mot-than' });
       await pumpD(tDrv, 125, (s) => s.game && s.game.phase === 'shared', 'shared begins (tier ' + need + ')');
-      await driveShared(tDrv, t1.playerToken, t2.playerToken, () => ({ x: 12, y: 0 }), { until: (s) => s.game.checks >= need });
+      await driveShared(tDrv, t1.playerToken, t2.playerToken, () => ({ x: 12, y: 0 }), { until: (s) => !s.game || s.game.checks >= need });
       tick(91000);
       const res = await tDrv.state();
       const tr = res.lastGame && res.lastGame.teamResult;

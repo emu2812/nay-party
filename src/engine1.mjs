@@ -190,7 +190,19 @@ const TIER_POINTS = { vang: 300, bac: 200, dong: 100, none: 50 };
 const SHARED_MS = 90000, SHARED_HEARTS = 3, STAR_STALE_TICKS = 240;
 const SHARED_BALL_SPEED = 0.1;
 // Tiers by checkpoints: >=8 Vàng, >=5 Bạc, >=3 Đồng.
-const SHARED_TIERS = [[8, 'vang'], [5, 'bac'], [3, 'dong']];
+const SHARED_TIERS = [[15, 'vang'], [10, 'bac'], [6, 'dong']];
+// Chung Một Thân hedge mazes (Round 41, Bloop Four-Legged port):
+// top-left rects in the wide field, same shape as TANK_BLOCKS.
+const SHARED_MAZES = [
+  [], // Cổ điển: the open field (first match in a room, like every game)
+  [ // Rào chữ thập: a plus of hedges with a free centre crossroads
+    { x: -1, y: -9.6, w: 2, h: 6 }, { x: -1, y: 3.6, w: 2, h: 6 },
+    { x: -16, y: -1, w: 10, h: 2 }, { x: 6, y: -1, w: 10, h: 2 },
+  ],
+  [ // Đường xoáy: staggered baffles force an S-route
+    { x: -16, y: -6.4, w: 18, h: 1.6 }, { x: 2, y: -0.8, w: 14, h: 1.6 }, { x: -16, y: 4.8, w: 18, h: 1.6 },
+  ],
+];
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
 // when >=2 distinct players push it with a summed intent of magnitude
 // >= BOX_PUSH_MIN. Crate step = MOVE_STEP * BOX_STEP_MUL per tick.

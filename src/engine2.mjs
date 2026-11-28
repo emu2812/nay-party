@@ -286,6 +286,10 @@ function beginRound(room) {
     g.shared = { x: 0, y: 0 };
     g.hearts = SHARED_HEARTS; g.checks = 0; g.sharedInvuln = 0;
     g.balls = []; g.spawnIn = 20; preservePads(room); g.botIntent = {};
+    g.mazeVar = layoutPick(room, 'chung-mot-than', SHARED_MAZES.length);
+    g.mazeWalls = SHARED_MAZES[g.mazeVar];
+    g.nextSwapTick = 320; g.swapFlashUntil = 0;
+    g.lastCrash = null; g.lastCrashTick = -999; g.crashes = {};
     spawnSharedStar(room);
   } else if (g.id === 'day-hop') {
     g.phase = 'box';
@@ -1463,9 +1467,11 @@ function botBrainShared(room, p) {
 function spawnSharedStar(room) {
   const g = room.game;
   let x = 0, y = 0;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const ang = rand(0, Math.PI * 2); const rr = rand(2.5, 8.5);
     x = Math.cos(ang) * rr * (4 / 3); y = Math.sin(ang) * rr * (3 / 4);
+    const inWall = (g.mazeWalls || []).some((w) => x > w.x - 1 && x < w.x + w.w + 1 && y > w.y - 1 && y < w.y + w.h + 1);
+    if (inWall) continue;
     if (!g.shared || Math.hypot(x - g.shared.x, y - g.shared.y) >= 3) break;
   }
   g.star = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
@@ -1513,12 +1519,44 @@ function simulateSharedTick(room) {
   });
   const b = g.shared;
   const ox = b.x, oy = b.y;
-  b.x += mx * STEP_X; b.y += my * STEP_Y;
-  clampRect(b); // walled arena
+  const walls = g.mazeWalls || null;
+  if (walls) slideCircle(b, mx * STEP_X, my * STEP_Y, 0.8, walls, CLAMP_X, CLAMP_Y);
+  else { b.x += mx * STEP_X; b.y += my * STEP_Y; clampRect(b); }
   b.x = Math.round(b.x * 100) / 100; b.y = Math.round(b.y * 100) / 100;
   b.vx = Math.round((b.x - ox) * 100) / 100; b.vy = Math.round((b.y - oy) * 100) / 100;
-  // Checkpoint touch scores for the team; a stale star respawns.
-  if (g.star && Math.hypot(g.star.x - b.x, g.star.y - b.y) <= 1.3) { g.checks += 1; spawnSharedStar(room); }
+  // Hedge crash (Bloop blame rule): pushing hard into a hedge and
+  // barely moving knocks one collected star loose, and the leg(s)
+  // that pushed into the wall are named. Gated to one crash per 2s
+  // so grinding a wall does not drain the team.
+  if (walls && (mx || my) && g.tickCount - g.lastCrashTick >= 32) {
+    const blockedX = mx !== 0 && Math.abs(b.x - ox) < Math.abs(mx * STEP_X) * 0.4;
+    const blockedY = my !== 0 && Math.abs(b.y - oy) < Math.abs(my * STEP_Y) * 0.4;
+    if (blockedX || blockedY) {
+      const blamed = [];
+      if (blockedX) blamed.push(g.owners[mx > 0 ? 'r' : 'l']);
+      if (blockedY) blamed.push(g.owners[my > 0 ? 'd' : 'u']);
+      g.lastCrashTick = g.tickCount;
+      g.lastCrash = { seats: blamed, until: g.tickCount + 24 };
+      blamed.forEach((s) => { g.crashes[s] = (g.crashes[s] || 0) + 1; });
+      if (g.checks > 0) g.checks -= 1;
+    }
+  }
+  // LEG SWAPS on the reference cadence: first at 20s, then every
+  // 14s, then every 8s in the last third. Owners rotate by one.
+  if (g.tickCount >= g.nextSwapTick) {
+    const dirs = ['u', 'r', 'd', 'l'];
+    const old = g.owners; const rotated = {};
+    dirs.forEach((d, i) => { rotated[d] = old[dirs[(i + dirs.length - 1) % dirs.length]]; });
+    g.owners = rotated;
+    g.swapFlashUntil = g.tickCount + 16;
+    g.nextSwapTick += g.tickCount < 960 ? 224 : 128;
+  }
+  // Star touch scores for the team; 15 stars wins the match early.
+  if (g.star && Math.hypot(g.star.x - b.x, g.star.y - b.y) <= 1.3) {
+    g.checks += 1;
+    if (g.checks >= 15) { finishShared(room); return; }
+    spawnSharedStar(room);
+  }
   else if (g.star && g.tickCount - g.starTick >= STAR_STALE_TICKS) spawnSharedStar(room);
   // Cannonballs: same edge-spawn pattern as Né Đạn, lower density.
   g.spawnIn -= 1;
@@ -1548,7 +1586,7 @@ function simulateSharedTick(room) {
 }
 function finishShared(room) {
   const g = room.game;
-  finishCoop(room, g.checks, coopTier(g.checks, SHARED_TIERS), 'điểm kiểm tra');
+  finishCoop(room, g.checks, coopTier(g.checks, SHARED_TIERS), 'sao');
 }
 
 // --- Game 15: Đẩy Hộp Về Đích (co-op crate pushing through a maze) ---------
@@ -4802,6 +4840,10 @@ function gameView(room, role, seat, t) {
     v.star = g.star ? { x: g.star.x, y: g.star.y } : null;
     v.hearts = g.hearts;
     v.checks = g.checks;
+    v.walls = g.mazeWalls || null;
+    v.layoutName = ['Cổ điển', 'Rào chữ thập', 'Đường xoáy'][g.mazeVar || 0];
+    v.swapFlash = g.swapFlashUntil > g.tickCount ? 1 : 0;
+    v.crashSeats = g.lastCrash && g.lastCrash.until > g.tickCount ? g.lastCrash.seats : null;
     v.balls = (g.balls || []).map((b) => ({ x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: Math.round(b.vx * 100) / 100, vy: Math.round(b.vy * 100) / 100 }));
     if (seat) v.myDirs = ['u', 'r', 'd', 'l'].filter((d) => g.owners && g.owners[d] === seat);
   } else if (g.id === 'day-hop') {
