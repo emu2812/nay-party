@@ -491,6 +491,7 @@ function beginRound(room) {
     preservePads(room);
     g.score = { do: 0, xanh: 0 };
     g.lastTouch = null; g.goalInfo = null;
+    g.goldenGoal = false; g.goldenScored = false; g.lastHeader = null;
     g.soccerVar = layoutPick(room, 'da-bong', 2); g.ice = g.soccerVar === 1;
     room.players.forEach((p) => {
       g.blobs[p.seat] = { x: 0, y: 7.1, vx: 0, vy: 0, ground: true, lives: 0, alive: true };
@@ -4550,6 +4551,7 @@ function stepSoccer(room, t) {
   const g = room.game;
   if (g.phase === 'goal') {
     if (t >= g.endsAt) {
+      if (g.goldenScored) { finishSoccer(room); return true; }
       soccerKickoff(room);
       g.phase = 'soccer';
       g.endsAt = t + Math.max(1000, g.remainMs || SOCCER_MS);
@@ -4559,7 +4561,20 @@ function stepSoccer(room, t) {
     return false;
   }
   if (g.phase !== 'soccer') return false;
-  if (t >= g.endsAt) { finishSoccer(room); return true; }
+  if (t >= g.endsAt) {
+    const tied = (g.score.do || 0) === (g.score.xanh || 0);
+    if (tied) {
+      // Golden goal (Round 41): a draw never ends the match. Play
+      // 20s overtime chunks, ball back to the centre each chunk,
+      // until somebody scores.
+      g.goldenGoal = true;
+      soccerKickoff(room);
+      g.endsAt = t + 20000;
+      g.nextTickAt = t + TICK_MS;
+      return true;
+    }
+    finishSoccer(room); return true;
+  }
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
@@ -4686,7 +4701,7 @@ function stepSoccerBall(room) {
       ball.vx += (0.2 - vn) * ux + b.vx * 0.55;
       ball.vy += (0.2 - vn) * uy + (b.vy < 0 ? b.vy * 0.35 : 0);
     }
-    if (uy < -0.5 && b.vy < -0.1) ball.vy = Math.min(ball.vy, -0.275); // header pop
+    if (uy < -0.5 && b.vy < -0.1) { ball.vy = Math.min(ball.vy, -0.275); g.lastHeader = { seat: p.seat, tick: g.tickCount }; } // header pop
     g.lastTouch = p.seat;
   });
   // Rolling friction once the ball is basically resting on the ground.
@@ -4699,10 +4714,18 @@ function stepSoccerBall(room) {
 }
 function soccerGoal(room, team) {
   const g = room.game;
-  g.score[team] = (g.score[team] || 0) + 1;
+  // Endgame rules (Round 41, Bloop Soccer): goals in the last 25s
+  // of regulation count DOUBLE; in golden-goal overtime the goal
+  // simply wins. A goal whose last touch was a header pop gets the
+  // ĐÁNH ĐẦU stamp (status, not extra score).
+  const remain = Math.max(0, g.endsAt - now());
+  const isDouble = !g.goldenGoal && remain <= 25000;
+  g.score[team] = (g.score[team] || 0) + (isDouble ? 2 : 1);
   const scorer = g.lastTouch != null ? playerAt(room, g.lastTouch) : null;
-  g.goalInfo = { team, by: g.lastTouch, ownGoal: !!scorer && soccerTeam(scorer.seat) !== team };
-  g.remainMs = Math.max(0, g.endsAt - now());
+  const header = !!(g.lastHeader && g.lastHeader.seat === g.lastTouch && (g.tickCount - g.lastHeader.tick) <= 24);
+  g.goalInfo = { team, by: g.lastTouch, ownGoal: !!scorer && soccerTeam(scorer.seat) !== team, double: isDouble, header, golden: !!g.goldenGoal };
+  if (g.goldenGoal) g.goldenScored = true;
+  g.remainMs = remain;
   g.phase = 'goal';
   g.endsAt = now() + SOCCER_GOAL_MS;
 }
@@ -5748,6 +5771,8 @@ function gameView(room, role, seat, t) {
     v.scoreboard = { do: (g.score && g.score.do) || 0, xanh: (g.score && g.score.xanh) || 0 };
     v.ice = !!g.ice; v.layoutName = g.ice ? 'Sân băng' : 'Cổ điển';
     v.goalInfo = g.phase === 'goal' ? g.goalInfo : null;
+    v.goldenGoal = !!g.goldenGoal;
+    v.doubleTime = !g.goldenGoal && g.phase === 'soccer' && (g.endsAt - t) <= 25000 && (g.endsAt - t) > 0;
     if (seat != null) v.myTeam = soccerTeam(seat);
   } else if (g.id === 'ech-op') {
     const L = FROG_LEVELS[(g.chamber || 1) - 1];

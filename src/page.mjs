@@ -1582,7 +1582,7 @@ var GUIDE = {
   'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
-  'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
+  'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
   'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
 };
@@ -2457,7 +2457,7 @@ function hostStage(v) {
     h += '</div>';
   } else if (g.id === 'da-bong') {
     var sb = g.scoreboard || { do: 0, xanh: 0 };
-    h += '<div class="scorebar"><span class="scorechip" style="background:#FBD5D5">🔴 Đội Đỏ: <b id="scoredo">' + sb.do + '</b></span><span class="scorechip" style="background:#CFE8FB">🔵 Đội Xanh: <b id="scorexanh">' + sb.xanh + '</b></span></div>';
+    h += '<div class="scorebar"><span class="scorechip" style="background:#FBD5D5">🔴 Đội Đỏ: <b id="scoredo">' + sb.do + '</b></span><span class="scorechip" style="background:#CFE8FB">🔵 Đội Xanh: <b id="scorexanh">' + sb.xanh + '</b></span><span class="scorechip" id="goldenChip" style="background:#FFF3BF;' + (g.goldenGoal ? '' : 'display:none') + '">🌟 BÀN VÀNG — bàn tiếp theo THẮNG!</span><span class="scorechip" id="doubleChip" style="background:#FFE3E3;' + (g.doubleTime ? '' : 'display:none') + '">⏱️ Phút cuối — bàn thắng ×2!</span></div>';
     h += '<div class="afield wide' + (g.ice ? ' ice' : '') + '" id="afield">';
     (g.solids || []).forEach(function (s) { h += '<div class="spitch' + (s.w > 20 ? '' : ' wall') + '" style="' + rectStyleS(s) + '"></div>'; });
     h += '<div class="sgoalbox" style="' + rectStyleS({ x: -19, y: 5.4, w: 3, h: 2.6 }) + '"></div>';
@@ -2470,8 +2470,8 @@ function hostStage(v) {
     if (g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"></div>';
     if (g.phase === 'goal' && g.goalInfo) {
       var gp8 = g.goalInfo.by ? playerOf(v, g.goalInfo.by) : null;
-      h += '<div class="goalbanner">GÔÔÔL! ' + (g.goalInfo.team === 'do' ? '🔴' : '🔵') + '</div>';
-      h += '<div class="center baloo" style="font-size:21px;position:relative;z-index:6">' + (gp8 ? esc(gp8.name) + (g.goalInfo.ownGoal ? ' đá phản lưới nhà! 😱' : ' ghi bàn!') : 'Vào rồi!') + '</div>';
+      h += '<div class="goalbanner">' + (g.goalInfo.golden ? '🌟 BÀN VÀNG! ' : 'GÔÔÔL! ') + (g.goalInfo.team === 'do' ? '🔴' : '🔵') + (g.goalInfo.double ? ' ×2' : '') + '</div>';
+      h += '<div class="center baloo" style="font-size:21px;position:relative;z-index:6">' + (gp8 ? esc(gp8.name) + (g.goalInfo.ownGoal ? ' đá phản lưới nhà! 😱' : ' ghi bàn!') : 'Vào rồi!') + (g.goalInfo.header ? ' ⚽💥 ĐÁNH ĐẦU!' : '') + (g.goalInfo.double ? ' Bàn thắng tính ĐÔI!' : '') + '</div>';
     }
     h += '</div>';
   } else if (g.id === 'ech-op') {
@@ -3889,6 +3889,8 @@ function patchPositions(v) {
     if (sbl && g.ball) moveEl(sbl, g.ball.x, g.ball.y, 'soc', g.ball.vx, g.ball.vy);
     var sd9 = el('scoredo'); if (sd9 && g.scoreboard) setT(sd9, g.scoreboard.do);
     var sx9 = el('scorexanh'); if (sx9 && g.scoreboard) setT(sx9, g.scoreboard.xanh);
+    var gch = el('goldenChip'); if (gch) { var gw = !!g.goldenGoal; if (gch._w !== gw) { gch._w = gw; gch.style.display = gw ? '' : 'none'; } }
+    var dch = el('doubleChip'); if (dch) { var dw = !!g.doubleTime; if (dch._w !== dw) { dch._w = dw; dch.style.display = dw ? '' : 'none'; } }
     arenaFX(v, g);
   }
   if (g.id === 'ech-op') {

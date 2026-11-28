@@ -2698,8 +2698,12 @@ async function main() {
       assert(v.lastGame.points[1] === 300 && v.lastGame.points[2] === 50,
         'soccer: 1-0 win pays 300 to Đỏ and 50 to Xanh, got ' + JSON.stringify(v.lastGame.points));
     }
-    // ---------------- Đá Bóng: idle draw + bot match ----------------
+    // ---------------- Đá Bóng: idle draw -> golden goal + bot match ----------------
     {
+      // Round 41 (spec §19 G1): a draw at full time no longer ends
+      // the match — golden-goal overtime starts instead, so two
+      // idle players stay locked at 0-0 in overtime forever. The
+      // old "draw pays 150 each" expectation is retired with it.
       const drv = await newDrv();
       await drv.join('A'); await drv.join('B');
       await drv.act({ action: 'startGame', game: 'da-bong' });
@@ -2707,14 +2711,12 @@ async function main() {
       let v = null;
       for (let i = 0; i < 2400; i++) {
         v = await drv.state();
-        if (v.phase === 'results') break;
+        if (v.game && v.game.goldenGoal) break;
         if (v.game && v.game.scoreboard) lastSb = v.game.scoreboard;
         tick(125);
       }
-      assert(v.phase === 'results' && lastSb && lastSb.do === 0 && lastSb.xanh === 0,
-        'soccer: two idle players draw 0-0');
-      assert(v.lastGame.points[1] === 150 && v.lastGame.points[2] === 150,
-        'soccer: a draw pays 150 each, got ' + JSON.stringify(v.lastGame.points));
+      assert(v.game && v.game.goldenGoal && v.phase !== 'results' && lastSb && lastSb.do === 0 && lastSb.xanh === 0,
+        'soccer: a 0-0 draw at full time enters golden-goal overtime instead of ending');
       const d2 = await newDrv();
       await d2.join('Nguoi');
       await d2.act({ action: 'addBot', seat: 2 });
