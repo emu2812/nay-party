@@ -198,6 +198,12 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .opt.qopt .qsh { font-size: 1.15em; flex: none; }
 .opt.qopt.q0 { background: #E21B3C; } .opt.qopt.q1 { background: #1368CE; } .opt.qopt.q2 { background: #D89E00; } .opt.qopt.q3 { background: #26890C; }
 .opt.qopt.right { outline: 5px solid #fff; outline-offset: -5px; }
+.opt.qopt { position: relative; overflow: hidden; }
+.opt.qopt .qcnt { margin-left: auto; flex: none; background: rgba(0,0,0,.28); border-radius: 999px; padding: 2px 12px; font-size: 19px; }
+.opt.qopt .qbar { position: absolute; left: 0; bottom: 0; height: 7px; background: rgba(255,255,255,.65); }
+.rrow .delta { font-weight: 900; font-size: 15px; min-width: 30px; text-align: center; color: #8A7A6D; }
+.rrow .delta.up { color: #1E9E50; }
+.rrow .delta.down { color: #D43A2F; }
 .stage .opt.qopt { font-size: 28px; padding: 24px 20px; min-height: 92px; }
 .tbar { height: 12px; background: rgba(0,0,0,.22); border-radius: 999px; overflow: hidden; margin: 10px 0; }
 .tbar i { display: block; height: 100%; background: #fff; border-radius: 999px; }
@@ -381,6 +387,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-dat-bom .afield { background-color: #1E4634; }
 .g-cuop-sao .afield { background-color: #2A1A4E; }
 .g-giu-vuong-mien .afield { background-color: #3A2A10; }
+.stage.g-giu-vuong-mien.rush .afield { background-color: #6D214F; }
 .g-chung-mot-than .afield { background-color: #0E4A44; }
 .g-day-hop .afield { background-color: #4A3220; }
 .g-thu-thanh .afield { background-color: #26314A; }
@@ -431,6 +438,25 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
    GPU moves it without repainting (Round 26 render diet). */
 .ablob, .aball, .ashell, .aring, .astar, .acrown, .acrate, .abomb, .aslime, .tgem, .ffly, .alaser { will-change: transform; }
 .ablob svg { display: block; margin: 0 auto; }
+/* Character action poses (Round 41): poseTick swaps these classes on
+   the mover from its real motion; the svg carries the pose so the
+   name tag never flips. Transforms only — compositor-cheap. */
+.ablob svg, .afrog svg, .achar svg { transition: transform .09s linear; }
+.ablob.pose-r1 svg { transform: rotate(-7deg) translateY(-2px); }
+.ablob.pose-r2 svg { transform: rotate(7deg) translateY(1px); }
+.ablob.pose-air svg { transform: scale(.9, 1.12); }
+.ablob.pose-fall svg { transform: scale(1.08, .92); }
+.ablob.pose-dash svg { transform: scale(1.2, .82); }
+.afrog.pose-r1 svg { transform: rotate(-6deg) translateY(-3px); }
+.afrog.pose-r2 svg { transform: rotate(6deg) translateY(0); }
+.afrog.pose-air svg { transform: scale(.88, 1.16); }
+.afrog.pose-fall svg { transform: scale(1.12, .88); }
+.afrog.pose-dash svg { transform: scale(1.18, .84); }
+.achar.pose-r1 svg { transform: rotate(-4deg) translateY(-2px); }
+.achar.pose-r2 svg { transform: rotate(4deg) translateY(1px); }
+.achar.pose-air svg { transform: scale(.94, 1.08); }
+.achar.pose-fall svg { transform: scale(1.05, .95); }
+.achar.pose-dash svg { transform: scale(1.14, .88); }
 .ablob.holder svg { filter: none; }
 .astar { position: absolute; transform: translate(-50%, -50%); z-index: 1; font-size: 47px; line-height: 1; color: #FFE066;
   pointer-events: none; }
@@ -1518,13 +1544,13 @@ var GAME_CTL = {
 // observed. kb/phone use pad terms (D-Pad/A/B/X/Y) — each keyboard
 // seat's own key set is shown in its seat panel.
 var GUIDE = {
-  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', mouse: 'Click vào sân: bắn · Click phải: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao', 'Đúng liên tiếp được cộng điểm chuỗi'] },
+  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao, đúng liên tiếp có điểm chuỗi', 'Câu 4 là câu ĐIỂM ×2 — đừng bỏ lỡ'] },
   'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô lúc đối thủ đứng sát mép hiệu quả nhất', 'Có bàn sàn thu hẹp dần — đừng đứng sát mép'] },
   'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua', 'Tia tím cao: đứng yên — nhảy lên là trúng'] },
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vừa rơi có vài giây chưa ai nhặt lại được'] },
-  'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đụng vào vương miện là nhặt được', 'Bị xô thì vương miện văng ra và khóa 1 giây'] },
-  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', tips: ['Núp sau vật chắn để né đạn', 'Căn đường đạn trước khi bắn — đạn bay thẳng'] },
-  'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', tips: ['Bom nổ hình chữ thập sau 2 giây', 'Đặt bom xong chạy nấp sau tường đá ngay'] },
+  'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
+  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Núp sau vật chắn để né đạn', 'Căn đường đạn trước khi bắn — đạn bay thẳng'] },
+  'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Bom nổ hình chữ thập sau 2 giây', 'Đặt bom xong chạy nấp sau tường đá ngay'] },
   'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Đừng lộ vai đặc biệt quá sớm'] },
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy được 6 mới xuất chuồng và được thảy tiếp', 'Đá trúng ngựa đối thủ gửi nó về chuồng'] },
   'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'Ai hết bài trước thắng ván'] },
@@ -1533,8 +1559,8 @@ var GUIDE = {
   'chung-mot-than': { t: '~90 giây', goal: 'Cả đội lái chung một thân đi chạm càng nhiều sao càng tốt', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Mỗi người giữ đúng một hướng: lên, xuống, trái hoặc phải', 'Muốn rẽ phải thả hướng khác, chỉ giữ hướng cần đi'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh', phone: 'D-Pad: đi · giữ A: đẩy mạnh', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Đẩy thùng sát tường rất khó kéo ra — căn đường trước'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
-  'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
-  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', tips: ['Nhặt kiếm và súng trên các sàn nổi', 'Đòn mạnh đẩy đối thủ bay xa hơn'] },
+  'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
+  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Nhặt kiếm và súng trên các sàn nổi', 'Đòn mạnh đẩy đối thủ bay xa hơn'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
@@ -2070,13 +2096,19 @@ function hostStage(v) {
   var t = serverNow();
   if (g.id === 'do-vui') {
     if (g.phase === 'question' || g.phase === 'reveal') {
-      h += '<div class="baloo" style="font-size:30px">' + esc(g.question) + '</div>';
+      h += '<div class="baloo" style="font-size:30px">' + esc(g.question) + (g.double ? ' <span class="chip hot" style="font-size:19px;vertical-align:middle">⭐ ĐIỂM ×2</span>' : '') + '</div>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - DUR['do-vui']) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+      var dist = null, distMax = 1;
+      if (g.phase === 'reveal' && g.reveal && g.reveal.choices) {
+        dist = [0, 0, 0, 0];
+        for (var dSeat in g.reveal.choices) { var dCh = g.reveal.choices[dSeat]; if (dCh != null && dist[dCh] != null) dist[dCh] += 1; }
+        for (var dI = 0; dI < 4; dI++) if (dist[dI] > distMax) distMax = dist[dI];
+      }
       h += '<div class="optgrid">';
       for (var a = 0; a < 4; a++) {
         var cls = 'opt qopt q' + a;
         if (g.phase === 'reveal' && g.reveal) cls += (a === g.reveal.correct ? ' right' : ' dim');
-        h += '<div class="' + cls + '"><span class="qsh">' + QSHAPES[a] + '</span>' + LETTERS[a] + '. ' + esc(g.options[a]) + '</div>';
+        h += '<div class="' + cls + '"><span class="qsh">' + QSHAPES[a] + '</span>' + LETTERS[a] + '. ' + esc(g.options[a]) + (dist ? '<span class="qcnt">' + dist[a] + ' người</span><i class="qbar" style="width:' + Math.round(dist[a] / distMax * 100) + '%"></i>' : '') + '</div>';
       }
       h += '</div>';
       if (g.phase === 'question') {
@@ -2084,8 +2116,13 @@ function hostStage(v) {
         for (var b = 0; b < v.players.length; b++) { var q = v.players[b]; h += '<span class="scorechip">' + blobSVG(q.color, q.mood, 28) + ' ' + esc(q.name) + ' ' + (g.answered && g.answered[q.seat] ? '✓' : '…') + '</span>'; }
         h += '</div>';
       } else if (g.reveal) {
+        // Rank movement since the previous question: previous totals
+        // are the current totals minus this question's gains.
+        var prevRank = {};
+        var prevArr = v.standings.slice().sort(function (s1, s2) { return ((g.points[s2] || 0) - (g.reveal.points[s2] || 0)) - ((g.points[s1] || 0) - (g.reveal.points[s1] || 0)); });
+        for (var pI = 0; pI < prevArr.length; pI++) prevRank[prevArr[pI]] = pI;
         h += '<div class="rows">';
-        for (var c = 0; c < v.standings.length; c++) { var rp = playerOf(v, v.standings[c]); var pts = g.reveal.points[rp.seat] || 0; var stk = g.reveal.streaks[rp.seat] || 0; h += '<div class="rrow">' + blobSVG(rp.color, rp.mood, 34) + ' ' + esc(rp.name) + (stk >= 2 ? '<span class="chip hot">Chuỗi đúng ×' + stk + '</span>' : '') + '<span class="pts">' + (pts > 0 ? '+' : '') + fmt(pts) + '</span></div>'; }
+        for (var c = 0; c < v.standings.length; c++) { var rp = playerOf(v, v.standings[c]); var pts = g.reveal.points[rp.seat] || 0; var stk = g.reveal.streaks[rp.seat] || 0; var dRank = (prevRank[rp.seat] != null ? prevRank[rp.seat] : c) - c; var dHtml = dRank > 0 ? '<span class="delta up">▲' + dRank + '</span>' : (dRank < 0 ? '<span class="delta down">▼' + (-dRank) + '</span>' : '<span class="delta">–</span>'); h += '<div class="rrow">' + dHtml + blobSVG(rp.color, rp.mood, 34) + ' ' + esc(rp.name) + (stk >= 2 ? '<span class="chip hot">Chuỗi đúng ×' + stk + '</span>' : '') + '<span class="pts">' + (pts > 0 ? '+' : '') + fmt(pts) + '</span></div>'; }
         h += '</div>';
       }
     }
@@ -2122,6 +2159,7 @@ function hostStage(v) {
       for (var cI3 = 0; cI3 < v.players.length; cI3++) { var cp3 = v.players[cI3]; h += '<div class="ablob" id="ablob-' + cp3.seat + '" style="left:50%;top:50%;color:' + COLORS[cp3.color] + '">' + orbSVG(cp3.color, 62) + '<div class="aname">' + esc(cp3.name) + '</div></div>'; }
       h += '</div>';
       h += '<div class="scorebar">';
+      h += '<span class="scorechip" id="rushChip" style="display:none;background:#E84393;color:#fff">🔥 RUSH — ĐIỂM ×2!</span>';
       for (var hI = 0; hI < v.players.length; hI++) { var hp = v.players[hI]; h += '<span class="scorechip">' + orbSVG(hp.color, 26) + ' ' + esc(hp.name) + ' · 👑 <span id="holdn-' + hp.seat + '">' + (g.hold ? (g.hold[hp.seat] || 0) : 0) + '</span></span>'; }
       h += '</div>';
     }
@@ -3262,6 +3300,41 @@ function writePos(e, rect) {
   // the last write (idle players, paused balls, static pieces) skip
   // the write entirely.
   if (e._wt !== t) { e._wt = t; e.el.style.transform = t; }
+  poseTick(e);
+}
+// Character actions (Round 41, shared framework): the pose of a
+// character mover is derived HERE from its real rendered motion —
+// run cycle from travelled distance, stretch while rising, squash
+// while falling, stretch on dash-speed movement, facing from travel
+// direction. Poses are classes on the mover (CSS transforms on the
+// inner svg only — no animation property, so the perf strip and the
+// weak profile are unaffected) and are written only when they change.
+function poseTick(e) {
+  var el = e.el;
+  var cls = el.className || '';
+  if (cls.indexOf('ablob') < 0 && cls.indexOf('afrog') < 0 && cls.indexOf('achar') < 0) return;
+  var dx = e.x - (e._lx != null ? e._lx : e.x), dy = e.y - (e._ly != null ? e._ly : e.y);
+  e._lx = e.x; e._ly = e.y;
+  var adx = Math.abs(dx), ady = Math.abs(dy);
+  var spd = Math.sqrt(dx * dx + dy * dy);
+  e._dist = (e._dist || 0) + spd;
+  var pose = '';
+  if (spd > 0.11) pose = 'dash';
+  else if (ady > 0.05 && ady > adx * 1.3) pose = dy < 0 ? 'air' : 'fall';
+  else if (spd > 0.02) pose = (Math.floor(e._dist / 0.55) % 2) ? 'r2' : 'r1';
+  if (pose !== e._pose || (pose && !el.classList.contains('pose-' + pose))) {
+    e._pose = pose;
+    el.classList.remove('pose-r1', 'pose-r2', 'pose-air', 'pose-fall', 'pose-dash');
+    if (pose) el.classList.add('pose-' + pose);
+  }
+  if (adx > 0.02 && adx >= ady) {
+    var face = dx > 0 ? 1 : -1;
+    if (face !== e._face) {
+      e._face = face;
+      var inner = el.querySelector('svg');
+      if (inner) inner.style.scale = face + ' 1';
+    }
+  }
 }
 // --- SMOOTH4: client-side prediction for the viewer's OWN character.
 // A local keypress used to show on screen only after a full round
@@ -3990,6 +4063,16 @@ function tick() {
       else if (S._banDone && bnEl.style.opacity !== '0') bnEl.style.opacity = '0';
     }
   } else if (S._banKey) { S._banKey = null; S._banDone = false; }
+  if (g && g.id === 'giu-vuong-mien' && g.crown) {
+    var isRush = !!g.crown.rush;
+    if (S._crownRush !== isRush) {
+      S._crownRush = isRush;
+      var stgC = document.querySelector('.stage.g-giu-vuong-mien');
+      if (stgC) stgC.classList.toggle('rush', isRush);
+      var rcC = document.getElementById('rushChip');
+      if (rcC) rcC.style.display = isRush ? '' : 'none';
+    }
+  }
   if (g && g.id === 'do-vui' && g.phase === 'question') {
     var rem = g.endsAt - t;
     if (rem <= 3000 && rem > 0) { var s2 = Math.ceil(rem / 1000); if (s2 !== S.lastTickSec) { S.lastTickSec = s2; beep(1150, 0.045, 'square', 0.09); } }

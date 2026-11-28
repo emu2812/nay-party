@@ -201,6 +201,7 @@ function beginRound(room) {
     const src = QUIZ_BANK[g.order[g.round - 1]];
     const opts = shuffle(src.options.map((text, i) => ({ text, correct: i === src.answer })));
     g.current = { q: src.q, options: opts.map((o) => o.text), correct: opts.findIndex((o) => o.correct) };
+    g.double = g.round % 4 === 0 && g.round < g.totalRounds ? 1 : 0; // every 4th question pays x2 (Kahoot ritual; the final round already pays x2)
     g.phase = 'question'; g.qStart = t; g.endsAt = t + QUIZ_MS;
     bots.forEach((p) => {
       const B = BOT[p.difficulty];
@@ -261,8 +262,8 @@ function beginRound(room) {
     g.phase = 'crown';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + CROWN_MS;
     g.blobs = {}; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
-    g.hold = {}; g.crown = { holder: null, x: 0, y: 0, lockTicks: 0, acc: 0 };
-    g.crownVar = layoutPick(room, 'giu-vuong-mien', 3);
+    g.hold = {}; g.crown = { holder: null, x: 0, y: 0, lockTicks: 0, lockSeat: null, acc: 0, rush: false };
+    g.crownVar = layoutPick(room, 'giu-vuong-mien', 1);
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
       g.blobs[p.seat] = {
@@ -644,14 +645,14 @@ function resolveQuiz(room, t) {
       g.streaks[p.seat] = streak;
       const speed = Math.round(100 * Math.max(0, 1 - (ans.at - g.qStart) / QUIZ_MS));
       const streakBonus = streak >= 2 ? 25 * (streak - 1) : 0;
-      pts[p.seat] = roundPoints(g, 100 + speed + streakBonus);
+      pts[p.seat] = roundPoints(g, (100 + speed + streakBonus) * (g.double ? 2 : 1));
     } else {
       g.streaks[p.seat] = 0;
       pts[p.seat] = 0;
     }
     g.points[p.seat] = (g.points[p.seat] || 0) + pts[p.seat];
   });
-  g.reveal = { correct: g.current.correct, choices, points: pts, streaks: Object.assign({}, g.streaks) };
+  g.reveal = { correct: g.current.correct, choices, points: pts, streaks: Object.assign({}, g.streaks), double: g.double ? 1 : 0 };
   g.lastRound = { round: g.round, points: pts };
   finishTimedRound(room, 'reveal', t + QUIZ_REVEAL_MS);
 }
@@ -1101,11 +1102,12 @@ function separateBlobs(room) {
 // A-button shoves for the walled games. onHit(room, attackerSeat,
 // victimSeat, vx, vy) receives the victim's position from BEFORE the
 // knockback displacement (where the victim stood when hit).
-function applyShoves(room, moves, force, onHit) {
+function applyShoves(room, moves, force, onHit, opts) {
   const g = room.game;
   room.players.forEach((p) => {
     const b = g.blobs[p.seat]; const mv = moves[p.seat];
     if (!b || !b.alive || !mv) return;
+    if (opts && opts.skipSeat === p.seat) return;
     if (g.shoveCd[p.seat] > 0) g.shoveCd[p.seat] -= 1;
     if (!mv.shove || g.shoveCd[p.seat] > 0) return;
     let foe = null, foeSeat = null, foeD = 1e9;
@@ -1120,7 +1122,7 @@ function applyShoves(room, moves, force, onHit) {
       foe.x += ((foe.x - b.x) / foeD) * force * (4 / 3);
       foe.y += ((foe.y - b.y) / foeD) * force * (3 / 4);
       clampRect(foe); // the wall stops the knockback too
-      g.shoveCd[p.seat] = SHOVE_CD_TICKS;
+      g.shoveCd[p.seat] = (opts && opts.cdTicks) || SHOVE_CD_TICKS;
       if (onHit) onHit(room, p.seat, foeSeat, vx, vy);
     }
   });
@@ -1320,11 +1322,12 @@ function simulateStealTick(room) {
 }
 
 // --- Game 11: Giữ Vương Miện (keep the crown, walled arena) ----------------
-// The crown rests at the centre; touching it picks it up. The holder
-// banks +1 hold point per 250ms survived and moves at HOLDER_SPEED; a
-// shove knocks the crown loose a short way away, and it then stays
-// unpickable for CROWN_LOCK_TICKS ticks (1s) so the victim cannot
-// instantly re-grab it. Ranked by hold points; ties -> earlier seat.
+// The crown rests at the centre; touching it picks it up. Bloop port
+// (Round 41): the holder banks +1 hold point per second (x2 in the
+// rush after 70% of the match) and moves at HOLDER_SPEED; the holder
+// cannot shove; a shove knocks the crown ~1/5 of the arena away and
+// only the loser is locked out of re-grabbing for CROWN_LOCK_TICKS
+// (0.8s). Ranked by hold points; ties -> earlier seat.
 function botBrainCrown(room, p) {
   const g = room.game;
   const cached = cachedIntent(room, p);
@@ -1372,9 +1375,16 @@ function stepCrown(room, t) {
 function simulateCrownTick(room) {
   const g = room.game;
   g.tickCount += 1;
+  // Bloop "Keep the Crown" port (Round 41): at 70% of the match the
+  // RUSH begins — hold points x2, the holder runs slower still, and
+  // shoves recharge faster. The holder can never shove; a knock-off
+  // sends the crown ~1/5 of the arena away and only the loser is
+  // locked out of re-grabbing, for 0.8 s.
+  const rush = g.tickCount >= 840;
+  g.crown.rush = rush;
   const trk = trackStart(room);
   const moves = collectMoves(room, botBrainCrown);
-  applyMoves(room, moves, { holderSeat: g.crown.holder, holderMul: g.crownVar === 1 ? 0.85 : 1 });
+  applyMoves(room, moves, { holderSeat: g.crown.holder, holderMul: rush ? 0.88 : 1 });
   separateBlobs(room);
   applyShoves(room, moves, SHOVE_FORCE, (rm, attackerSeat, victimSeat, vx, vy) => {
     const gg = rm.game;
@@ -1382,30 +1392,30 @@ function simulateCrownTick(room) {
       const ab = gg.blobs[attackerSeat];
       let dx = vx - ab.x, dy = vy - ab.y;
       const d = Math.hypot(dx, dy) || 1;
-      const crownPos = { x: vx + (dx / d) * 1.6 * (4 / 3), y: vy + (dy / d) * 1.6 * (3 / 4) };
+      const crownPos = { x: vx + (dx / d) * 6.4, y: vy + (dy / d) * 3.84 };
       clampRect(crownPos);
       gg.crown.holder = null;
       gg.crown.acc = 0;
       gg.crown.x = Math.round(crownPos.x * 100) / 100; gg.crown.y = Math.round(crownPos.y * 100) / 100;
-      gg.crown.lockTicks = gg.crownVar === 2 ? CROWN_LOCK_TICKS * 2 : CROWN_LOCK_TICKS;
+      gg.crown.lockTicks = CROWN_LOCK_TICKS;
+      gg.crown.lockSeat = victimSeat;
     }
-  });
+  }, { skipSeat: g.crown.holder, cdTicks: rush ? 14 : 21 });
   trackEnd(room, trk);
   if (g.crown.holder) {
     const hb = g.blobs[g.crown.holder];
     g.crown.x = hb.x; g.crown.y = hb.y;
-    // +1 hold point per 250ms of holding: at the 62.5ms tick, accrue
-    // one point per four ticks spent holding (counted from the pickup,
-    // so the rate is exact regardless of tick parity).
+    // +1 hold point per second of holding (x2 in the rush = one per
+    // 8 ticks), counted from the pickup so the rate is exact.
     g.crown.acc = (g.crown.acc || 0) + 1;
-    if (g.crown.acc >= 4) { g.crown.acc = 0; g.hold[g.crown.holder] = (g.hold[g.crown.holder] || 0) + 1; }
-  } else if (g.crown.lockTicks > 0) {
-    g.crown.lockTicks -= 1;
+    if (g.crown.acc >= (rush ? 8 : 16)) { g.crown.acc = 0; g.hold[g.crown.holder] = (g.hold[g.crown.holder] || 0) + 1; }
   } else {
+    if (g.crown.lockTicks > 0) g.crown.lockTicks -= 1;
     let taker = null, td = 1e9;
     room.players.forEach((p) => {
       const b = g.blobs[p.seat];
       if (!b || !b.alive) return;
+      if (g.crown.lockTicks > 0 && g.crown.lockSeat === p.seat) return; // only the loser waits
       const d = Math.hypot(b.x - g.crown.x, b.y - g.crown.y);
       if (d <= 1.3 && d < td) { td = d; taker = p.seat; }
     });
@@ -4665,7 +4675,7 @@ function gameView(room, role, seat, t) {
   };
   if (g.id === 'do-vui') {
     if (g.phase === 'question' || g.phase === 'reveal') {
-      v.question = g.current.q; v.options = g.current.options;
+      v.question = g.current.q; v.options = g.current.options; v.double = g.double ? 1 : 0;
       const answered = {};
       room.players.forEach((p) => {
         if (p.type === 'human') answered[p.seat] = !!g.inputs[p.seat];
@@ -4712,8 +4722,8 @@ function gameView(room, role, seat, t) {
       if (b) { v.blobs[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, vx: b.vx || 0, vy: b.vy || 0 }; if (p.type === 'human') v.blobs[p.seat].pm = padMask(g.pad && g.pad[p.seat]); }
     });
     v.hold = g.hold;
-    v.crown = g.crown ? { holder: g.crown.holder, x: Math.round(g.crown.x * 100) / 100, y: Math.round(g.crown.y * 100) / 100 } : null;
-    v.layoutName = ['Cổ điển', 'Vương miện nặng', 'Khóa lâu'][g.crownVar || 0];
+    v.crown = g.crown ? { holder: g.crown.holder, x: Math.round(g.crown.x * 100) / 100, y: Math.round(g.crown.y * 100) / 100, rush: g.crown.rush ? 1 : 0 } : null;
+    v.layoutName = 'Cổ điển';
     if (seat) { v.mine = g.hold[seat] || 0; v.myCrown = !!g.crown && g.crown.holder === seat; }
   } else if (g.id === 'chung-mot-than') {
     v.arenaR = ARENA_R0;

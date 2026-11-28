@@ -190,13 +190,13 @@ async function playQuiz() {
     const v = await pump(125, (s) => s.game && s.game.phase === 'reveal' && s.game.round === q, 'quiz reveal ' + q);
     assert(v.game.reveal.correct === idx, 'reveal exposes the correct answer after answering (q' + q + ')');
     const streakBonus = q >= 2 ? 25 * (q - 1) : 0;
-    const expected = (100 + 100 + streakBonus) * (q === 8 ? 2 : 1);
-    assert(v.game.reveal.points[P1.seat] === expected, 'quiz q' + q + ' points == ' + expected + ' (base 100 + speed 100 + streak ' + streakBonus + (q === 8 ? ', ×2 final' : '') + '), got ' + v.game.reveal.points[P1.seat]);
+    const expected = (100 + 100 + streakBonus) * (q === 8 ? 2 : 1) * (q === 4 ? 2 : 1);
+    assert(v.game.reveal.points[P1.seat] === expected, 'quiz q' + q + ' points == ' + expected + ' (base 100 + speed 100 + streak ' + streakBonus + (q === 8 ? ', ×2 final' : '') + (q === 4 ? ', ×2 double question' : '') + '), got ' + v.game.reveal.points[P1.seat]);
     if (q === 2) assert(v.game.reveal.streaks[P1.seat] === 2, 'streak counter reaches 2 at q2');
     if (q === 1) assert(v.gap && typeof v.gap.diff === 'number' && 'topSeat' in v.gap, 'mid-game scoreboard gap is exposed');
   }
   const v = await pump(125, (s) => s.phase === 'results', 'quiz results');
-  assert(v.lastGame.points[P1.seat] === 2675, 'quiz match total == 2675 (streak + ×2 provably covered), got ' + v.lastGame.points[P1.seat]);
+  assert(v.lastGame.points[P1.seat] === 2950, 'quiz match total == 2950 (streak + double-question ×2 + final ×2 provably covered), got ' + v.lastGame.points[P1.seat]);
   return v;
 }
 
@@ -692,31 +692,32 @@ async function main() {
   // observed x is 1.01 rather than the old tick lattice's exact 1.0.
   cv = await driveSeat(crDrv, cr1.playerToken, 1, () => ({ x: 0, y: 0 }), { until: (s) => s.game.crown.holder === 1 });
   assert(cv.game.blobs[1].x >= 0.9 && cv.game.blobs[1].x <= 1.31 && cv.game.hold[1] === 1, 'crown: pickup inside the grab radius scores +1 (hold == 1), got x=' + cv.game.blobs[1].x + ' hold=' + cv.game.hold[1]);
-  // Holder speed is 0.9 x 1/3 = 0.3 per 125ms: 20 padTicks right from x=1.0.
+  // Holder speed is 0.85 x 1/3 = 0.2833 per 125ms (Round 41 Bloop
+  // port): 20 padTicks right from x~1.02 lands at ~6.69.
   cv = await padTicks(crDrv, cr1.playerToken, { r: true }, 20);
   await crDrv.pAct(cr1.playerToken, { action: 'pad', pad: {} });
-  assert(Math.abs(cv.game.blobs[1].x - 7.0) <= 0.02, 'crown: holder moves at 0.3 per 125ms (x == 7.0 after 20 padTicks), got ' + cv.game.blobs[1].x);
+  assert(Math.abs(cv.game.blobs[1].x - 6.69) <= 0.03, 'crown: holder moves at 0.2833 per 125ms (x == 6.69 after 20 padTicks), got ' + cv.game.blobs[1].x);
   const holdBefore = cv.game.hold[1];
   cv = await padTicks(crDrv, cr1.playerToken, {}, 40);
-  assert(cv.game.hold[1] - holdBefore === 20, 'crown: 40 quiet ticks (5s) as holder add exactly 20 hold points');
+  assert(cv.game.hold[1] - holdBefore === 5, 'crown: 40 quiet padTicks (5s) as holder add exactly 5 hold points (+1/s, Bloop rate)');
   // H2 walks right along y=0 to shove range of the holder.
   cv = await driveSeat(crDrv, cr2.playerToken, 2,
     (s) => ({ x: s.game.blobs[1].x, y: s.game.blobs[1].y }),
     { until: (s) => Math.hypot(s.game.blobs[1].x - s.game.blobs[2].x, s.game.blobs[1].y - s.game.blobs[2].y) <= 2.6 });
   cv = await padTicks(crDrv, cr2.playerToken, { a: true }, 1);
   await crDrv.pAct(cr2.playerToken, { action: 'pad', pad: {} });
-  // The crown drops 1.6 (x-scaled to 2.13) past the victim along the
-  // shove line: (9.13, 0).
-  assert(cv.game.crown.holder === null && Math.abs(cv.game.crown.x - 9.13) <= 0.05 && Math.abs(cv.game.crown.y) <= 0.05,
-    'crown: a shove drops the crown at (9.13, 0), got ' + JSON.stringify(cv.game.crown));
-  // Lockout is 1s: still unheld after 3 more pad steps, and
-  // H1 re-grabs once it lapses. (In the wide field the shove throws
-  // H1 3.6u, landing 1.47 from the dropped crown — just outside the
-  // 1.3 grab radius where the old field left 1.1 — so H1 steps in.)
+  // The crown flies ~1/5 of the arena (6.4) past the victim along
+  // the shove line (Bloop port): victim at 6.69 -> crown at (13.09, 0).
+  assert(cv.game.crown.holder === null && Math.abs(cv.game.crown.x - 13.09) <= 0.05 && Math.abs(cv.game.crown.y) <= 0.05,
+    'crown: a shove drops the crown at (13.09, 0), got ' + JSON.stringify(cv.game.crown));
+  // Lockout is loser-only, 0.8s: still unheld after 3 more pad steps
+  // (H2 is far from the landing spot), and H1 — knocked ~3.6u to
+  // ~10.3, about 2.8 from the crown — steps right and re-grabs once
+  // the lock lapses.
   cv = await padTicks(crDrv, cr1.playerToken, {}, 3);
   assert(cv.game.crown.holder === null, 'crown: pickup lockout still holds 3 ticks after the drop');
   for (let stepIn = 0; stepIn < 8 && cv.game.crown.holder !== 1; stepIn++) {
-    cv = await padTicks(crDrv, cr1.playerToken, { l: true }, 1);
+    cv = await padTicks(crDrv, cr1.playerToken, { r: true }, 1);
   }
   await crDrv.pAct(cr1.playerToken, { action: 'pad', pad: {} });
   assert(cv.game.crown.holder === 1, 'crown: H1 re-grabs the crown once the lockout lapses');

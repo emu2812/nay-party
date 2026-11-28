@@ -174,10 +174,11 @@ const TALK_MS = 60000, CHOOSE_MS = 15000, POT = 400;
 // ticks so the victim cannot instantly re-grab it). A golden star worth
 // 3 spawns every GOLD_EVERY_TICKS ticks (12s) while none is on the field.
 const STEAL_MS = 75000, STEAL_SHOVE_FORCE = 4.5, GOLD_EVERY_TICKS = 192, DROP_LOCK_TICKS = 8;
-// Giữ Vương Miện: hold the crown for +1 point per 250ms; the holder moves
-// at HOLDER_SPEED of normal speed; a shove drops the crown, which then
-// cannot be picked up for CROWN_LOCK_TICKS ticks (1s).
-const CROWN_MS = 75000, HOLDER_SPEED = 0.9, CROWN_LOCK_TICKS = 16;
+// Giữ Vương Miện: hold the crown for +1 point per second (x2 in the
+// rush); the holder moves at HOLDER_SPEED of normal speed and cannot
+// shove; a knock-off locks only the loser out for CROWN_LOCK_TICKS
+// (0.8s).
+const CROWN_MS = 75000, HOLDER_SPEED = 0.85, CROWN_LOCK_TICKS = 13;
 // Hợp tác (co-op): no per-player placement. Each co-op game ends with a
 // TEAM result: a tier (Vàng/Bạc/Đồng/none) and every player banks the
 // same pointsEach (300/200/100/50). See finishCoop().

@@ -5,7 +5,7 @@
 // Measures wall-clock outcomes against the OLD engine's expectations:
 //  1. tank driving right 2000ms -> 5.33u from spawn (16 ticks x 1/3u on the wide field — the same 1/6-of-field crossing fraction as the old 4.0u), tol 0.6
 //  2. bomb placed at play start explodes 2000ms later (8 old ticks x 250ms)
-//  3. crown holder gains +40 points over 10s (old +1 per 250ms tick)
+//  3. crown holder gains +10 points over 10s (Round 41 Bloop port: +1/s)
 //  4. stickman jump apex 4.4u (tol 0.3), air time 2000ms (tol 125ms)
 //  5. temple jump apex 3.0u (tol 0.3), air time 1750ms (tol 125ms),
 //     and a timed run segment: 2000ms at full run -> 5.2u (tol 0.35);
@@ -125,7 +125,8 @@ async function step62(drv, n) {
   console.log('2. BOMB fuse: placed at', tPlaced, 'exploded at', tBoom, '-> fuse', fuseMs, 'ms (old 2000ms) ->', fuseMs === 2000 ? 'PASS' : 'FAIL');
 }
 
-// --- 3. Crown: +40 points over 10s of holding ---------------------------
+// --- 3. Crown: +10 points over 10s of holding (Round 41 Bloop port:
+// +1 per second; the pre-port rate was +40 per 10s) -------------------
 {
   const drv = await newDrv();
   const p1 = await drv.join('VuongMot');
@@ -139,7 +140,7 @@ async function step62(drv, n) {
   const before = v.game.hold[1];
   v = await step62(drv, 10000);
   const gained = v.game.hold[1] - before;
-  console.log('3. CROWN 10s hold: gained', gained, 'points (old +40) ->', gained === 40 ? 'PASS' : 'FAIL');
+  console.log('3. CROWN 10s hold: gained', gained, 'points (Bloop rate +10) ->', gained === 10 ? 'PASS' : 'FAIL');
 }
 
 // --- 4. Stickman: jump apex + air time ----------------------------------
