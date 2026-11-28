@@ -51,6 +51,7 @@ function rollBubble(room) {
 // Game lifecycle
 // ---------------------------------------------------------------------------
 function createGame(room, gameId) {
+  room.guide = null; // any start path dismisses the how-to screen
   const meta = GAMES[gameId];
   const game = {
     id: gameId, round: 1, totalRounds: meta.rounds, phase: 'countdown', endsAt: now() + 3000,
@@ -5038,7 +5039,7 @@ function buildView(room, role, seat) {
     gap = { topSeat: st[0], secondSeat: st[1], diff: liveScore(room, playerAt(room, st[0])) - liveScore(room, playerAt(room, st[1])) };
   }
   const view = {
-    ok: true, serverNow: t, code: room.code, phase: room.phase, localPlay: room.localPlay ? true : undefined, players, standings: st, gap,
+    ok: true, serverNow: t, code: room.code, phase: room.phase, guide: room.guide || null, localPlay: room.localPlay ? true : undefined, players, standings: st, gap,
     bubble: room.bubble && room.bubble.until > t ? { seat: room.bubble.seat, text: room.bubble.text } : null,
     // The 25-game catalog is chooser furniture (lobby/choosing and the
     // results/podium/final screens that lead back to it). During play
@@ -5177,6 +5178,7 @@ function hostAction(room, body) {
       if (p) p.score += Math.max(-100000, Math.min(100000, d));
     }
     if (body.lastGame && typeof body.lastGame === 'object' && typeof body.lastGame.id === 'string') room.lastGame = body.lastGame;
+    room.guide = null; // the local match consumed the how-to screen
     room.phase = 'results';
     room.playlistNextAt = null;
     delete room.localPlay;
@@ -5276,6 +5278,17 @@ function hostAction(room, body) {
     }
     return 'Cả 3 bộ phím còn lại đều đang có người dùng.';
   }
+  if (a === 'pickGame') {
+    // How-to screen (Round 41): picking a game no longer starts it —
+    // the room carries the picked id and every surface renders the
+    // guide until the host starts (startGame/quickStart clear it via
+    // createGame) or backs out (unpick).
+    if (room.phase !== 'lobby' && room.phase !== 'choosing') return 'Đang chơi, không chọn game khác được.';
+    if (!GAMES[body.game]) return 'Không có game này.';
+    room.guide = body.game;
+    return null;
+  }
+  if (a === 'unpick') { room.guide = null; return null; }
   if (a === 'startGame') {
     if (room.phase !== 'lobby' && room.phase !== 'choosing') return 'Đang chơi, không chọn game khác được.';
     if (!GAMES[body.game]) return 'Không có game này.';

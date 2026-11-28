@@ -1510,8 +1510,69 @@ var GAME_CTL = {
   'den-lua-nuoc': '🎮 D-Pad: chạy · A: nhảy',
   'da-bong': '🎮 D-Pad: chạy · A: sút · B: lướt · Y: nhảy',
   'ech-op': '🎮 D-Pad: chọn hướng · A: nhảy · B: nuốt / nhả',
-  'can-goc': '🎮 D-Pad: chỉnh góc & lực · A: bắn'
+  'can-goc': '🎮 D-Pad: chỉnh góc & lực · X: đổi hướng · A: bắn'
 };
+// Pre-game how-to content (Round 41). Every control named here was
+// proven by effect (press -> engine result) in the Round 39/41
+// audits; do not add a control line that has not been pressed and
+// observed. kb/phone use pad terms (D-Pad/A/B/X/Y) — each keyboard
+// seat's own key set is shown in its seat panel.
+var GUIDE = {
+  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao', 'Đúng liên tiếp được cộng điểm chuỗi'] },
+  'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô lúc đối thủ đứng sát mép hiệu quả nhất', 'Có bàn sàn thu hẹp dần — đừng đứng sát mép'] },
+  'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua', 'Tia tím cao: đứng yên — nhảy lên là trúng'] },
+  'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vừa rơi có vài giây chưa ai nhặt lại được'] },
+  'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đụng vào vương miện là nhặt được', 'Bị xô thì vương miện văng ra và khóa 1 giây'] },
+  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', tips: ['Núp sau vật chắn để né đạn', 'Căn đường đạn trước khi bắn — đạn bay thẳng'] },
+  'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', tips: ['Bom nổ hình chữ thập sau 2 giây', 'Đặt bom xong chạy nấp sau tường đá ngay'] },
+  'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Đừng lộ vai đặc biệt quá sớm'] },
+  'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy được 6 mới xuất chuồng và được thảy tiếp', 'Đá trúng ngựa đối thủ gửi nó về chuồng'] },
+  'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'Ai hết bài trước thắng ván'] },
+  'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
+  'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
+  'chung-mot-than': { t: '~90 giây', goal: 'Cả đội lái chung một thân đi chạm càng nhiều sao càng tốt', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Mỗi người giữ đúng một hướng: lên, xuống, trái hoặc phải', 'Muốn rẽ phải thả hướng khác, chỉ giữ hướng cần đi'] },
+  'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh', phone: 'D-Pad: đi · giữ A: đẩy mạnh', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Đẩy thùng sát tường rất khó kéo ra — căn đường trước'] },
+  'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
+  'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
+  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', tips: ['Nhặt kiếm và súng trên các sàn nổi', 'Đòn mạnh đẩy đối thủ bay xa hơn'] },
+  'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
+  'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
+  'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
+  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn', tips: ['Nhìn cờ gió — gió đẩy đạn lệch sang một bên', 'Địa hình bị bắn vỡ dần, núp sau đồi không an toàn mãi'] }
+};
+function guideHTML(v, isHost) {
+  var gid = v.guide;
+  var gm = gameMeta(v, gid);
+  var gd = GUIDE[gid] || {};
+  if (!gm) return '<div class="card center"><h2>Đang tải…</h2></div>';
+  var h = '<div class="card center" style="max-width:860px;margin:10px auto;text-align:center">';
+  h += '<div class="baloo" style="font-size:40px;color:' + (GCOLORS[gid] || '#333') + '">' + esc(gm.name) + '</div>';
+  h += '<p class="muted" style="margin:2px 0 10px">' + (gm.min === gm.max ? gm.min : gm.min + '–' + gm.max) + ' người · ' + esc(gd.t || '') + '</p>';
+  h += '<div class="baloo" style="font-size:27px;line-height:1.3;margin:8px 0 14px">🎯 ' + esc(gd.goal || gm.desc) + '</div>';
+  h += '<div style="text-align:left;max-width:640px;margin:0 auto;font-size:19px;line-height:1.55">';
+  if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
+  if (gd.phone) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
+  if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
+  h += '</div>';
+  if (isHost) {
+    var nP = v.players.length;
+    h += '<p style="margin:18px 0 4px"><button class="btn green" style="font-size:24px;padding:14px 42px" data-cmd="guideStart">▶ Bắt đầu chơi</button></p>';
+    if (gm.min && nP < gm.min) h += '<p class="small muted">Thiếu ' + (gm.min - nP) + ' người — bấm Bắt đầu sẽ tự thêm Máy vừa đủ.</p>';
+    h += '<p style="margin:6px 0 0"><button class="btn ghost" data-cmd="guideBack">← Chọn game khác</button></p>';
+  } else {
+    h += '<p class="baloo" style="font-size:21px;margin:16px 0 4px">Đọc cách chơi nhé — chờ chủ phòng bấm bắt đầu…</p>';
+  }
+  h += '</div>';
+  return h;
+}
+window.addEventListener('keydown', function (ev) {
+  if (ev.code !== 'Enter' || ev.repeat) return;
+  if (S.role !== 'host' || !S.view || !S.view.guide) return;
+  var t = ev.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  var btn = document.querySelector('[data-cmd="guideStart"]');
+  if (btn) { ev.preventDefault(); btn.click(); }
+});
 var GCOLORS = {
   'do-vui': '#6BCBFF',
   'ma-soi': '#1E1B4B', 'ca-ngua': '#78350F', 'co-vua': '#14532D', 'dua-may-bay': '#7FB2E0',
@@ -1821,6 +1882,7 @@ function seatCard(v, seat) {
 }
 function hostHTML(v) {
   var h = topbarHTML(v, true);
+  if ((v.phase === 'lobby' || v.phase === 'choosing') && v.guide) return h + guideHTML(v, true);
   if (v.phase === 'lobby' || v.phase === 'choosing') {
     h += '<div class="card"><div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 54) + blobSVG('pink', 'cuoi', 54) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
     h += '<p class="center tagline">Mở Nảy Party trên điện thoại, nhập mã phòng:</p>';
@@ -3921,6 +3983,7 @@ function homeHTML() {
 function playerHTML(v) {
   var h = topbarHTML(v, false);
   var me = playerOf(v, S.seat);
+  if ((v.phase === 'lobby' || v.phase === 'choosing') && v.guide) return h + guideHTML(v, false);
   if (v.phase === 'lobby' || v.phase === 'choosing') {
     h += '<div class="card center"><span class="blobbob">' + blobSVG(me ? me.color : 'blue', 'reo', 120) + '</span>';
     h += '<h2 style="margin:6px 0">' + esc(me ? me.name : '') + ' đã vào phòng!</h2>';
@@ -4527,12 +4590,22 @@ function runCmd(node) {
     S.phoneHelp = true; S.sig = ''; render();
   } else if (cmd === 'addBot' || cmd === 'removeBot' || cmd === 'cycleBot' || cmd === 'addLocal' || cmd === 'cycleScheme') {
     act({ action: cmd, seat: +node.getAttribute('data-seat') });
-  } else if (cmd === 'start') {
+  } else if (cmd === 'start' || cmd === 'quickStart') {
+    // Picking a game opens its how-to screen first (Round 41); the
+    // guide's own Start button does the actual startGame/quickStart.
     sfxTap();
-    act({ action: 'startGame', game: node.getAttribute('data-game') });
-  } else if (cmd === 'quickStart') {
+    act({ action: 'pickGame', game: node.getAttribute('data-game') });
+  } else if (cmd === 'guideStart') {
     sfxTap();
-    act({ action: 'quickStart', game: node.getAttribute('data-game') });
+    var ggid = S.view && S.view.guide;
+    if (ggid) {
+      var ggm = gameMeta(S.view, ggid);
+      if (ggm && S.view.players.length < ggm.min) act({ action: 'quickStart', game: ggid });
+      else act({ action: 'startGame', game: ggid });
+    }
+  } else if (cmd === 'guideBack') {
+    sfxTap();
+    act({ action: 'unpick' });
   } else if (cmd === 'startLocked') {
     var lgm = gameMeta(S.view, node.getAttribute('data-game'));
     if (lgm && S.view) toast(lgm.name + ' chơi được với ' + lgm.min + '–' + lgm.max + ' người — phòng đang có ' + S.view.players.length + ' người. Thêm/xoá Máy hoặc rủ thêm bạn nhé.');
