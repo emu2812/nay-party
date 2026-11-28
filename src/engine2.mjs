@@ -379,6 +379,10 @@ function beginRound(room) {
     g.gems = TEMPLE_LEVEL.gems.map((gm) => ({ x: gm.x, y: gm.y, el: gm.el, taken: false }));
     g.gemCount = { lua: 0, nuoc: 0 };
     g.gateOpen = false;
+    // Pushable crate (Round 41): starts on the top floor; pushed by
+    // walking into it, and heavy enough to hold a gate button down —
+    // park it on the balcony button and both hands are free.
+    g.crateT = { x: 3.5, y: -2.55, vx: 0, vy: 0 };
     room.players.forEach((p) => {
       const el = p.seat % 2 === 1 ? 'lua' : 'nuoc';
       const st = TEMPLE_LEVEL.starts[el];
@@ -4298,16 +4302,57 @@ function templeIntent(room, p) {
   }
   return botBrainTemple(room, p);
 }
+const TEMP_CRATE_HW = 0.45, TEMP_CRATE_HH = 0.45;
+function crateOnButton(crate) {
+  return TEMPLE_LEVEL.buttons.some((bt) => crate.x + TEMP_CRATE_HW > bt.x && crate.x - TEMP_CRATE_HW < bt.x + bt.w
+    && crate.y + TEMP_CRATE_HH > bt.y && crate.y - TEMP_CRATE_HH < bt.y + bt.h);
+}
+function templeCrateStep(crate, solids) {
+  crate.vy = Math.min(PLAT_MAXFALL, crate.vy + TEMP_GRAV);
+  crate.x += crate.vx;
+  for (const s of solids) {
+    if (s.oneWay) continue;
+    if (crate.x + TEMP_CRATE_HW > s.x && crate.x - TEMP_CRATE_HW < s.x + s.w && crate.y + TEMP_CRATE_HH > s.y && crate.y - TEMP_CRATE_HH < s.y + s.h) {
+      if (crate.vx > 0) crate.x = s.x - TEMP_CRATE_HW;
+      else if (crate.vx < 0) crate.x = s.x + s.w + TEMP_CRATE_HW;
+      crate.vx = 0;
+    }
+  }
+  const prevFeet = crate.y + TEMP_CRATE_HH;
+  crate.y += crate.vy;
+  for (const s of solids) {
+    if (crate.x + TEMP_CRATE_HW <= s.x || crate.x - TEMP_CRATE_HW >= s.x + s.w) continue;
+    const top = s.y;
+    if (crate.vy >= 0 && prevFeet <= top + 0.001 && crate.y + TEMP_CRATE_HH >= top) { crate.y = top - TEMP_CRATE_HH; crate.vy = 0; }
+  }
+  if (crate.y > 8.6) { crate.y = 8.6; crate.vy = 0; }
+}
 function simulateTempleTick(room) {
   const g = room.game;
   g.tickCount += 1;
   // Gate state is read from where everyone stands BEFORE this tick's
   // movement: a holder stepping off closes the slabs for the next tick.
-  g.gateOpen = room.players.some((p) => {
+  // The crate counts as a holder — park it on a button and the gates
+  // stay open with nobody standing there.
+  g.gateOpen = (g.crateT && crateOnButton(g.crateT)) || room.players.some((p) => {
     const c = g.chars[p.seat];
     return c && TEMPLE_LEVEL.buttons.some((bt) => platOverlap(c, bt));
   });
   const solids = g.gateOpen ? TEMPLE_LEVEL.solids : TEMPLE_LEVEL.solids.concat(TEMPLE_LEVEL.gates);
+  // Crate: pushed by any character walking into it.
+  if (g.crateT) {
+    const crate = g.crateT;
+    crate.vx = 0;
+    room.players.forEach((p) => {
+      const c = g.chars[p.seat];
+      if (!c) return;
+      const overlap = Math.abs(c.x - crate.x) < PLAT_HW + TEMP_CRATE_HW - 0.03 && Math.abs(c.y - crate.y) < PLAT_HH + TEMP_CRATE_HH - 0.1;
+      if (!overlap) return;
+      const it = templeIntent(room, p);
+      if (it.x !== 0 && Math.sign(crate.x - c.x) === it.x) crate.vx = it.x * TEMP_RUN * 0.8;
+    });
+    templeCrateStep(crate, solids);
+  }
   let heartsGone = false;
   room.players.forEach((p) => {
     const c = g.chars[p.seat];
@@ -4338,6 +4383,21 @@ function simulateTempleTick(room) {
     });
     c.home = platOverlap(c, TEMPLE_LEVEL.doors[c.el]);
   });
+  // Characters never end a tick buried in the crate: slide them out
+  // sideways (a character passing OVER the crate mid-jump is exempt).
+  if (g.crateT) {
+    const crate = g.crateT;
+    room.players.forEach((p) => {
+      const c = g.chars[p.seat];
+      if (!c) return;
+      if (c.y + PLAT_HH <= crate.y - TEMP_CRATE_HH + 0.3) return;
+      if (Math.abs(c.x - crate.x) < PLAT_HW + TEMP_CRATE_HW - 0.03 && Math.abs(c.y - crate.y) < PLAT_HH + TEMP_CRATE_HH - 0.1) {
+        // Resting distance (0.84) stays INSIDE push range (0.87) so a
+        // held direction keeps shoving every tick instead of wedging.
+        c.x = crate.x + (c.x < crate.x ? -1 : 1) * (PLAT_HW + TEMP_CRATE_HW - 0.06);
+      }
+    });
+  }
   snapshotPad(room);
   if (heartsGone) { finishTemple(room, false); return; }
   if (room.players.every((p) => g.chars[p.seat] && g.chars[p.seat].home)) finishTemple(room, true);
@@ -5491,6 +5551,7 @@ function gameView(room, role, seat, t) {
     v.buttons = TEMPLE_LEVEL.buttons;
     v.doors = TEMPLE_LEVEL.doors;
     v.gateOpen = !!g.gateOpen;
+    v.crateT = g.crateT ? { x: Math.round(g.crateT.x * 100) / 100, y: Math.round(g.crateT.y * 100) / 100 } : null;
     v.hearts = g.hearts;
     v.gemCount = g.gemCount || { lua: 0, nuoc: 0 };
     v.gemsTotal = TEMP_GEMS_TOTAL;
