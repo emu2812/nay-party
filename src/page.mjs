@@ -166,6 +166,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .pgate { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; z-index: 2; pointer-events: none; }
 .ahand { position: absolute; left: 62%; top: 34%; font-size: 24px; line-height: 1; pointer-events: none; z-index: 3; }
 .abullet { position: absolute; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%; background: #FFD23D; border: 2px solid #B45309; z-index: 4; pointer-events: none; }
+.aboomfx { position: absolute; transform: translate(-50%, -50%); font-size: 58px; z-index: 5; pointer-events: none; }
 .awpnitem { position: absolute; transform: translate(-50%, -50%); font-size: 30px; z-index: 3; pointer-events: none; }
 .ngside { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; overflow: hidden; }
 .ngside h3 { margin: 0 0 8px; font-size: 17px; }
@@ -1562,7 +1563,7 @@ var GUIDE = {
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh', phone: 'D-Pad: đi · giữ A: đẩy mạnh', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Đẩy thùng sát tường rất khó kéo ra — căn đường trước'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
   'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
-  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Nhặt kiếm và súng trên các sàn nổi', 'Đòn mạnh đẩy đối thủ bay xa hơn'] },
+  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['Nhảy lên đội đầu với bóng bổng', 'Đang sút mà giữ ↑ là đá bổng, giữ ↓ là đá sệt'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
@@ -3802,14 +3803,15 @@ function patchPositions(v) {
       var lvq = el('alives-' + qSeat);
       setT(lvq, '\u2665'.repeat(Math.max(0, qb2.lives)));
       var hd = el('ahand-' + qSeat);
-      if (hd) { setT(hd, qb2.wpn === 'sword' ? '\uD83D\uDDE1\uFE0F' : qb2.wpn === 'gun' ? '\uD83D\uDD2B' : ''); var hs = qb2.face < 0 ? 'scaleX(-1)' : ''; if (hd._hs !== hs) { hd._hs = hs; hd.style.transform = hs; } }
+      if (hd) { setT(hd, qb2.wpn === 'sword' ? '\uD83D\uDDE1\uFE0F' : qb2.wpn === 'gun' ? '\uD83D\uDD2B' : qb2.wpn === 'shotgun' ? '\uD83D\uDCA5' : qb2.wpn === 'heavy' ? '\uD83D\uDE80' : qb2.wpn === 'grenade' ? '\uD83C\uDF4D' : ''); var hs = qb2.face < 0 ? 'scaleX(-1)' : ''; if (hd._hs !== hs) { hd._hs = hs; hd.style.transform = hs; } var hop = (qb2.ammo === 0) ? '0.45' : '1'; if (hd._op !== hop) { hd._op = hop; hd.style.opacity = hop; } }
       var fg = el('fig-' + qSeat);
       if (fg) {
         var poseKey = fightPose(qb2) + '|' + (qb2.face || 1);
         if (fg.dataset.pose !== poseKey) { fg.dataset.pose = poseKey; var plq = playerOf(v, +qSeat); fg.innerHTML = stickSVG(plq ? plq.color : 'blue', fightPose(qb2), qb2.face); }
       }
     }
-    if (g.weapons) syncDyn(g.weapons, 'awpn-', 'awpnitem', function (n, it) { n.textContent = it.kind === 'sword' ? '\uD83D\uDDE1\uFE0F' : '\uD83D\uDD2B'; });
+    if (g.weapons) syncDyn(g.weapons, 'awpn-', 'awpnitem', function (n, it) { n.textContent = it.kind === 'sword' ? '\uD83D\uDDE1\uFE0F' : it.kind === 'gun' ? '\uD83D\uDD2B' : it.kind === 'shotgun' ? '\uD83D\uDCA5' : it.kind === 'heavy' ? '\uD83D\uDE80' : '\uD83C\uDF4D'; });
+    if (g.booms) syncDyn(g.booms, 'aboom-', 'aboomfx', function (n, it) { n.textContent = '\uD83D\uDCA5'; });
     if (g.bullets) syncDyn(g.bullets, 'abullet-', 'abullet', null);
     var mlq = el('mylives'); if (mlq && g.blobs[S.seat]) setT(mlq, '\u2665'.repeat(Math.max(0, g.blobs[S.seat].lives)));
     var mdq = el('mydmg'); setT(mdq, (g.myDmg || 0) + '%');

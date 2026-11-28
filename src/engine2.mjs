@@ -357,7 +357,7 @@ function beginRound(room) {
     g.blobs = {}; g.elimOrder = []; g.elimTick = {}; g.botIntent = {}; preservePads(room); g.invuln = {};
     g.vel = {}; g.dmg = {}; g.face = {}; g.jumps = {}; g.atkCd = {}; g.hitT = {}; g.atkT = {}; g.dashT = {}; g.dashDir = {};
     g.dashCd = {}; g.hvyCd = {}; g.hvyT = {};
-    g.weapon = {}; g.weapons = []; g.bullets = []; g.bulletSeq = 0; g.wpnIn = 80; g.wpnSeq = 0;
+    g.weapon = {}; g.weapons = []; g.bullets = []; g.bulletSeq = 0; g.wpnIn = 80; g.wpnSeq = 0; g.booms = [];
     g.wpnEvery = [WPN_SPAWN_TICKS, 110, 84][g.layout || 0] || WPN_SPAWN_TICKS;
     room.players.forEach((p, i) => {
       const sx = FIGHT_SPAWN_X[i % FIGHT_SPAWN_X.length];
@@ -3620,26 +3620,65 @@ function fightSwing(room, seat, heavy, o) {
     g.dashT[q.seat] = 0;
   });
 }
+const WPN_AMMO = { gun: 6, shotgun: 4, heavy: 3, grenade: 3 };
 function fightShoot(room, seat, burst) {
   const g = room.game;
   const b = g.blobs[seat];
   const wpn = g.weapon[seat];
-  if (!wpn || wpn.kind !== 'gun') return;
+  if (!wpn || wpn.kind === 'sword' || (wpn.ammo || 0) <= 0) return;
   const face = g.face[seat] || 1;
-  const n = burst ? Math.min(3, wpn.ammo) : 1;
-  for (let i = 0; i < n; i++) {
-    g.bullets.push({ id: ++g.bulletSeq, x: Math.round((b.x + face * 1.3) * 100) / 100, y: Math.round((b.y - 0.5) * 100) / 100, vx: face * BULLET_SPEED, vy: burst ? (i - (n - 1) / 2) * 0.07 : 0, owner: seat });
+  const sx = Math.round((b.x + face * 1.3) * 100) / 100, sy = Math.round((b.y - 0.5) * 100) / 100;
+  if (wpn.kind === 'gun') {
+    const n = burst ? Math.min(3, wpn.ammo) : 1;
+    for (let i = 0; i < n; i++) {
+      g.bullets.push({ id: ++g.bulletSeq, kind: 'gun', x: sx, y: sy, vx: face * BULLET_SPEED, vy: burst ? (i - (n - 1) / 2) * 0.07 : 0, owner: seat, dmg: GUN_DMG });
+    }
+    wpn.ammo -= n;
+  } else if (wpn.kind === 'shotgun') {
+    for (let i = -1; i <= 1; i++) g.bullets.push({ id: ++g.bulletSeq, kind: 'shotgun', x: sx, y: sy, vx: face * 1.35, vy: i * 0.16, owner: seat, dmg: 5 });
+    wpn.ammo -= 1;
+    b.vx -= face * 0.9; // recoil shove
+  } else if (wpn.kind === 'heavy') {
+    g.bullets.push({ id: ++g.bulletSeq, kind: 'heavy', x: sx, y: sy, vx: face * 1.9, vy: 0, owner: seat, dmg: 16, kbMul: 1.8 });
+    wpn.ammo -= 1;
+    b.vx -= face * 2.0; // heavy recoil — firing it moves YOU
+    if (!b.ground) b.vy -= 0.5; // recoil hop while airborne
+  } else if (wpn.kind === 'grenade') {
+    g.bullets.push({ id: ++g.bulletSeq, kind: 'grenade', x: sx, y: sy, vx: face * 0.85, vy: -0.8, owner: seat, dmg: 14, age: 0 });
+    wpn.ammo -= 1;
   }
-  wpn.ammo -= n;
-  if (wpn.ammo <= 0) g.weapon[seat] = null;
+  // An empty gun STAYS in hand now (Stick Fight rule): A pistol-whips
+  // with it and X throws it — see the combat branches below.
+}
+function fightExplode(room, bl) {
+  const g = room.game;
+  if (!g.booms) g.booms = [];
+  g.booms.push({ id: bl.id, x: bl.x, y: bl.y, until: now() + 320 });
+  if (g.booms.length > 4) g.booms = g.booms.slice(-4);
+  room.players.forEach((q) => {
+    const qb = g.blobs[q.seat];
+    if (!qb || !qb.alive || (g.invuln[q.seat] || 0) > 0) return;
+    const d = Math.hypot(qb.x - bl.x, qb.y - bl.y);
+    if (d > 3.1) return;
+    g.dmg[q.seat] = (g.dmg[q.seat] || 0) + (bl.dmg || 14);
+    const force = (0.15 + g.dmg[q.seat] * 0.0125) * 1.1;
+    qb.vx = (qb.x === bl.x ? Math.sign(bl.vx) || 1 : Math.sign(qb.x - bl.x)) * force;
+    qb.vy = -force * 0.6;
+    qb.ground = false;
+    g.hitT[q.seat] = 8;
+    g.dashT[q.seat] = 0;
+  });
 }
 function fightBulletsTick(room) {
   const g = room.game;
   if (!g.bullets || !g.bullets.length) return;
   const keep = [];
   g.bullets.forEach((bl) => {
+    if (bl.kind === 'grenade') { bl.vy += 0.055; bl.age = (bl.age || 0) + 1; }
+    if (bl.kind === 'thrown') bl.vy += 0.045;
     bl.x += bl.vx; bl.y += bl.vy;
     if (Math.abs(bl.x) > 18 || Math.abs(bl.y) > 12) return;
+    if (bl.kind === 'grenade' && bl.age > 44) { fightExplode(room, bl); return; }
     let hit = false;
     room.players.forEach((q) => {
       if (hit || q.seat === bl.owner) return;
@@ -3647,8 +3686,9 @@ function fightBulletsTick(room) {
       if (!qb || !qb.alive || (g.invuln[q.seat] || 0) > 0) return;
       if (Math.abs(qb.x - bl.x) < 1.0 && Math.abs(qb.y - bl.y) < 1.5) {
         hit = true;
-        g.dmg[q.seat] = (g.dmg[q.seat] || 0) + GUN_DMG;
-        const force = (0.15 + g.dmg[q.seat] * 0.0125) * 0.55;
+        if (bl.kind === 'grenade') { fightExplode(room, bl); return; }
+        g.dmg[q.seat] = (g.dmg[q.seat] || 0) + (bl.dmg || GUN_DMG);
+        const force = (0.15 + g.dmg[q.seat] * 0.0125) * 0.55 * (bl.kbMul || 1);
         qb.vx = Math.sign(bl.vx) * force;
         qb.vy = -force * 0.4;
         qb.ground = false;
@@ -3668,7 +3708,9 @@ function fightWeaponsTick(room) {
     if (onField < WPN_MAX_FIELD) {
       const plats = g.plats || FIGHT_PLATFORMS;
       const plat = plats[randInt(1, plats.length - 1)]; // floaters only — climbing for a weapon is the risk/reward
-      g.weapons.push({ id: ++g.wpnSeq, kind: Math.random() < 0.5 ? 'sword' : 'gun', x: Math.round((plat.x + 1 + Math.random() * Math.max(1, plat.w - 2)) * 10) / 10, y: Math.round((plat.y - 0.8) * 10) / 10, taken: false });
+      const roll = Math.random();
+      const kind = roll < 0.24 ? 'sword' : roll < 0.52 ? 'gun' : roll < 0.72 ? 'shotgun' : roll < 0.86 ? 'heavy' : 'grenade';
+      g.weapons.push({ id: ++g.wpnSeq, kind, x: Math.round((plat.x + 1 + Math.random() * Math.max(1, plat.w - 2)) * 10) / 10, y: Math.round((plat.y - 0.8) * 10) / 10, taken: false });
     }
   }
   room.players.forEach((p) => {
@@ -3678,7 +3720,7 @@ function fightWeaponsTick(room) {
       if (w.taken || g.weapon[p.seat]) return;
       if (Math.abs(w.x - b.x) < 1.2 && Math.abs(w.y - b.y) < 1.7) {
         w.taken = true;
-        g.weapon[p.seat] = { kind: w.kind, ammo: w.kind === 'gun' ? GUN_AMMO : 999 };
+        g.weapon[p.seat] = { kind: w.kind, ammo: w.kind === 'sword' ? 999 : (WPN_AMMO[w.kind] || 6) };
       }
     });
   });
@@ -3734,13 +3776,22 @@ function simulateFightTick(room) {
     // and a longer recovery pose. If both edges land on the same
     // tick the heavy wins and the normal swing is skipped.
     const wpn = g.weapon[seat];
+    const gunKind = wpn && wpn.kind !== 'sword';
     if (!stunned && it.hvy && (g.hvyCd[seat] || 0) <= 0) {
       g.hvyT[seat] = FIGHT_HVY_ATK_T;
-      if (wpn && wpn.kind === 'gun') { g.hvyCd[seat] = GUN_HVY_CD; fightShoot(room, seat, true); }
+      if (gunKind && (wpn.ammo || 0) <= 0) {
+        // THROW the empty gun (Stick Fight's desperation move): the
+        // weapon itself becomes a heavy projectile, hands are free.
+        const faceT = g.face[seat] || 1;
+        g.bullets.push({ id: ++g.bulletSeq, kind: 'thrown', x: Math.round((b.x + faceT * 1.2) * 100) / 100, y: Math.round((b.y - 0.6) * 100) / 100, vx: faceT * 1.5, vy: -0.35, owner: seat, dmg: 10, kbMul: 1.3 });
+        g.weapon[seat] = null;
+        g.hvyCd[seat] = FIGHT_HVY_CD;
+      }
+      else if (gunKind) { g.hvyCd[seat] = GUN_HVY_CD; fightShoot(room, seat, true); }
       else { g.hvyCd[seat] = FIGHT_HVY_CD; fightSwing(room, seat, true, wpn && wpn.kind === 'sword' ? { range: 3.2, dmg: SWORD_HVY_DMG, kb: 1.15 } : null); }
     } else if (!stunned && it.atk && g.atkCd[seat] <= 0) {
       g.atkT[seat] = 8;
-      if (wpn && wpn.kind === 'gun') { g.atkCd[seat] = GUN_CD; fightShoot(room, seat, false); }
+      if (gunKind && (wpn.ammo || 0) > 0) { g.atkCd[seat] = (wpn.kind === 'heavy' || wpn.kind === 'grenade') ? GUN_HVY_CD : GUN_CD; fightShoot(room, seat, false); }
       else { g.atkCd[seat] = FIGHT_ATK_CD; fightSwing(room, seat, false, wpn && wpn.kind === 'sword' ? { range: 3.0, dmg: SWORD_DMG, kb: 1.25 } : null); }
     }
     platStep(b, g.plats || FIGHT_PLATFORMS, FIGHT_GRAV, PLAT_MAXFALL);
@@ -5039,10 +5090,11 @@ function gameView(room, role, seat, t) {
         atk: (g.atkT[p.seat] || 0) > 0, hvy: (g.hvyT[p.seat] || 0) > 0, hit: (g.hitT[p.seat] || 0) > 0,
         invuln: (g.invuln[p.seat] || 0) > 0, dash: (g.dashT[p.seat] || 0) > 0,
         wpn: g.weapon && g.weapon[p.seat] ? g.weapon[p.seat].kind : null,
-        ammo: g.weapon && g.weapon[p.seat] && g.weapon[p.seat].kind === 'gun' ? g.weapon[p.seat].ammo : null,
+        ammo: g.weapon && g.weapon[p.seat] && g.weapon[p.seat].kind !== 'sword' ? g.weapon[p.seat].ammo : null,
       };
     });
     v.weapons = (g.weapons || []).filter((w) => !w.taken).map((w) => ({ id: w.id, kind: w.kind, x: w.x, y: w.y }));
+    v.booms = (g.booms || []).filter((bo) => bo.until > t).map((bo) => ({ id: bo.id, x: Math.round(bo.x * 100) / 100, y: Math.round(bo.y * 100) / 100 }));
     v.layoutName = ['Cổ điển', 'Sàn lệch', 'Sàn hẹp'][g.layout || 0];
     v.bullets = (g.bullets || []).map((bl) => ({ id: bl.id, x: Math.round(bl.x * 100) / 100, y: Math.round(bl.y * 100) / 100, vx: bl.vx, vy: bl.vy }));
     if (seat != null) v.myDmg = g.dmg[seat] || 0;
