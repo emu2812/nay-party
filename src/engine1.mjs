@@ -269,12 +269,14 @@ const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICK
 // cap the larger living side wins (a tie goes to the wolves, matching
 // the parity rule).
 const WOLF_NIGHT_MS = 45000, WOLF_DAWN_MS = 10000, WOLF_DISCUSS_MS = 60000,
-  WOLF_VOTE_MS = 30000, WOLF_EXEC_MS = 10000, WOLF_END_MS = 12000, WOLF_NIGHT_CAP = 15;
+  WOLF_VOTE_MS = 30000, WOLF_EXEC_MS = 10000, WOLF_END_MS = 12000, WOLF_NIGHT_CAP = 15,
+  WOLF_HUNTER_MS = 20000;
 const WOLF_ROLES = {
   soi: { name: 'Sói', icon: '🐺' },
   'tien-tri': { name: 'Tiên Tri', icon: '🔮' },
   'bao-ve': { name: 'Bảo Vệ', icon: '🛡️' },
   'phu-thuy': { name: 'Phù Thủy', icon: '🧙' },
+  'tho-san': { name: 'Thợ Săn', icon: '🏹' },
   dan: { name: 'Dân Làng', icon: '🧑‍🌾' },
 };
 // Bot lines for the Ma Sói day discussion: deliberately generic — a

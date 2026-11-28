@@ -395,7 +395,8 @@ function beginRound(room) {
       roles[seat] = i < nWolves ? 'soi'
         : i === nWolves ? 'tien-tri'
         : i === nWolves + 1 ? 'bao-ve'
-        : (n >= 6 && i === nWolves + 2) ? 'phu-thuy' : 'dan';
+        : (n >= 6 && i === nWolves + 2) ? 'phu-thuy'
+        : (n >= 7 && i === nWolves + 3) ? 'tho-san' : 'dan';
       alive[seat] = true;
     });
     g.wolf = {
@@ -403,6 +404,7 @@ function beginRound(room) {
       wolfVotes: {}, guardPick: null, guardLast: null, seerPick: null, seerNotes: {},
       witch: { save: false, poison: null, done: false }, saveLeft: 1, poisonLeft: 1,
       deaths: [], dawnDeaths: [], exec: null, voteTally: null, winner: null,
+      hunterUsed: false, pendingHunter: null, hunterBotAt: null, afterHunter: null, lastShot: null,
     };
     g.votes = {}; g.chatLog = [];
     g.phase = 'night'; g.endsAt = t + WOLF_NIGHT_MS;
@@ -456,7 +458,7 @@ function beginRound(room) {
     g.tl = {
       hands, table: null, passed: {}, turn: first, leader: first,
       finished: [], firstPlay: threeDealt, turnEndsAt: t + TL_TURN_MS, actAt: t + TL_BOT_MS,
-      log: [], instantWin: null, winner: null,
+      log: [], instantWin: null, winner: null, thoi: {}, thoiDone: false,
     };
     // Tới trắng: an unbeatable dealt hand ends the match on the spot —
     // lowest qualifying seat wins; everyone else still holds 13 cards,
@@ -469,6 +471,7 @@ function beginRound(room) {
         .sort((a, b) => (hands[a].length - hands[b].length) || (a - b));
       g.tl.finished = [iwSeat].concat(rest);
       tlLog(room, playerAt(room, iwSeat).name + ' TỚI TRẮNG — thắng ngay khi chia bài!');
+      tlSnapshotThoi(room);
       finishTienLen(room, t);
     } else {
       g.phase = 'cards'; g.endsAt = g.tl.turnEndsAt;
@@ -2464,7 +2467,20 @@ function stepWolf(room, t) {
     return false;
   }
   if (g.phase === 'dawn') {
-    if (t >= g.endsAt) { wolfEnterDiscuss(room, t); return true; }
+    if (t >= g.endsAt) {
+      if (w.pendingHunter) wolfEnterHunterShot(room, t, 'discuss');
+      else wolfEnterDiscuss(room, t);
+      return true;
+    }
+    return false;
+  }
+  if (g.phase === 'hunterShot') {
+    if (w.hunterBotAt && t >= w.hunterBotAt) {
+      const cands = room.players.filter((q) => w.alive[q.seat] && q.seat !== w.pendingHunter).map((q) => q.seat);
+      resolveHunterShot(room, t, cands.length ? pick(cands) : null);
+      return true;
+    }
+    if (t >= g.endsAt) { resolveHunterShot(room, t, null); return true; }
     return false;
   }
   if (g.phase === 'discuss') {
@@ -2493,7 +2509,11 @@ function stepWolf(room, t) {
     return false;
   }
   if (g.phase === 'execute') {
-    if (t >= g.endsAt) { wolfNextNight(room, t); return true; }
+    if (t >= g.endsAt) {
+      if (w.pendingHunter) wolfEnterHunterShot(room, t, 'night');
+      else wolfNextNight(room, t);
+      return true;
+    }
     return false;
   }
   if (g.phase === 'wolfEnd') {
@@ -2525,9 +2545,35 @@ function resolveWolfNight(room, t) {
     const rec = { seat: d.seat, role: w.roles[d.seat], cause: d.cause, night: g.round };
     w.deaths.push(rec); w.dawnDeaths.push(rec);
   });
+  // A dead Hunter fires one last shot (after the dawn reveal).
+  const hd = deaths.find((d) => w.roles[d.seat] === 'tho-san');
+  if (hd && !w.hunterUsed) w.pendingHunter = hd.seat;
   const winner = wolfWinner(room);
   if (winner) { finishWolf(room, winner, t); return; }
   g.phase = 'dawn'; g.endsAt = t + WOLF_DAWN_MS;
+}
+function wolfEnterHunterShot(room, t, after) {
+  const g = room.game; const w = g.wolf;
+  w.afterHunter = after;
+  g.phase = 'hunterShot'; g.endsAt = t + WOLF_HUNTER_MS;
+  const hp = playerAt(room, w.pendingHunter);
+  w.hunterBotAt = hp && hp.type === 'bot' ? t + 3500 : null;
+}
+function resolveHunterShot(room, t, target) {
+  const g = room.game; const w = g.wolf;
+  const by = w.pendingHunter;
+  w.hunterUsed = true; w.pendingHunter = null; w.hunterBotAt = null;
+  if (target != null && w.alive[target]) {
+    w.alive[target] = false;
+    w.deaths.push({ seat: target, role: w.roles[target], cause: 'sung', night: g.round });
+    w.lastShot = { by, target, role: w.roles[target], night: g.round };
+  } else {
+    w.lastShot = { by, target: null, night: g.round };
+  }
+  const winner = wolfWinner(room);
+  if (winner) { finishWolf(room, winner, t); return; }
+  if (w.afterHunter === 'night') wolfNextNight(room, t);
+  else wolfEnterDiscuss(room, t);
 }
 function wolfEnterDiscuss(room, t) {
   const g = room.game;
@@ -2568,6 +2614,8 @@ function resolveWolfVote(room, t) {
     w.alive[top] = false;
     w.deaths.push({ seat: top, role: w.roles[top], cause: 'treo', night: g.round });
     w.exec = { seat: top, role: w.roles[top] };
+    // An executed Hunter also fires (after the execution reveal).
+    if (w.roles[top] === 'tho-san' && !w.hunterUsed) w.pendingHunter = top;
   } else {
     w.exec = { seat: null, role: null };
   }
@@ -3318,6 +3366,7 @@ function tlPlayCards(room, seat, cards, t) {
   if (tl.hands[seat].length === 0 && tl.finished.indexOf(seat) < 0) {
     tl.finished.push(seat);
     tlLog(room, playerAt(room, seat).name + ' HẾT BÀI — về hạng ' + tl.finished.length + '!');
+    if (tl.finished.length === 1) tlSnapshotThoi(room);
   }
   const activeLeft = tlSeats(room).filter((s) => tlActive(room, s));
   if (activeLeft.length === 1) {
@@ -3333,10 +3382,51 @@ function tlPassTurn(room, seat, t) {
   tlLog(room, playerAt(room, seat).name + ' bỏ lượt');
   tlCloseOrAdvance(room, t);
 }
+function tlThoiPenalty(hand) {
+  // THOI (real Tien Len): unplayed treasure burns. Red heo (2 of
+  // diamonds/hearts) 30, black heo 15, each unplayed bomb 40 — a quad,
+  // or a double sequence (3+ consecutive pair-ranks).
+  let pen = 0; const counts = {};
+  (hand || []).forEach((c) => {
+    const r = tlRank(c); counts[r] = (counts[r] || 0) + 1;
+    if (r === 12) pen += tlSuit(c) >= 2 ? 30 : 15;
+  });
+  for (let r = 0; r <= 12; r++) if (counts[r] === 4) pen += 40;
+  let run = 0, dseq = false;
+  for (let r = 0; r <= 11; r++) { run = (counts[r] || 0) >= 2 ? run + 1 : 0; if (run >= 3) dseq = true; }
+  if (dseq) pen += 40;
+  return pen;
+}
+function tlSnapshotThoi(room) {
+  // Settled the moment the FIRST player goes out (real rules settle
+  // then): everyone still holding a heo or a bomb at that instant owes
+  // the winner — playing it out later does not cancel the debt.
+  const g = room.game; const tl = g.tl;
+  if (!tl || tl.thoiDone) return;
+  tl.thoiDone = true; tl.thoi = tl.thoi || {};
+  const winner = tl.finished[0];
+  tlSeats(room).forEach((s) => {
+    if (s === winner) return;
+    const pen = tlThoiPenalty(tl.hands[s]);
+    if (pen > 0) {
+      tl.thoi[s] = pen;
+      tlLog(room, playerAt(room, s).name + ' THỐI! Cầm heo/bom khi ' + playerAt(room, winner).name + ' về nhất — mất ' + pen + ' điểm vào tay người thắng.');
+    }
+  });
+}
 function finishTienLen(room, t) {
   const g = room.game; const tl = g.tl;
   tl.winner = tl.finished[0];
-  const entries = tl.finished.map((s, i) => ({ seat: s, points: placementAt(i) }));
+  let pool = 0;
+  const entries = tl.finished.map((s, i) => {
+    let pts = placementAt(i);
+    if (s !== tl.winner && tl.thoi && tl.thoi[s]) {
+      const cut = Math.min(pts, tl.thoi[s]);
+      pts -= cut; pool += cut;
+    }
+    return { seat: s, points: pts };
+  });
+  entries.forEach((e) => { if (e.seat === tl.winner) e.points += pool; });
   entries.forEach((e) => { g.points[e.seat] = e.points; });
   g.lastRound = { round: 1, entries };
   finishTimedRound(room, 'tlWin', t + TL_WIN_MS);
@@ -5029,8 +5119,13 @@ function gameView(room, role, seat, t) {
     const w = g.wolf;
     v.phaseDur = g.phase === 'night' ? WOLF_NIGHT_MS : g.phase === 'dawn' ? WOLF_DAWN_MS
       : g.phase === 'discuss' ? WOLF_DISCUSS_MS : g.phase === 'vote' ? WOLF_VOTE_MS
-      : g.phase === 'execute' ? WOLF_EXEC_MS : WOLF_END_MS;
+      : g.phase === 'execute' ? WOLF_EXEC_MS : g.phase === 'hunterShot' ? WOLF_HUNTER_MS : WOLF_END_MS;
     v.night = g.round;
+    // The Hunter is public from death on (like every death record):
+    // everyone may know WHO is about to shoot; the target stays secret
+    // until the shot lands (it resolves in the same action).
+    v.hunterSeat = w && g.phase === 'hunterShot' ? w.pendingHunter : null;
+    v.lastShot = w ? w.lastShot : null;
     v.aliveMap = {};
     room.players.forEach((p) => { v.aliveMap[p.seat] = w ? !!w.alive[p.seat] : true; });
     v.deadList = w ? w.deaths.map((d) => ({ seat: d.seat, role: d.role, cause: d.cause, night: d.night })) : [];
@@ -5131,6 +5226,7 @@ function gameView(room, role, seat, t) {
     v.firstPlay = tl ? !!tl.firstPlay : false;
     v.turnEndsAt = tl ? tl.turnEndsAt : 0;
     v.instantWin = tl && tl.instantWin ? { seat: tl.instantWin.seat, kind: tl.instantWin.kind } : null;
+    v.thoi = tl && tl.thoi ? Object.assign({}, tl.thoi) : {};
     v.winner = tl ? tl.winner : null;
     if (seat) {
       v.myHand = tl && tl.hands[seat] ? tl.hands[seat].slice() : [];
@@ -5793,6 +5889,15 @@ function playerAction(room, player, body) {
       return null;
     }
     return 'Chưa đến lúc bỏ phiếu.';
+  }
+  if (a === 'wolfShoot') {
+    if (g.id !== 'ma-soi' || g.phase !== 'hunterShot') return 'Chưa đến lúc bắn.';
+    const w = g.wolf;
+    if (w.pendingHunter !== seat) return 'Chỉ Thợ Săn mới được bắn phát này.';
+    const target = body.seat;
+    if (!Number.isInteger(target) || target === seat || !playerAt(room, target) || !w.alive[target]) return 'Không bắn được người này.';
+    resolveHunterShot(room, t, target);
+    return null;
   }
   if (a === 'wolfVote' || a === 'wolfGuard' || a === 'wolfSeer' || a === 'wolfWitch') {
     if (g.id !== 'ma-soi' || g.phase !== 'night') return 'Chưa đến lúc hành động ban đêm.';

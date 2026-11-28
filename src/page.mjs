@@ -748,7 +748,7 @@ var SYMNAMES = ['ĐỎ', 'XANH', 'VÀNG', 'HỒNG'];
 var SYMCOLORS = ['#FF4757', '#3FA9F5', '#FFC93D', '#F77FB0'];
 var LETTERS = ['A', 'B', 'C', 'D'];
 var QSHAPES = ['▲', '◆', '●', '■'];
-var WOLF_ROLE_NAMES = { soi: 'Sói 🐺', 'tien-tri': 'Tiên Tri 🔮', 'bao-ve': 'Bảo Vệ 🛡️', 'phu-thuy': 'Phù Thủy 🧙', dan: 'Dân Làng 🧑‍🌾' };
+var WOLF_ROLE_NAMES = { soi: 'Sói 🐺', 'tien-tri': 'Tiên Tri 🔮', 'bao-ve': 'Bảo Vệ 🛡️', 'phu-thuy': 'Phù Thủy 🧙', 'tho-san': 'Thợ Săn 🏹', dan: 'Dân Làng 🧑‍🌾' };
 var DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 var TL_RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
 var TL_SUITS = ['♠', '♣', '♦', '♥'];
@@ -1557,9 +1557,9 @@ var GUIDE = {
   'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
   'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
   'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Phá thùng gỗ rơi vật phẩm: 🔥 lửa dài hơn · 💣 thêm bom · 👟 chạy nhanh hơn', 'Bom nổ hình chữ thập và kích nổ dây chuyền — đừng đứng ở góc chết'] },
-  'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Đừng lộ vai đặc biệt quá sớm'] },
+  'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Thợ Săn (phòng 7+ người) khi chết được bắn một người cuối cùng — đừng treo nhầm'] },
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy được 6 mới xuất chuồng và được thảy tiếp', 'Đá trúng ngựa đối thủ gửi nó về chuồng'] },
-  'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'Ai hết bài trước thắng ván'] },
+  'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'THỐI: còn cầm heo/bom khi có người về nhất là mất điểm vào tay họ — heo đỏ 30, heo đen 15, bom 40'] },
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
@@ -1841,7 +1841,10 @@ function mySeatInner(v) {
   }
   if (g.id === 'ma-soi') {
     h += '<div class="center"><span class="chip ' + (g.myRole === 'soi' ? 'hot' : 'cool') + '" style="font-size:16px">Vai của bạn: ' + (WOLF_ROLE_NAMES[g.myRole] || '') + '</span></div>';
-    if (!g.myAlive) {
+    if (g.phase === 'hunterShot') {
+      if (g.hunterSeat === seat) { h += '<div class="baloo" style="font-size:19px">🏹 Bạn là THỢ SĂN! Trước khi ngã xuống, hãy bắn một người:</div>' + pickBtns('myWolf', 'wolfShoot', true, null); }
+      else { var hnm = nm(g.hunterSeat); h += '<p class="center baloo" style="font-size:19px">🏹 ' + esc(hnm) + ' là Thợ Săn — đang nhắm phát bắn cuối cùng…</p>'; }
+    } else if (!g.myAlive) {
       h += '<p class="center">💀 Bạn đã chết — theo dõi tiếp trên bàn chung nhé!</p>';
     } else if (g.phase === 'night') {
       if (g.myRole === 'soi') {
@@ -2264,11 +2267,11 @@ function hostStage(v) {
   } else if (g.id === 'ma-soi') {
     var deadRole = {};
     if (g.deadList) for (var dL = 0; dL < g.deadList.length; dL++) deadRole[g.deadList[dL].seat] = g.deadList[dL].role;
-    var wbanner = { night: '🌙 ĐÊM ' + (g.night || 1) + ' — LÀNG ĐANG NGỦ…', dawn: '☀️ BÌNH MINH ĐÊM ' + (g.night || 1), discuss: '🗣️ BÀN LUẬN — AI LÀ SÓI?', vote: '🗳️ BỎ PHIẾU TREO CỔ', execute: '⚖️ KẾT QUẢ BỎ PHIẾU', wolfEnd: '🏁 TRỜI SÁNG HẲN — KẾT THÚC!' };
+    var wbanner = { night: '🌙 ĐÊM ' + (g.night || 1) + ' — LÀNG ĐANG NGỦ…', dawn: '☀️ BÌNH MINH ĐÊM ' + (g.night || 1), hunterShot: '🏹 PHÁT BẮN CUỐI CÙNG CỦA THỢ SĂN!', discuss: '🗣️ BÀN LUẬN — AI LÀ SÓI?', vote: '🗳️ BỎ PHIẾU TREO CỔ', execute: '⚖️ KẾT QUẢ BỎ PHIẾU', wolfEnd: '🏁 TRỜI SÁNG HẲN — KẾT THÚC!' };
     h += '<div class="center baloo" style="font-size:27px">' + (wbanner[g.phase] || '') + '</div>';
     var wNight = g.phase === 'night';
-    var wEmb = { night: '🌙', dawn: '🌅', discuss: '🗣️', vote: '🗳️', execute: '⚖️', wolfEnd: '🏁' }[g.phase] || '🐺';
-    var wTxt = { night: 'Cả làng đang ngủ…', dawn: 'Trời sáng rồi!', discuss: 'Ai là sói trong làng?', vote: 'Làng treo cổ ai?', execute: 'Kết quả bỏ phiếu', wolfEnd: (g.winner === 'soi' ? '🐺 Bầy sói thắng!' : '🎉 Dân làng thắng!') }[g.phase] || '';
+    var wEmb = { night: '🌙', dawn: '🌅', hunterShot: '🏹', discuss: '🗣️', vote: '🗳️', execute: '⚖️', wolfEnd: '🏁' }[g.phase] || '🐺';
+    var wTxt = { night: 'Cả làng đang ngủ…', dawn: 'Trời sáng rồi!', hunterShot: 'Thợ Săn đang nhắm bắn…', discuss: 'Ai là sói trong làng?', vote: 'Làng treo cổ ai?', execute: 'Kết quả bỏ phiếu', wolfEnd: (g.winner === 'soi' ? '🐺 Bầy sói thắng!' : '🎉 Dân làng thắng!') }[g.phase] || '';
     h += '<div class="wolfscene' + (wNight ? '' : ' day') + '"><div class="worb"></div><i class="wpine" style="left:0.5%;height:128px"></i><i class="wpine" style="left:7%;height:96px"></i><i class="wpine" style="right:7%;height:104px"></i><i class="wpine" style="right:0.5%;height:136px"></i><div class="whouses">'
       + '<div class="whouse" style="height:64px"></div><div class="whouse" style="height:84px"></div><div class="whouse" style="height:56px"></div><div class="whouse" style="height:78px"></div><div class="whouse" style="height:62px"></div><div class="whouse" style="height:88px"></div><div class="whouse" style="height:58px"></div></div>'
       + '<div class="wcenter"><div class="wemblem">' + wEmb + '</div><div><span class="wctext">' + wTxt + '</span></div></div>';
@@ -2290,6 +2293,7 @@ function hostStage(v) {
       h += '</div></div>';
     }
     h += '</div>';
+    if (g.lastShot && g.lastShot.night === (g.night || 1) - 1 && (g.phase === 'night' || g.phase === 'dawn')) { var lsb2 = playerOf(v, g.lastShot.by); var lst2 = g.lastShot.target ? playerOf(v, g.lastShot.target) : null; h += '<div class="center baloo" style="font-size:21px">🏹 Thợ Săn ' + esc(lsb2 ? lsb2.name : '') + (lst2 ? ' đã bắn ' + esc(lst2.name) + ' — đó là ' + (WOLF_ROLE_NAMES[g.lastShot.role] || '') + '!' : ' đã không bắn ai.') + '</div>'; }
     if (g.phase === 'night') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 45000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<p class="center">Sói đang săn mồi · Bảo Vệ đang canh giữ · Tiên Tri đang soi · Phù Thủy đang cân nhắc hai lọ thuốc — tất cả bí mật trên điện thoại của từng người!</p>';
@@ -2301,8 +2305,13 @@ function hostStage(v) {
       } else {
         h += '<div class="baloo center" style="font-size:25px">🌿 Một đêm yên bình — không ai phải ra đi!</div>';
       }
+    } else if (g.phase === 'hunterShot') {
+      h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 20000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+      var hsp = g.hunterSeat ? playerOf(v, g.hunterSeat) : null;
+      h += '<div class="center baloo" style="font-size:25px">🏹 ' + esc(hsp ? hsp.name : '') + ' là THỢ SĂN — trước khi ngã xuống, hãy chọn một người để bắn cùng!</div>';
     } else if (g.phase === 'discuss') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 60000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+      if (g.lastShot && g.lastShot.night === g.night) { var lsb = playerOf(v, g.lastShot.by); var lst = g.lastShot.target ? playerOf(v, g.lastShot.target) : null; h += '<div class="center baloo" style="font-size:21px">🏹 Thợ Săn ' + esc(lsb ? lsb.name : '') + (lst ? ' đã bắn ' + esc(lst.name) + ' — đó là ' + (WOLF_ROLE_NAMES[g.lastShot.role] || '') + '!' : ' đã không bắn ai.') + '</div>'; }
       if (g.chatLog) for (var cI7 = 0; cI7 < g.chatLog.length; cI7++) { var cp7 = playerOf(v, g.chatLog[cI7].seat); h += '<div class="chatrow">' + blobSVG(cp7 ? cp7.color : 'blue', 'cuoi', 26) + ' <b>' + esc(cp7 ? cp7.name : '') + ':</b> ' + esc(g.chatLog[cI7].text) + '</div>'; }
     } else if (g.phase === 'vote') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
@@ -2705,7 +2714,7 @@ function viewSig(v) {
       gp = pl ? [g.id, g.phase, g.myEl, g.myHome, g.lastRound]
         : [g.id, g.phase, g.lastRound];
     } else if (g.id === 'ma-soi') {
-      gp = pl ? [g.id, g.phase, g.night, g.aliveMap, g.deadList, g.myRole, g.myAlive, g.myWolfVote, g.wolfVotesIn, g.myGuardPick, g.mySeerPick, g.mySeerNotes, g.myVictim, g.myWitchSave, g.myWitchPoison, g.myWitchDone, g.voted, g.chatLog, g.exec, g.winner, g.points, g.lastRound]
+      gp = pl ? [g.id, g.phase, g.night, g.aliveMap, g.deadList, g.myRole, g.myAlive, g.myWolfVote, g.wolfVotesIn, g.myGuardPick, g.mySeerPick, g.mySeerNotes, g.myVictim, g.myWitchSave, g.myWitchPoison, g.myWitchDone, g.voted, g.chatLog, g.exec, g.winner, g.points, g.lastRound, g.hunterSeat, g.lastShot]
         : [g.id, g.phase, g.night, g.aliveMap, g.deadList, g.dawnDeaths, g.voted, g.chatLog, g.exec, g.voteTally, g.winner, g.roles, g.points, g.lastRound];
     } else if (g.id === 'ca-ngua') {
       gp = pl ? [g.id, g.phase, g.turn, g.dice, g.horses, g.last, g.winner, g.myLegal, g.myTurn]
@@ -4359,7 +4368,14 @@ function playerGame(v) {
   } else if (g.id === 'ma-soi') {
     var roleName = WOLF_ROLE_NAMES[g.myRole] || '';
     h += '<div class="center"><span class="chip ' + (g.myRole === 'soi' ? 'hot' : 'cool') + '" style="font-size:17px">Vai của bạn: ' + roleName + '</span></div>';
-    if (!g.myAlive) {
+    if (g.phase === 'hunterShot') {
+      if (g.hunterSeat === S.seat) {
+        h += '<div class="baloo" style="font-size:22px">🏹 Bạn là THỢ SĂN! Trước khi ngã xuống, hãy bắn một người:</div><div class="optgrid">';
+        for (var hv = 0; hv < v.players.length; hv++) { var hvp = v.players[hv]; if (hvp.seat === S.seat || (g.aliveMap && !g.aliveMap[hvp.seat])) continue; h += '<button class="opt" data-cmd="wolfPick" data-kind="wolfShoot" data-i="' + hvp.seat + '">' + esc(hvp.name) + '</button>'; }
+        h += '</div>';
+      } else { var hnp = g.hunterSeat ? playerOf(v, g.hunterSeat) : null; h += '<div class="center baloo" style="font-size:23px">🏹 ' + esc(hnp ? hnp.name : '') + ' là Thợ Săn — đang nhắm phát bắn cuối cùng…</div>'; }
+      h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 20000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+    } else if (!g.myAlive) {
       h += '<div class="center"><div class="ko-big">💀</div><div class="baloo" style="font-size:26px">Bạn đã chết — theo dõi tiếp nhé!</div><p>Xem mọi người bàn luận và bỏ phiếu trên TV. Vai của bạn sẽ được công bố khi game kết thúc.</p></div>';
     } else if (g.phase === 'night') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 45000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';

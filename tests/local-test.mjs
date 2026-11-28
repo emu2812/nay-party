@@ -3508,7 +3508,10 @@ async function main() {
     assert(bFin.ok === true, 'tl B: seat 1 leads its last card and finishes');
     const bRes = await pumpD(bDrv, 125, (s) => s.phase === 'results', 'tl B results', 400);
     const bPts = bRes.lastGame.points;
-    assert(bPts[3] === 300 && bPts[1] === 200 && bPts[2] === 100, 'tl B: points follow the finish order 3-1-2, got ' + JSON.stringify(bPts));
+    // Round 41 thoi rule: seat 2 still held the 2 of hearts (card 51)
+    // when seat 3 went out first -> red-heo thoi 30 transfers to the
+    // winner: 300+30 / 200 / 100-30.
+    assert(bPts[3] === 330 && bPts[1] === 200 && bPts[2] === 70, 'tl B: points follow the finish order 3-1-2 with seat 2 charged red-heo thoi, got ' + JSON.stringify(bPts));
 
     // --- Scenario C: phone + bot; idle leader auto-plays the lowest
     // single after 30 s; the 2-seat match completes.
@@ -3528,7 +3531,10 @@ async function main() {
     assert(cAfter.game.table && cAfter.game.table.cards.join() === '0' && cAfter.game.counts[1] === 1 && cAfter.game.turn === 2,
       'tl C: an idle leader auto-plays their lowest single (3♠ on the first turn)');
     const cRes = await pumpD(cDrv, 1000, (s) => s.phase === 'results', 'tl C results', 600);
-    assert(cRes.lastGame.points[2] === 300 && cRes.lastGame.points[1] === 200, 'tl C: the 2-seat match completes — bot first, idle human second');
+    // Round 41 thoi rule: the idle human still held the black heo
+    // (card 12 = 2 of spades) when the bot went out -> thoi 15 to the
+    // winner: 300+15 / 200-15.
+    assert(cRes.lastGame.points[2] === 315 && cRes.lastGame.points[1] === 185, 'tl C: the 2-seat match completes — bot first, idle human second (black-heo thoi 15)');
 
     // --- Scenario D: 2 phones; an idle follower auto-passes after 30 s.
     const dDrv = await newDrv();
@@ -3565,8 +3571,15 @@ async function main() {
       assert(Object.keys(eCards.localViews || {}).join() === '2', 'tl E: localViews carries exactly the local seat — no phone hands leak to the host');
     }
     const eRes = await pumpD(eDrv, 2000, (s) => s.phase === 'results', 'tl E results', 4000);
-    const ePts = Object.values(eRes.lastGame.points).sort((x, y) => y - x);
-    assert(JSON.stringify(ePts) === '[300,200,100,50]', 'tl E: a full natural match pays exactly 300/200/100/50, got ' + ePts.join('/'));
+    // Round 41: placement pays 300/200/100/50, but thoi penalties
+    // transfer from heo/bomb holders to the winner, so on a natural
+    // deal the stable invariants are the 650 total and the winner
+    // holding the top score.
+    const ePts = eRes.lastGame.points;
+    const eSum = Object.values(ePts).reduce((a, b) => a + b, 0);
+    const eWinSeat = eRes.lastGame.standings && eRes.lastGame.standings[0] ? eRes.lastGame.standings[0] : null;
+    assert(eSum === 650 && Math.max.apply(null, Object.values(ePts)) === ePts[eWinSeat],
+      'tl E: a full natural match conserves 650 points with the winner on top, got ' + JSON.stringify(ePts));
   }
 
   // ---------- Audit Y: phone mode (hostSeat) ---------------------------
@@ -3764,8 +3777,10 @@ async function main() {
       'phone mode tl: the host plays their last card through the relay and finishes second');
     const tRes = await pumpD(tDrv, 125, (s) => s.phase === 'results', 'phone mode tl results', 400);
     const tPts = tRes.lastGame.points;
-    assert(tPts[3] === 300 && tPts[1] === 200 && tPts[2] === 100,
-      'phone mode tl: points follow the finish order 3-1-2, got ' + JSON.stringify(tPts));
+    // Same deal as tl B: seat 2 held the red heo when seat 3 went out
+    // first -> thoi 30 to the winner (300+30 / 200 / 100-30).
+    assert(tPts[3] === 330 && tPts[1] === 200 && tPts[2] === 70,
+      'phone mode tl: points follow the finish order 3-1-2 with red-heo thoi, got ' + JSON.stringify(tPts));
     const tHostP = tRes.players.find((p) => p.seat === 1);
     assert(tHostP && tHostP.score === 200 && tHostP.hostSeat === true,
       'phone mode tl: the host seat banks its 200 points like any player, got ' + JSON.stringify(tHostP));
