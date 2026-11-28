@@ -311,6 +311,7 @@ function beginRound(room) {
     g.phase = 'row';
     g.rowStart = t; g.endsAt = t + ROW_BEATS * ROW_BEAT_MS;
     g.distance = 0; g.hits = {}; g.splash = {}; g.stroked = {}; g.beatDone = 0;
+    g.beatStrokes = {}; g.syncCount = 0; g.lastSyncAt = 0;
     room.players.forEach((p) => { g.hits[p.seat] = 0; g.splash[p.seat] = 0; });
   } else if (g.id === 'xe-tank') {
     g.phase = 'tank';
@@ -1224,11 +1225,34 @@ function finishCoop(room, score, tier, unit) {
   g.lastRound = { round: 1, entries };
   endGame(room);
 }
-// Chèo Thuyền: one in-window stroke adds an equal share of a full stroke.
-function addRowDistance(room, seat) {
+// Chèo Thuyền: one in-window stroke adds an equal share of a full
+// stroke. CREW SYNCHRONY (Round 41): when two different rowers land
+// strokes for the SAME beat within 120ms of each other, the pair
+// resonates — one bonus share is added (the pair produces 3 shares
+// instead of 2 = x1.5), once per pair per beat.
+function addRowDistance(room, seat, beatK, atMs) {
   const g = room.game;
-  g.distance = Math.round((g.distance + ROW_FULL_STROKE / Math.max(1, room.players.length)) * 1000) / 1000;
+  const share = ROW_FULL_STROKE / Math.max(1, room.players.length);
+  let add = share;
+  if (beatK != null && atMs != null) {
+    if (!g.beatStrokes) g.beatStrokes = {};
+    const prev = g.beatStrokes[beatK] || [];
+    let synced = false;
+    prev.forEach((ps) => {
+      if (ps.seat !== seat && Math.abs(ps.at - atMs) <= 120 && !ps.paired) { ps.paired = true; synced = true; }
+    });
+    if (synced) { add += share; g.syncCount = (g.syncCount || 0) + 1; g.lastSyncAt = atMs; }
+    prev.push({ seat, at: atMs, paired: synced });
+    g.beatStrokes[beatK] = prev;
+  }
+  g.distance = Math.round((g.distance + add) * 1000) / 1000;
   g.hits[seat] = (g.hits[seat] || 0) + 1;
+}
+function rowWindowMs(room) {
+  // NUOC RUT (Round 41): over the last 20% of the course the stroke
+  // window widens by 35% — the sprint rewards bold rhythm.
+  const g = room.game;
+  return g.distance >= ROW_COURSE * 0.8 ? Math.round(ROW_WINDOW_MS * 1.35) : ROW_WINDOW_MS;
 }
 function brainCadence(p) { return p.difficulty === 'kho' ? 8 : p.difficulty === 'vua' ? 16 : 24; }
 function cachedIntent(room, p) {
@@ -1921,7 +1945,7 @@ function resolveRowBeat(room, k) {
     g.stroked[key] = 1;
     const E = ROW_ERR[p.difficulty] || 220;
     const err = Math.round(rand(-E, E));
-    if (Math.abs(err) <= ROW_WINDOW_MS) addRowDistance(room, p.seat);
+    if (Math.abs(err) <= rowWindowMs(room)) addRowDistance(room, p.seat, k, g.rowStart + k * ROW_BEAT_MS + err);
   });
 }
 function finishRow(room) {
@@ -5145,6 +5169,9 @@ function gameView(room, role, seat, t) {
     v.nextBeatAt = Math.min(g.endsAt, g.rowStart + (Math.floor(el / ROW_BEAT_MS) + 1) * ROW_BEAT_MS);
     v.hits = g.hits;
     v.splash = g.splash;
+    v.sprint = g.distance >= ROW_COURSE * 0.8;
+    v.syncFlash = !!g.lastSyncAt && (t - g.lastSyncAt) < 900;
+    v.syncCount = g.syncCount || 0;
     if (seat) { v.mine = g.hits[seat] || 0; v.mySplash = g.splash[seat] || 0; }
   } else if (g.id === 'xe-tank') {
     v.arenaR = ARENA_R0;
@@ -5920,9 +5947,9 @@ function playerAction(room, player, body) {
       // player per beat. Anything else is a splash (miss, no penalty).
       const k = Math.round((t - g.rowStart) / ROW_BEAT_MS);
       const key = seat + ':' + k;
-      if (k >= 0 && k < ROW_BEATS && Math.abs(t - (g.rowStart + k * ROW_BEAT_MS)) <= ROW_WINDOW_MS && !g.stroked[key]) {
+      if (k >= 0 && k < ROW_BEATS && Math.abs(t - (g.rowStart + k * ROW_BEAT_MS)) <= rowWindowMs(room) && !g.stroked[key]) {
         g.stroked[key] = 1;
-        addRowDistance(room, seat);
+        addRowDistance(room, seat, k, t);
       } else {
         g.splash[seat] = (g.splash[seat] || 0) + 1;
       }

@@ -1565,7 +1565,7 @@ var GUIDE = {
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Cổng tiếp theo phát sáng màu của bạn', 'Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
-  'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Bấm A trúng khoảnh khắc nhịp rơi mới tính một nhịp chèo', 'Bấm lệch nhịp thuyền không đi'] },
+  'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
   'thu-thanh': { t: '~105 giây', goal: 'Giữ pha lê nguyên vẹn đến hết giờ — bắn hạ đàn slime', kb: 'D-Pad: di chuyển · A: bắn · B: lướt', phone: 'D-Pad: di chuyển · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Súng tự ngắm slime gần nhất — bạn chỉ lo vị trí và bấm bắn', 'Đừng để slime chạm vào pha lê'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua'] },
@@ -2201,7 +2201,7 @@ function hostStage(v) {
   } else if (g.id === 'cheo-thuyen') {
     if (g.phase === 'row') {
       h += '<div class="baloo" style="font-size:25px">Cả đội chèo theo nhịp — bấm đúng nhịp vàng mới tiến!</div>';
-      h += '<div class="scorebar"><span class="scorechip">🚣 Đã đi: <b id="rowdist">' + Math.round(g.distance || 0) + '</b>/' + (g.course || 400) + ' m</span><span class="scorechip">Nhịp <b id="rowbeat">' + (g.beat || 1) + '</b>/' + (g.beats || 45) + '</span></div>';
+      h += '<div class="scorebar"><span class="scorechip">🚣 Đã đi: <b id="rowdist">' + Math.round(g.distance || 0) + '</b>/' + (g.course || 400) + ' m</span><span class="scorechip">Nhịp <b id="rowbeat">' + (g.beat || 1) + '</b>/' + (g.beats || 45) + '</span><span class="scorechip" id="syncChip" style="display:none;background:#B7791F;color:#fff">✨ ĐỒNG BỘ ×1.5!</span><span class="scorechip" id="sprintChip" style="display:none;background:#0E7490;color:#fff">🏁 NƯỚC RÚT — nhịp dễ trúng hơn!</span></div>';
       h += '<div class="racebar"><i id="rowprog" style="background:#38BDF8;width:0%"></i><b>Tiến độ về đích</b></div>';
       h += '<div class="water"><div class="beating" id="beating"></div><div class="aboat" id="aboat" style="left:5%">🚣</div><div class="buoy">🏁</div></div>';
       h += '<div class="tbar"><i data-start="' + g.rowStart + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
@@ -3993,6 +3993,8 @@ function patchPositions(v) {
     var rd = el('rowdist'); var rdt = Math.round(g.distance || 0); if (rd && rd._t !== rdt) { rd._t = rdt; rd.textContent = rdt; }
     var bt = el('aboat'); var bl5 = 4 + pctR * 0.9; if (bt && bt._l !== bl5) { bt._l = bl5; bt.style.left = bl5 + '%'; }
     var rb2 = el('rowbeat'); var rbt = g.beat || 1; if (rb2 && rb2._t !== rbt) { rb2._t = rbt; rb2.textContent = rbt; }
+    var syc = el('syncChip'); if (syc) { var syv = g.syncFlash ? '' : 'none'; if (syc._sv !== syv) { syc._sv = syv; syc.style.display = syv; } }
+    var spc = el('sprintChip'); if (spc) { var spv = g.sprint ? '' : 'none'; if (spc._sv !== spv) { spc._sv = spv; spc.style.display = spv; } }
     for (var rhSeat in g.hits || {}) { var rh = el('rowhit-' + rhSeat); if (rh && rh._t !== g.hits[rhSeat]) { rh._t = g.hits[rhSeat]; rh.textContent = g.hits[rhSeat]; } }
     var ring2 = el('beating');
     if (ring2 && g.nextBeatAt) {

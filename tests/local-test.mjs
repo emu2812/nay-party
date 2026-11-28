@@ -1095,33 +1095,39 @@ async function main() {
     await pressAt(d, h1.playerToken, rowStart);
     await pressAt(d, h2.playerToken, rowStart);
     let rv = await d.state();
-    assert(rv.game.distance === 10 && rv.game.hits[1] === 1 && rv.game.hits[2] === 1,
-      'row: beat 0 with both players in-window advances the full 10m, got ' + rv.game.distance);
+    // Round 41 synchrony: both presses land at the SAME instant (0ms
+    // apart <= 120ms) so the pair resonates: 2 shares + 1 bonus share
+    // = 15m, not the old flat 10m.
+    assert(rv.game.distance === 15 && rv.game.hits[1] === 1 && rv.game.hits[2] === 1,
+      'row: beat 0 synced pair advances 15m (x1.5 resonance), got ' + rv.game.distance);
     await pressAt(d, h1.playerToken, rowStart + 1000);
     rv = await d.state();
-    assert(rv.game.distance === 15, 'row: a lone stroke advances half (5m) -> 15m, got ' + rv.game.distance);
+    assert(rv.game.distance === 20, 'row: a lone stroke advances half (5m) -> 20m, got ' + rv.game.distance);
     await pressAt(d, h1.playerToken, rowStart + 1500); // midway: outside every window
     rv = await d.state();
-    assert(rv.game.splash[1] === 1 && rv.game.distance === 15,
+    assert(rv.game.splash[1] === 1 && rv.game.distance === 20,
       'row: an off-window press splashes (miss counted, 0 advance), got splash ' + rv.game.splash[1] + ' / ' + rv.game.distance + 'm');
     for (let k = 2; k <= 54; k++) { await pressAt(d, h1.playerToken, rowStart + k * 1000); await pressAt(d, h2.playerToken, rowStart + k * 1000); }
     tick(rowStart + 60000 - now);
     rv = await d.state();
     const tr = rv.lastGame && rv.lastGame.teamResult;
-    // 10 + 5 + 53*10 = 545m = 90.8% of the 600m perfect distance (60 beats).
-    assert(rv.phase === 'results' && tr && tr.score === 545 && tr.tier === 'vang' && tr.pointsEach === 300,
-      'row: 545m = 91% of perfect -> Vàng, +300 each, got ' + JSON.stringify(tr));
+    // 15 (synced pair) + 5 (lone) + 53*15 (synced pairs) = 815m — over
+    // the 600m "perfect" line thanks to resonance -> Vàng.
+    assert(rv.phase === 'results' && tr && tr.score === 815 && tr.tier === 'vang' && tr.pointsEach === 300,
+      'row: 815m with synchrony -> Vàng, +300 each, got ' + JSON.stringify(tr));
     assert(rv.lastGame.points[1] === 300 && rv.lastGame.points[2] === 300, 'row: Vàng banks 300/300');
   }
   {
     const { d, h1, h2, rowStart } = await rowRoom();
-    for (let k = 0; k <= 43; k++) { await pressAt(d, h1.playerToken, rowStart + k * 1000); await pressAt(d, h2.playerToken, rowStart + k * 1000); }
+    for (let k = 0; k <= 31; k++) { await pressAt(d, h1.playerToken, rowStart + k * 1000); await pressAt(d, h2.playerToken, rowStart + k * 1000); }
     tick(rowStart + 60000 - now);
     const rv = await d.state();
     const tr = rv.lastGame && rv.lastGame.teamResult;
-    // 44 beats x 10m = 440m = 73.3% of 600m -> Bạc.
-    assert(tr && tr.score === 440 && tr.tier === 'bac' && tr.pointsEach === 200,
-      'row: 440m = 73% of perfect -> Bạc, +200 each, got ' + JSON.stringify(tr));
+    // 32 synced beats x 15m = 480m = 80% of 600m -> Bạc. (Pre-Round-41
+    // this case used 44 flat beats; synchrony pays 1.5x per pair, so
+    // fewer beats reach the same tier band.)
+    assert(tr && tr.score === 480 && tr.tier === 'bac' && tr.pointsEach === 200,
+      'row: 480m = 80% of perfect -> Bạc, +200 each, got ' + JSON.stringify(tr));
   }
   {
     const { d, h1, rowStart } = await rowRoom();
