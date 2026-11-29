@@ -337,6 +337,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .abarrel { position: absolute; left: 50%; top: 50%; width: 42px; height: 11px; margin-top: -5.5px; transform-origin: 0 50%; border-radius: 4px; background: #FFC93D; pointer-events: none; }
 .ashell { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; z-index: 3; pointer-events: none; transition: left .18s linear, top .18s linear; background: #FFC93D; border: 2px solid #FF7A1A; }
 .bhard { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #374151; border: 2px solid #DCE6FF; }
+.bdoom { position: absolute; z-index: 1; width: 6.25%; height: 11.1111%; transform: translate(-50%, -50%); pointer-events: none; border-radius: 5px; background: #7F1D2D; border: 2px solid #FF6B81; color: #FFD9DE; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
+.pfield .bdoom { font-size: 8px; border-width: 1px; }
 .bsoft { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #96622A; border: 2px solid #FFD696; }
 .abomb { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; font-size: 30px; line-height: 1; animation: bombPulse .5s ease-in-out infinite alternate; }
 .aitem { position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; font-size: 25px; line-height: 1; background: #FFD93D; border: 3px solid #141824; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
@@ -381,6 +383,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
    shadow so airborne reads at a glance. */
 .alaser { position: absolute; pointer-events: none; z-index: 1; }
 .alaser.low { background: #FF4757; }
+.alaser.track.warn { background: #FF8A00; outline: 2px dashed #FFD23E; outline-offset: 1px; }
+.alaser.track.warn.high { background: rgba(255, 138, 0, .16); }
 /* HIGH beams read differently by SHAPE, not just colour (UI
    reference pass — colour is never the only channel): a high beam
    is TWO bars with a gap you stay under, drawn by two child bars;
@@ -3335,22 +3339,25 @@ function syncLasers(lasers) {
       // spawns do not stack.
       if (S.role === 'host' && performance.now() - (window.__lzCue || 0) > 350) { window.__lzCue = performance.now(); sfxWhoosh(); }
     }
-    var key = L.axis + '|' + L.kind + '|' + L.state;
+    var key = L.axis + '|' + L.kind + '|' + L.state + '|' + (L.track ? 't' : '');
     if (n._lk !== key) {
       n._lk = key;
-      n.className = 'alaser ' + L.axis + ' ' + L.kind + ' ' + L.state;
+      n.className = 'alaser ' + L.axis + ' ' + L.kind + ' ' + L.state + (L.track ? ' track' : '');
       if (L.kind === 'high' && !n._kids) { n.innerHTML = '<i></i><i></i>'; n._kids = 1; }
       if (L.kind === 'low' && n._kids) { n.innerHTML = ''; n._kids = 0; }
-      var thick = L.state === 'warn' ? 0.35 : 2.0; // fire thickness == the exact hit band (2 x LASER_HIT)
-      if (L.axis === 'h') {
-        var hh = thick / 18 * 100;
-        n.style.left = '0px'; n.style.width = '100%';
-        n.style.top = (PY(L.pos) - hh / 2) + '%'; n.style.height = hh + '%';
-      } else {
-        var ww = thick / 32 * 100;
-        n.style.top = '0px'; n.style.height = '100%';
-        n.style.left = (PX(L.pos) - ww / 2) + '%'; n.style.width = ww + '%';
-      }
+      n._thick = L.state === 'warn' ? 0.35 : 2.0; // fire thickness == the exact hit band (2 x LASER_HIT)
+    }
+    // Position writes run on EVERY apply, not only on class change:
+    // a tracking beam's pos moves each tick during its warn phase.
+    var thick = n._thick || 0.35;
+    if (L.axis === 'h') {
+      var hh = thick / 18 * 100;
+      n.style.left = '0px'; n.style.width = '100%';
+      n.style.top = (PY(L.pos) - hh / 2) + '%'; n.style.height = hh + '%';
+    } else {
+      var ww = thick / 32 * 100;
+      n.style.top = '0px'; n.style.height = '100%';
+      n.style.left = (PX(L.pos) - ww / 2) + '%'; n.style.width = ww + '%';
     }
   }
   var olds = field.querySelectorAll('.alaser');
@@ -3899,6 +3906,7 @@ function patchPositions(v) {
   }
   if (g.id === 'dat-bom') {
     if (g.bombs) syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.textContent = '\uD83D\uDCA3'; });
+    if (g.doom) syncDyn(g.doom, 'bdoom-', 'bdoom', function (n, it) { n.textContent = '✖'; });
     if (g.items) syncDyn(g.items, 'aitem-', 'aitem', function (n, it) { n.textContent = it.kind === 'flame' ? '🔥' : (it.kind === 'bomb' ? '💣' : '👟'); });
     if (g.soft) {
       var softSet = {};
@@ -4347,6 +4355,34 @@ function pfieldHTML(v, g) {
   if (g.id === 'dua-may-bay') {
     (g.clouds || []).forEach(function (c) { h += '<div class="acloud" style="left:' + PX(c.x) + '%;top:' + PY(c.y) + '%">\u26C8\uFE0F</div>'; });
     if (g.myGate) { var mgc = playerOf(v, S.seat); h += '<div class="pgate" style="left:' + PX(g.myGate.x) + '%;top:' + PY(g.myGate.y) + '%;border-color:' + COLORS[mgc ? mgc.color : 0] + '"></div>'; }
+  }
+  // Round 44: the phone field now carries the SAME static furniture
+  // as the big screen (it used to show bare players on an empty
+  // field — tank cover, bomber cells, defend pads, fight platforms,
+  // temple solids and frog chambers were all missing here).
+  if (g.id === 'xe-tank' && g.blocks) for (var fk = 0; fk < g.blocks.length; fk++) { var fkb = g.blocks[fk]; h += '<div class="ablock' + (fkb.soft ? ' soft' : '') + '" style="' + rectStyle(fkb) + '"></div>'; }
+  if (g.id === 'dat-bom') {
+    if (g.hard) for (var fh = 0; fh < g.hard.length; fh++) h += '<div class="bhard" style="left:' + (g.hard[fh][0] * 6.25) + '%;top:' + (g.hard[fh][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+    if (g.soft) for (var fs2 = 0; fs2 < g.soft.length; fs2++) h += '<div class="bsoft" id="bsoft-' + g.soft[fs2][0] + ',' + g.soft[fs2][1] + '" style="left:' + (g.soft[fs2][0] * 6.25) + '%;top:' + (g.soft[fs2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+  }
+  if (g.id === 'thu-thanh') {
+    (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });
+    h += '<div class="acrystal">💎<div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
+  }
+  if (g.id === 'nguoi-que' && g.platforms) (g.platforms || []).forEach(function (pf) { h += '<div class="fplat' + (pf.oneWay ? ' oneway' : '') + '" style="' + rectStyle(pf) + '"></div>'; });
+  if (g.id === 'den-lua-nuoc') {
+    (g.solids || []).forEach(function (sd) { h += '<div class="tbrick" style="' + rectStyle(sd) + '"></div>'; });
+    (g.pools || []).forEach(function (pl2) { h += '<div class="tpool ' + pl2.kind + '" style="' + rectStyle(pl2) + '"></div>'; });
+    (g.buttons || []).forEach(function (bt2) { h += '<div class="tbtn" style="' + rectStyle(bt2) + '"></div>'; });
+    if (g.doors) { h += '<div class="tdoor lua" style="' + rectStyle(g.doors.lua) + '"></div>'; h += '<div class="tdoor nuoc" style="' + rectStyle(g.doors.nuoc) + '"></div>'; }
+    (g.gates || []).forEach(function (gt, gi) { h += '<div class="tgate' + (g.gateOpen ? ' open' : '') + '" id="gate-' + gi + '" style="' + rectStyle(gt) + '"></div>'; });
+    if (g.crateT) h += '<div class="acrate tcrate" id="acrateT" style="left:' + PX(g.crateT.x) + '%;top:' + PY(g.crateT.y) + '%">📦</div>';
+  }
+  if (g.id === 'ech-op') {
+    (g.solids || []).forEach(function (sd2) { h += '<div class="tbrick" style="' + rectStyle(sd2) + '"></div>'; });
+    (g.spikes || []).forEach(function (sp4) { h += '<div class="fspike" style="' + rectStyle(sp4) + '"></div>'; });
+    if (g.door) h += '<div class="fdoor" style="' + rectStyle(g.door) + '"></div>';
+    (g.crates || []).forEach(function (cr2) { h += '<div class="fcrate" id="fcrate-' + cr2.id + '" style="left:' + PX(cr2.x) + '%;top:' + PY(cr2.y) + '%"></div>'; });
   }
   if (g.id === 'chung-mot-than') {
     if (g.walls) for (var wI2 = 0; wI2 < g.walls.length; wI2++) h += '<div class="ablock hedge" style="' + rectStyle(g.walls[wI2]) + '"></div>';

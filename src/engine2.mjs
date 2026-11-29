@@ -958,7 +958,15 @@ function spawnLaser(room, forced) {
     }
   }
   pos = Math.round(Math.max(axis === 'h' ? -8.2 : -15.2, Math.min(axis === 'h' ? 8.2 : 15.2, pos)) * 100) / 100;
-  g.lasers.push({ id: ++g.laserSeq, axis, pos, kind, state: 'warn', tLeft: g.laserWarn || LASER_WARN_TICKS });
+  // Tracking beam (Round 44): from 30s in, some unforced beams lock
+  // onto a random living player and follow them through the warn
+  // phase (locking at fire) — standing still stops being safe.
+  let track = 0;
+  if (!forced && g.tickCount > 480 && Math.random() < 0.3) {
+    const alive2 = room.players.filter((pl) => g.blobs[pl.seat] && g.blobs[pl.seat].alive);
+    if (alive2.length) track = alive2[randInt(0, alive2.length - 1)].seat;
+  }
+  g.lasers.push({ id: ++g.laserSeq, axis, pos, kind, state: 'warn', tLeft: g.laserWarn || LASER_WARN_TICKS, track });
   return { axis, pos, kind };
 }
 function simulateDodgeTick(room) {
@@ -1049,7 +1057,18 @@ function simulateDodgeTick(room) {
       }
     });
   }
-  g.lasers.forEach((L) => { L.tLeft -= 1; });
+  g.lasers.forEach((L) => {
+    if (L.state === 'warn' && L.track) {
+      const tb = g.blobs[L.track];
+      if (tb && tb.alive) {
+        const want = L.axis === 'h' ? tb.y : tb.x;
+        const lim = L.axis === 'h' ? 8.2 : 15.2;
+        const d = Math.max(-0.35, Math.min(0.35, want - L.pos));
+        L.pos = Math.round(Math.max(-lim, Math.min(lim, L.pos + d)) * 100) / 100;
+      }
+    }
+    L.tLeft -= 1;
+  });
   g.lasers = g.lasers.filter((L) => {
     if (L.tLeft > 0) return true;
     if (L.state === 'warn') { L.state = 'fire'; L.tLeft = LASER_FIRE_TICKS; return true; }
@@ -2336,6 +2355,28 @@ function stepBomber(room, t) {
 function simulateBomberTick(room) {
   const g = room.game;
   g.tickCount += 1;
+  // Sudden death (Round 44): in the last 25 s a ring of cells turns
+  // to doom stone every 6 s, closing inward — the safe area shrinks
+  // to the centre. Doom cells are solid (they join hardCells, so
+  // collision, blasts and bot pathing all respect them), soft cells
+  // under them are crushed, and standing on one when it lands (or
+  // wandering onto one) costs a hit through the normal damage path.
+  if (!g.doomSet) { g.doomSet = new Set(); g.doomCells = []; g.doomRing = 0; g.doomNext = 1280; }
+  if (g.tickCount >= g.doomNext && g.doomRing < 4) {
+    const ring = g.doomRing; g.doomRing += 1; g.doomNext += 96;
+    const hardNow = new Set(g.hardCells.map(([c, r]) => c + ',' + r));
+    for (let c = 0; c < BOM_COLS; c++) for (let r = 0; r < BOM_ROWS; r++) {
+      if (Math.min(c, BOM_COLS - 1 - c, r, BOM_ROWS - 1 - r) !== ring) continue;
+      const key = c + ',' + r;
+      if (hardNow.has(key) || g.doomSet.has(key)) continue;
+      g.doomSet.add(key); g.doomCells.push([c, r]); g.hardCells.push([c, r]);
+      g.softCells = g.softCells.filter(([sc, sr]) => !(sc === c && sr === r));
+    }
+  }
+  if (g.doomSet.size) room.players.forEach((p) => {
+    const b = g.blobs[p.seat];
+    if (b && b.alive && (g.invuln[p.seat] || 0) <= 0 && g.doomSet.has(bomColOf(b.x) + ',' + bomRowOf(b.y))) damageBlob(room, p.seat);
+  });
   // A bomb turns solid only once nobody stands on its cell, so the
   // planter can always walk off their own fresh bomb.
   g.bombs.forEach((b) => {
@@ -5483,7 +5524,7 @@ function gameView(room, role, seat, t) {
       const b = g.blobs ? g.blobs[p.seat] : null;
       if (b) { v.blobs[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, air: (b.air || 0) > 0, vx: b.vx || 0, vy: b.vy || 0 }; if (p.type === 'human') v.blobs[p.seat].pm = padMask(g.pad && g.pad[p.seat]); }
     });
-    v.lasers = (g.lasers || []).map((L) => ({ id: L.id, axis: L.axis, pos: L.pos, kind: L.kind, state: L.state }));
+    v.lasers = (g.lasers || []).map((L) => ({ id: L.id, axis: L.axis, pos: L.pos, kind: L.kind, state: L.state, track: L.track || 0 }));
     v.star = g.star ? { x: g.star.x, y: g.star.y } : null;
     v.storm = g.tickCount > 1440;
     v.layoutName = ['Cổ điển', 'Dồn dập', 'Chớp nhoáng'][g.dodgeVar || 0];
@@ -5571,6 +5612,7 @@ function gameView(room, role, seat, t) {
     v.bomLayout = g.bomLayout || 0;
     v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây', 'Xương cá'][g.bomLayout || 0];
     v.soft = g.softCells;
+    v.doom = (g.doomCells || []).map(([c, r]) => ({ id: c + ',' + r, x: bomCellX(c), y: bomCellY(r) }));
     v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS) }));
     v.blasts = (g.blasts || []).filter((bl) => bl.until > t).map((bl) => ({ cells: bl.cells }));
     v.items = (g.items || []).map((it) => ({ id: it.id, kind: it.kind, x: it.x, y: it.y }));
