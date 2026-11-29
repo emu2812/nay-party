@@ -522,7 +522,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 /* Character action poses (Round 41): poseTick swaps these classes on
    the mover from its real motion; the svg carries the pose so the
    name tag never flips. Transforms only — compositor-cheap. */
-.ablob svg, .afrog svg, .achar svg { transition: transform .09s linear; }
+.ablob svg, .afrog svg, .achar svg { transition: transform .09s linear, opacity .16s linear; }
 .ablob.pose-r1 svg { transform: rotate(-7deg) translateY(-2px); }
 .ablob.pose-r2 svg { transform: rotate(7deg) translateY(1px); }
 .ablob.pose-air svg { transform: scale(.9, 1.12); }
@@ -541,6 +541,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ablob.pose-fall .mascotimg { transform: scale(1.08, .92); }
 .ablob.pose-dash .mascotimg { transform: scale(1.2, .82); }
 .ablob.hitflash .mascotimg { filter: brightness(1.7) !important; }
+.ablob .mascotimg { transition: transform .16s linear, opacity .16s linear; }
+.ablob.out .mascotimg, .ablob.out svg { transform: scale(.45) rotate(-16deg); opacity: .35; }
 .afrog.pose-r1 svg { transform: rotate(-6deg) translateY(-3px); }
 .afrog.pose-r2 svg { transform: rotate(6deg) translateY(0); }
 .afrog.pose-air svg { transform: scale(.88, 1.16); }
@@ -763,6 +765,26 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
 #app.playhud .stage > p.center { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 8; margin: 0; max-width: 94%; padding: 5px 16px; border-radius: 999px; background: rgba(10,8,20,.55); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.playhud .afield:not(.wide) { width: min(100%, calc((100vh - 104px) * 16 / 9)); width: min(100%, calc((100dvh - 104px) * 16 / 9)); margin: 0 auto; }
 #app.playhud .topbar { margin-bottom: 2px; }
+/* Round 49 (narrow widths): the play HUD floats the title over the
+   stage at EVERY width, but the banner only floats at >=1100px —
+   below that the banner flowed at the stage top UNDER the floating
+   title and the two texts printed over each other (seen on phone:
+   garbled double text). The stage also kept its 400px min-height,
+   leaving a dead block under the field, and the fixed seat panels
+   were too wide for card hands and sat under the net meter. */
+@media (max-width: 1099px) {
+  #app.playhud .stage:has(> #afield) { padding-top: 42px; min-height: 0; }
+  #app.playhud .stage:has(> #afield) > .baloo { font-size: 17px !important; margin: 0 0 4px; background: rgba(11,14,26,.72); border-radius: 12px; padding: 3px 10px; text-align: center; }
+  #app.playhud .stage > h2 { font-size: 16.5px; max-width: 74vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #app.playhud .stage > .scorebar { position: static; max-width: none; justify-content: flex-start; margin: 0 0 4px; }
+  #app.playhud .stage > .scorebar .scorechip { font-size: 12.5px; padding: 2px 8px 2px 3px; }
+}
+@media (max-width: 820px) {
+  .lpanel { width: 47vw; max-width: 47vw; font-size: 12.5px; padding: 7px 9px 8px; line-height: 1.3; }
+  .lpanel.lp0, .lpanel.lp1 { bottom: 46px; }
+  .lpanel.lp2, .lpanel.lp3 { top: 112px; }
+  .lpanel .tlp { font-size: 12.5px; padding: 2px 5px; margin: 1px 0; }
+}
 /* PERF MODE: while a field game is playing, render() stamps .perf on
    #app (both roles) and every decorative INFINITE animation freezes.
    An infinite animation on a full-screen stage forces the compositor
@@ -3215,10 +3237,23 @@ function fxPop(node) {
   var now = performance.now();
   if (node._popAt && now - node._popAt < 400) return;
   node._popAt = now;
-  node.classList.remove('pop');
-  void node.offsetWidth;
-  node.classList.add('pop');
-  setTimeout(function () { node.classList.remove('pop'); }, 360);
+  // Round 49: the old .pop class relied on the spawnPop CSS
+  // animation, but the perf strip sets animation:none !important
+  // on everything during play, so the materialisation NEVER ran
+  // and every teleport (ring-out respawn, kickoff) was a silent
+  // pop — the user's "người biến mất rồi hiện ra". Inline styles
+  // plus a transition are NOT stripped: fade/grow the visual in.
+  var vis = node.querySelector('.mascotimg') || node.querySelector('svg') || node;
+  vis.style.transition = 'opacity .3s ease-out, transform .3s ease-out';
+  vis.style.opacity = '0';
+  if (vis !== node) vis.style.transform = 'scale(.3)';
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      vis.style.opacity = '';
+      if (vis !== node) vis.style.transform = '';
+      setTimeout(function () { vis.style.transition = ''; }, 340);
+    });
+  });
 }
 function arenaFX(v, g) {
   var field = el('afield');
@@ -3581,6 +3616,11 @@ function predPadFor(id) {
   if (!v || !v.game || !PRED_GAMES[v.game.id]) return null;
   var seat = +id.slice(6);
   if (!seat) return null;
+  // Round 49: a blob in the day-ra fall state (view flag o) is not
+  // under its player's control — predicting it walked the render
+  // away from the frozen body at walk speed for the whole fall.
+  var vbO = v.game.blobs ? v.game.blobs[seat] : null;
+  if (vbO && vbO.o) return null;
   if (S.role === 'player') return seat === S.seat ? S.padState : null;
   if (S.role === 'host' && v.locals) {
     for (var i = 0; i < v.locals.length; i++) {
@@ -3624,7 +3664,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     node.style.left = '0px'; node.style.top = '0px';
     var at0 = (S._anchorT || serverNow());
     var cls0 = ' ' + (node.className || '') + ' ';
-    e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.abs(vx) : null, lastSpdY: vy ? Math.abs(vy) : null };
+    e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.min(Math.abs(vx), 0.6) : null, lastSpdY: vy ? Math.min(Math.abs(vy), 0.6) : null };
     writePos(e);
     return;
   }
@@ -3653,8 +3693,8 @@ function moveEl(node, x, y, fam, vx, vy) {
     // render a third of the way toward it. Only a true teleport
     // (ring-out respawn) snaps outright — the old hard snap at 2.5u
     // fired on ordinary jitter corrections too and read as a jerk.
-    if (e.vx) e.lastSpdX = Math.abs(e.vx);
-    if (e.vy) e.lastSpdY = Math.abs(e.vy);
+    if (e.vx) e.lastSpdX = Math.min(Math.abs(e.vx), 0.6);
+    if (e.vy) e.lastSpdY = Math.min(Math.abs(e.vy), 0.6);
     var ageT = Math.min(Math.max((serverNow() - e.atS) / TICK_MS_CLIENT, 0), 400 / TICK_MS_CLIENT);
     var projX = e.tx + e.vx * ageT, projY = e.ty + e.vy * ageT;
     var ddx = projX - e.x, ddy = projY - e.y;
@@ -3777,10 +3817,15 @@ function rafLoop(ts) {
       // first anchor reports the true one. Without the seed the
       // first press of every stop-and-go waited a full round trip
       // for an observed speed (measured 170 ms on a zero-delay rig).
-      var spdX = e.lastSpdX != null ? e.lastSpdX : 0.167;
-      var spdY = e.lastSpdY != null ? e.lastSpdY : 0.094;
-      if (pdx !== 0) e.x += pdx * spdX * dtT; else e.x += (e.vx || 0) * fresh * dtT;
-      if (pdy !== 0) e.y += pdy * spdY * dtT; else e.y += (e.vy || 0) * fresh * dtT;
+      var spdX = e.lastSpdX != null ? Math.min(e.lastSpdX, 0.6) : 0.167;
+      var spdY = e.lastSpdY != null ? Math.min(e.lastSpdY, 0.6) : 0.094;
+      // Round 49: an axis whose latest anchor velocity exceeds any
+      // self-propelled speed (walk 0.167, dash ~0.5) is knockback —
+      // the player is not driving that motion, so follow the anchor
+      // velocity instead of integrating the held pad (a shove victim
+      // used to render rocketing across the arena at shove speed).
+      if (pdx !== 0 && Math.abs(e.vx || 0) <= 0.6) e.x += pdx * spdX * dtT; else e.x += (e.vx || 0) * fresh * dtT;
+      if (pdy !== 0 && Math.abs(e.vy || 0) <= 0.6) e.y += pdy * spdY * dtT; else e.y += (e.vy || 0) * fresh * dtT;
       // Continuous reconcile spring (~80 ms): applies the stored
       // correction from the latest anchor gradually, every frame.
       if (e.corrX || e.corrY) {
@@ -3927,6 +3972,7 @@ function patchPositions(v) {
         moveEl(bn, bb.x, bb.y, 'std', bb.vx, bb.vy);
         setOp(bn, bb.alive ? '1' : '0.25');
         if (bn._air !== !!bb.air) { bn._air = !!bb.air; bn.classList.toggle('air', bn._air); }
+        if (bn._out !== !!bb.o) { bn._out = !!bb.o; bn.classList.toggle('out', bn._out); }
       }
       var lv = el('alives-' + bSeat);
       setT(lv, '\u2764'.repeat(bb.lives));

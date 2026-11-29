@@ -159,7 +159,7 @@ const PLAYLIST_GAP_MS = 8000; // results intermission before a playlist auto-sta
 // instead of depending on float dust): fight apex 4.20 / air 30 ticks,
 // temple+frog apex 3.15 / air 28, soccer apex ~3.50 / air 28 — the
 // discrim numbers are bit-identical to the 125ms build.
-const ARENA_R0 = 10, ARENA_RMIN = 4, ARENA_MS = 90000, ARENA_LIVES = 3, TICK_MS = 62.5;
+const ARENA_R0 = 10, ARENA_RMIN = 4, ARENA_MS = 90000, ARENA_LIVES = 3, ARENA_OUT_TICKS = 16, TICK_MS = 62.5;
 const MOVE_STEP = 0.125, DASH_CD_TICKS = 48, SHOVE_CD_TICKS = 24;
 // 16:9 WAVE: the arena family plays in a 32x18 space (x in [-16,16],
 // y in [-9,9]) so the TV stage fills a 16:9 screen edge to edge. The
@@ -238,6 +238,12 @@ const SHARED_MAZES = [
     { x: -4, y: -3.2, w: 8, h: 1.6 }, { x: -4, y: 1.6, w: 8, h: 1.6 },
     { x: -4, y: -3.2, w: 1.6, h: 6.4 },
     { x: -16, y: -9.6, w: 6, h: 1.6 }, { x: 10, y: 8, w: 6, h: 1.6 },
+  ],
+  [ // Xoắn Ốc (Round 49): a spiral — in the top-left gap, around the
+    // inner pocket, out under the bottom arm; every passage >= 3.2
+    { x: -12, y: -9.6, w: 18, h: 1.6 }, { x: 6, y: -9.6, w: 1.6, h: 11.2 },
+    { x: -6, y: 1.6, w: 12, h: 1.6 }, { x: -6, y: -4.8, w: 1.6, h: 6.4 },
+    { x: -2, y: -4.8, w: 6, h: 1.6 },
   ],
 ];
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
@@ -323,6 +329,14 @@ const TANK_LAYOUTS = [
     { x: -1.35, y: -0.55, w: 2.7, h: 1.1 },
     { x: -8.3, y: -3.4, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: 2.3, w: 2.7, h: 1.1, soft: 1 },
   ],
+  // Layout 7 "Mê Cung Kép" (Round 49): the classic centre pair plus
+  // two vertical gates and two crates — twin chambers, hard lanes
+  TANK_BLOCKS.concat([
+    { x: -1.35, y: -3.4, w: 2.7, h: 1.1 }, { x: -1.35, y: 2.3, w: 2.7, h: 1.1 },
+    { x: -7.35, y: -1.7, w: 1.1, h: 3.4 }, { x: 6.25, y: -1.7, w: 1.1, h: 3.4 },
+    { x: -11, y: 2.3, w: 2.7, h: 1.1, soft: 1 }, { x: 8.3, y: -4.5, w: 2.7, h: 1.1, soft: 1 },
+  ]),
+
 ];
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
@@ -517,6 +531,19 @@ const FIGHT_LAYOUTS = [
     { x: -2, y: -3.76, w: 4, h: 0.5, oneWay: true },
     { x: -7.6, y: -2.45, w: 3.2, h: 0.5, oneWay: true },
     { x: 4.4, y: -2.45, w: 3.2, h: 0.5, oneWay: true },
+  ],
+  [ // Tháp Xoắn (Round 49): a zigzag staircase to a high centre
+    // perch — every step rises <= 3.6 and overlaps or touches the
+    // previous step, so the whole tower is climbable (probe-checked)
+    { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
+    { x: -13.8, y: 1.5, w: 5, h: 0.5, oneWay: true },
+    { x: -9, y: -0.6, w: 4.4, h: 0.5, oneWay: true },
+    { x: -4.6, y: -2.7, w: 4, h: 0.5, oneWay: true },
+    { x: -2, y: -4.8, w: 4, h: 0.5, oneWay: true },
+    { x: 0.6, y: -2.7, w: 4, h: 0.5, oneWay: true },
+    { x: 5, y: -0.6, w: 4.4, h: 0.5, oneWay: true },
+    { x: 9.4, y: 1.5, w: 5, h: 0.5, oneWay: true },
+    { x: -1.8, y: 0.9, w: 3.6, h: 0.5, oneWay: true },
   ],
 ];
 // First four are the original 4-player spawns (x*4/3); players 5-8
