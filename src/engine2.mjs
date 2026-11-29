@@ -2044,7 +2044,12 @@ function processGuns(room, moves) {
     if (!b || !b.alive) return;
     if (g.fireCd[p.seat] > 0) g.fireCd[p.seat] -= 1;
     if (!mv) return;
-    if (mv.x || mv.y) {
+    if (mv.aimx || mv.aimy) {
+      // Turret aim (Round 44): Y held + a direction rotates ONLY the
+      // gun — the hull stays put. Aim beats the movement facing.
+      const dd = Math.hypot(mv.aimx, mv.aimy);
+      g.facing[p.seat] = { x: mv.aimx / dd, y: mv.aimy / dd };
+    } else if (mv.x || mv.y) {
       const dd = Math.hypot(mv.x, mv.y);
       g.facing[p.seat] = { x: mv.x / dd, y: mv.y / dd };
     }
@@ -2170,6 +2175,12 @@ function simulateTankTick(room) {
   const g = room.game;
   g.tickCount += 1;
   const moves = collectMoves(room, botBrainTank);
+  // Turret aim: a human holding Y gives up hull motion this tick;
+  // their direction becomes aim-only (consumed by processGuns).
+  room.players.forEach((p) => {
+    const mv = moves[p.seat]; const pad = g.pad[p.seat];
+    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; }
+  });
   moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y);
   separateBlobs(room);
   processGuns(room, moves);
@@ -3891,6 +3902,10 @@ function simulateDefendTick(room) {
   const g = room.game;
   g.tickCount += 1;
   const moves = collectMoves(room, botBrainDefend);
+  room.players.forEach((p) => {
+    const mv = moves[p.seat]; const pad = g.pad[p.seat];
+    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; }
+  });
   moveBlobsWalled(room, moves, null, 0);
   separateBlobs(room);
   processGuns(room, moves);
@@ -5217,10 +5232,10 @@ function stepCannon(room, t) {
       while (nCU < 8 && t >= g.nextTickAt && g.phase === 'aim') {
         const pad = g.pad[seat] || {};
         const prev = g.padPrev[seat] || {};
-        if (pad.u) c.angle = Math.min(85, c.angle + 1.25);
-        if (pad.d) c.angle = Math.max(5, c.angle - 1.25);
-        if (pad.l) c.power = Math.max(0, c.power - 1.5);
-        if (pad.r) c.power = Math.min(100, c.power + 1.5);
+        if (pad.u) c.angle = Math.min(85, c.angle + 1.75); // Round 44: faster aim (was 1.25/tick)
+        if (pad.d) c.angle = Math.max(5, c.angle - 1.75);
+        if (pad.l) c.power = Math.max(0, c.power - 2.2);
+        if (pad.r) c.power = Math.min(100, c.power + 2.2);
         if (pad.x && !prev.x) c.face = -c.face;
         if (pad.y && !prev.y) {
           // Y cycles the weapon hand to the next kind still in ammo.

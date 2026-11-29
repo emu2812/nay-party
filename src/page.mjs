@@ -186,7 +186,9 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ngcell.safe { background: #FFE9A8; }
 .ngcell.quad { border: none; border-radius: 14px; }
 .ngstable { position: absolute; box-sizing: border-box; border: 2px dashed rgba(0,0,0,.25); border-radius: 50%; background: rgba(255,255,255,.85); }
-.nghorse { position: absolute; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(0,0,0,.35); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 2px rgba(0,0,0,.5); z-index: 3; }
+.nghorse { position: absolute; box-sizing: border-box; z-index: 3; }
+.nghorseimg { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.ngnum { position: absolute; right: -2px; bottom: -2px; min-width: 15px; height: 15px; border-radius: 8px; color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255,255,255,.85); padding: 0 2px; }
 .nghorse.turn { outline: 3px solid #FFC93D; outline-offset: 2px; }
 .diceface { display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 74px; border-radius: 16px; background: #fff; color: #312E81; font-size: 44px; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
 .bigcircle { width: 250px; height: 250px; border-radius: 50%; margin: 16px auto; display: flex; align-items: center; justify-content: center;
@@ -290,8 +292,10 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 /* FLAT: poolGlow removed. */
 .tgem { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; z-index: 2; pointer-events: none; }
 .tgem i { display: block; width: 100%; height: 100%; transform: rotate(45deg); }
-.tgem.lua i { background: #FF5A3C; }
-.tgem.nuoc i { background: #3FA9F5; }
+.tgem { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.tgem i { transform: none; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.tgem.lua i { background-color: #FF5A3C; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/sprite-gem-lua.webp"); }
+.tgem.nuoc i { background-color: #3FA9F5; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/sprite-gem-nuoc.webp"); }
 .tgem.taken { display: none; }
 /* FLAT: gemBob removed. */
 .tgate { position: absolute; z-index: 2; pointer-events: none; border-radius: 4px; background: #454E61; border: 2px solid #DCE6FF; transition: opacity .18s linear; }
@@ -314,7 +318,22 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .spitch { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #14532D; border: 2px solid #A0FFBE; }
 .spitch.wall { background: #4A2C10; border-color: #FFCD82; }
 .sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px dashed rgba(255,255,255,.65); border-radius: 8px; background: rgba(255,255,255,.08); }
-.sball { position: absolute; width: 3.4%; aspect-ratio: 1; border-radius: 50%; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; background: #FFFFFF; border: 2px solid #9AA7C2; }
+.sball { position: absolute; width: 3.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; }
+.ballimg { width: 100%; height: 100%; display: block; }
+.tankrot { display: inline-block; line-height: 0; transform-origin: 50% 50%; }
+.tankimg { rotate: 90deg; display: block; }
+.planeimg { rotate: 45deg; display: block; }
+.bombimg { width: 36px; height: 36px; display: block; }
+.pfield .bombimg { width: 20px; height: 20px; }
+.crysimg { display: block; margin: 0 auto; }
+.pfield .crysimg { height: 40px; }
+.boatimg { rotate: 90deg; display: block; }
+.frogwrap { position: relative; display: inline-block; line-height: 0; }
+.frogimg { display: block; }
+.frogbelly { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); width: 36%; height: 27%; border-radius: 50%; border: 2px solid rgba(0,0,0,.35); }
+.bighead { position: relative; display: inline-block; width: 46px; height: 54px; line-height: 0; }
+.bighead .mascotimg { position: absolute; left: 0; top: 0; }
+.bigheadbody { position: absolute; left: 9px; bottom: 0; width: 28px; height: 13px; border-radius: 6px 6px 3px 3px; border: 1.5px solid rgba(0,0,0,.3); }
 .goalbanner { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); z-index: 6; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: clamp(30px, 6.2vw, 64px); color: #FFE066; text-shadow: 0 4px 0 rgba(120,53,15,.85); animation: pop .45s ease; pointer-events: none; white-space: nowrap; }
 .fspike { position: absolute; z-index: 1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 14 L9 0 L18 14 Z' fill='%232E2A33'/%3E%3Cpath d='M0 14 L9 0 L18 14 Z' fill='none' stroke='%23B9B3C7' stroke-width='1.4'/%3E%3C/svg%3E"); background-repeat: repeat-x; background-position: bottom left; background-size: 18px 100%; }
 .fdoor { position: absolute; z-index: 1; pointer-events: none; border-radius: 9px 9px 3px 3px; border: 3px solid #3ED97E; background: rgba(62,217,126,.35); }
@@ -899,8 +918,16 @@ function crownSVG(size) {
 }
 var DARK = { blue: '#1D5C8F', pink: '#B23A72', green: '#2E7D46', purple: '#5F43B8', orange: '#C77414', red: '#A52A2A', cyan: '#177E8C', yellow: '#B8860B', lime: '#5F7D1E', brown: '#7A4A21', silver: '#6E7B87', magenta: '#8F2A87' };
 function tankSVG(color, size) {
-  var c = COLORS[color] || COLORS.blue;
-  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 62 62"><rect x="5" y="9" width="52" height="44" rx="10" fill="' + c + '" stroke="#141824" stroke-width="3"/><rect x="5" y="9" width="12" height="44" fill="#141824" opacity="0.32"/><rect x="45" y="9" width="12" height="44" fill="#141824" opacity="0.32"/><circle cx="31" cy="31" r="13.5" fill="' + c + '" stroke="#141824" stroke-width="3"/><circle cx="31" cy="31" r="5" fill="#141824"/></svg>';
+  // Round 44: Canva top-down tank sprite, pre-tinted per player
+  // colour. The sprite points UP; the .tankimg CSS rotate(90deg)
+  // composes with the barrel writer's rotate(atan2) on the wrapper
+  // so the hull tracks the facing exactly.
+  var t = BLOB_TINTS[color] ? color : 'teal';
+  return '<img class="tankimg" alt="" style="height:' + size + 'px;width:auto" src="' + ART + 'sprite-tank-' + t + '.webp" onerror="this.remove()">';
+}
+function planeArt(color, size) {
+  var t = BLOB_TINTS[color] ? color : 'teal';
+  return '<img class="planeimg" alt="" style="width:' + size + 'px;height:auto" src="' + ART + 'sprite-plane-' + t + '.webp" onerror="this.remove()">';
 }
 // The Canva mascot as the in-game character for the blob games
 // (Round 42, user order: images must drive the action, not just
@@ -937,7 +964,13 @@ function orbSVG(color, size, ko) {
 // the pose follows live state (idle / run / air / atk arm swing / hit),
 // and the punching arm points the fighter's facing way.
 function stickSVG(colorName, pose, face) {
+  // Round 44 redraw (user: the old thin-line stickman was "xau mu"):
+  // a chunky little fighter — skin-tone head with a fighter face and
+  // a colour headband, thick colour torso, dark slate limbs with
+  // round caps, hands and boots. Same pose endpoint tables as
+  // before, so the weapon hand and pose machinery line up unchanged.
   var c = COLORS[colorName] || '#fff';
+  var d = DARK[colorName] || '#333';
   var f = face < 0 ? -1 : 1;
   var arms, legs;
   if (pose === 'run') { arms = [[13, 15], [35, 24]]; legs = [[13, 37], [34, 40]]; }
@@ -947,17 +980,29 @@ function stickSVG(colorName, pose, face) {
   else if (pose === 'hit') { arms = [[12, 10], [36, 10]]; legs = [[14, 40], [34, 40]]; }
   else { arms = [[15, 26], [33, 26]]; legs = [[17, 41], [31, 41]]; }
   var s = '<svg width="77" height="77" viewBox="0 0 48 48">';
-  s += '<circle cx="24" cy="9" r="6.5" fill="' + c + '" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/>';
-  s += '<g stroke="' + c + '" stroke-width="4" stroke-linecap="round">';
-  s += '<line x1="24" y1="15" x2="24" y2="29"/>';
-  s += '<line x1="24" y1="19" x2="' + arms[0][0] + '" y2="' + arms[0][1] + '"/>';
-  s += '<line x1="24" y1="19" x2="' + arms[1][0] + '" y2="' + arms[1][1] + '"/>';
+  s += '<g stroke="#26314B" stroke-width="5.5" stroke-linecap="round">';
   s += '<line x1="24" y1="29" x2="' + legs[0][0] + '" y2="' + legs[0][1] + '"/>';
   s += '<line x1="24" y1="29" x2="' + legs[1][0] + '" y2="' + legs[1][1] + '"/>';
+  s += '<line x1="24" y1="19" x2="' + arms[0][0] + '" y2="' + arms[0][1] + '"/>';
+  s += '<line x1="24" y1="19" x2="' + arms[1][0] + '" y2="' + arms[1][1] + '"/>';
   s += '</g>';
-  // Heavy swing: the punching arm is redrawn twice as thick so the
-  // big wind-up reads at TV distance.
-  if (pose === 'atkh') s += '<line x1="24" y1="19" x2="' + arms[0][0] + '" y2="' + arms[0][1] + '" stroke="' + c + '" stroke-width="7.5" stroke-linecap="round" opacity="0.85"/>';
+  s += '<circle cx="' + legs[0][0] + '" cy="' + legs[0][1] + '" r="2.6" fill="#26314B"/>';
+  s += '<circle cx="' + legs[1][0] + '" cy="' + legs[1][1] + '" r="2.6" fill="#26314B"/>';
+  s += '<line x1="24" y1="15.5" x2="24" y2="29.5" stroke="' + c + '" stroke-width="8.5" stroke-linecap="round"/>';
+  s += '<line x1="24" y1="24" x2="24" y2="29.5" stroke="' + d + '" stroke-width="8.5" stroke-linecap="round" opacity="0.55"/>';
+  s += '<circle cx="' + arms[0][0] + '" cy="' + arms[0][1] + '" r="2.8" fill="#FFD9B3" stroke="rgba(0,0,0,.25)" stroke-width="0.8"/>';
+  s += '<circle cx="' + arms[1][0] + '" cy="' + arms[1][1] + '" r="2.8" fill="#FFD9B3" stroke="rgba(0,0,0,.25)" stroke-width="0.8"/>';
+  if (pose === 'atkh') s += '<line x1="24" y1="19" x2="' + arms[0][0] + '" y2="' + arms[0][1] + '" stroke="#26314B" stroke-width="8" stroke-linecap="round" opacity="0.85"/>';
+  s += '<circle cx="24" cy="9" r="7" fill="#FFD9B3" stroke="rgba(0,0,0,.3)" stroke-width="1.4"/>';
+  s += '<rect x="17" y="5.4" width="14" height="3" rx="1.5" fill="' + c + '" stroke="' + d + '" stroke-width="0.8"/>';
+  var ex = f * 1.6;
+  if (pose === 'hit') {
+    s += '<path d="M' + (20.4 + ex) + ' 9.4 l2.6 2.6 M23 9.4 l-2.6 2.6 M' + (25.6 + ex) + ' 9.4 l2.6 2.6 M28.2 9.4 l-2.6 2.6" stroke="#26314B" stroke-width="1.3" stroke-linecap="round" fill="none"/>';
+    s += '<ellipse cx="24" cy="14.6" rx="1.7" ry="2.1" fill="#26314B"/>';
+  } else {
+    s += '<circle cx="' + (21.2 + ex) + '" cy="10.2" r="1.25" fill="#26314B"/><circle cx="' + (26.8 + ex) + '" cy="10.2" r="1.25" fill="#26314B"/>';
+    s += '<path d="M21.4 14.4 Q24 ' + (pose === 'atk' || pose === 'atkh' ? '13.2' : '15.6') + ' 26.6 14.4" stroke="#26314B" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  }
   return s + '</svg>';
 }
 // Temple characters for Đền Lửa & Nước: a neon flame (Lửa) or droplet
@@ -978,32 +1023,23 @@ function charSVG(el, colorName) {
 // Đá Bóng Đầu To players: an oversized round head in the player's own
 // seat colour on a tiny team-coloured body — the head IS the hitbox star.
 function bigHeadSVG(colorName, team) {
-  var col = COLORS[colorName] || '#4FA8E8';
-  var light = LIGHT[colorName] || '#FFFFFF';
+  // Round 44: the plain ball head becomes the Canva mascot (tinted
+  // per player) on the same little team-shirt body.
   var shirt = team === 'do' ? '#E84F4F' : '#3FA9F5';
-  return '<svg width="52" height="56" viewBox="0 0 52 56">'
-    + '<path d="M18 46 h6 l-1.5 8 h-5 Z" fill="#26324A"/><path d="M28 46 h6 l1.5 8 h-5 Z" fill="#26324A"/>'
-    + '<rect x="14" y="36" width="24" height="11" rx="5" fill="' + shirt + '" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/>'
-    + '<circle cx="26" cy="21" r="17" fill="' + col + '" stroke="rgba(0,0,0,.28)" stroke-width="2"/>'
-    + '<ellipse cx="20" cy="14" rx="6.5" ry="4" fill="' + light + '" opacity=".75"/>'
-    + '<circle cx="20.5" cy="22" r="2.2" fill="#14202E"/><circle cx="31.5" cy="22" r="2.2" fill="#14202E"/>'
-    + '<path d="M21 29 Q26 32.5 31 29" stroke="#14202E" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  return '<span class="bighead"><span class="bigheadbody" style="background:' + shirt + '"></span><img class="mascotimg" alt="" width="46" height="46" src="' + ART + 'mascot-' + (BLOB_TINTS[colorName] ? colorName : 'teal') + '.webp" onerror="this.remove()"></span>';
 }
 // Ếch Ộp frogs: a round frog in the seat colour; a carrying frog is
 // drawn bigger with the passenger's colour glowing in its belly.
 function frogSVG(colorName, bellyColorName) {
-  var col = COLORS[colorName] || '#58C472';
-  var light = LIGHT[colorName] || '#D8F5C8';
-  var belly = bellyColorName ? (COLORS[bellyColorName] || '#FFFFFF') : 'rgba(255,255,255,.55)';
+  // Round 44: the drawn frog is replaced by the Canva frog sprite,
+  // pre-tinted per player colour; a carrying frog keeps a belly
+  // badge in the passenger's colour (the state the old drawing
+  // showed with its belly ellipse).
   var size = bellyColorName ? 56 : 46;
-  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48">'
-    + '<circle cx="15" cy="11" r="6.5" fill="' + col + '" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>'
-    + '<circle cx="33" cy="11" r="6.5" fill="' + col + '" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>'
-    + '<circle cx="15" cy="11" r="2.6" fill="#12240F"/><circle cx="33" cy="11" r="2.6" fill="#12240F"/>'
-    + '<ellipse cx="24" cy="28" rx="19" ry="16.5" fill="' + col + '" stroke="rgba(0,0,0,.25)" stroke-width="1.8"/>'
-    + '<ellipse cx="24" cy="33" rx="11.5" ry="8.5" fill="' + belly + '"/>'
-    + '<ellipse cx="17" cy="21" rx="5.5" ry="3.2" fill="' + light + '" opacity=".8"/>'
-    + '<path d="M17 27 Q24 31.5 31 27" stroke="#12240F" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  var t = BLOB_TINTS[colorName] ? colorName : 'teal';
+  var h = '<span class="frogwrap" style="width:' + size + 'px;height:' + size + 'px"><img class="frogimg" alt="" width="' + size + '" height="' + size + '" src="' + ART + 'sprite-frog-' + t + '.webp" onerror="this.remove()">';
+  if (bellyColorName) h += '<span class="frogbelly" style="background:' + (COLORS[bellyColorName] || '#fff') + '"></span>';
+  return h + '</span>';
 }
 // Chung Một Thân: the shared blob is a WHITE orb wearing the neon visor,
 // ringed by four quarter arcs — one per direction, stroked in the seat
@@ -1617,7 +1653,7 @@ var GAME_CTL = {
   'ne-dan': '🎮 D-Pad: chạy · A: NHẢY · B: lướt',
   'cuop-sao': '🎮 D-Pad: chạy · A: xô rơi sao · B: lướt',
   'giu-vuong-mien': '🎮 D-Pad: chạy · A: xô người giữ · B: lướt',
-  'xe-tank': '🎮 D-Pad: lái xe · A: bắn · B: lướt',
+  'xe-tank': '🎮 D-Pad: lái xe · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ',
   'dat-bom': '🎮 D-Pad: chạy · A: đặt bom',
   'ma-soi': '📱 Điện thoại: chọn hành động mỗi đêm',
   'ca-ngua': '📱 Điện thoại: tung xúc xắc & chọn ngựa',
@@ -1627,7 +1663,7 @@ var GAME_CTL = {
   'chung-mot-than': '🎮 D-Pad: mỗi người lái một hướng của thân chung',
   'day-hop': '🎮 D-Pad: đẩy hộp · A: đẩy mạnh · B: lướt · X (cả đội giữ): đặt lại thùng kẹt',
   'cheo-thuyen': '🎮 A: chèo theo nhịp trống',
-  'thu-thanh': '🎮 D-Pad: di chuyển · A: bắn slime · B: lướt · X: xây/nâng tháp khi đứng trên ô xây',
+  'thu-thanh': '🎮 D-Pad: di chuyển · A: bắn slime · B: lướt · X: xây/nâng tháp khi đứng trên ô xây · Y + hướng: ngắm tại chỗ',
   'nguoi-que': '🎮 D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh/loạt đạn · B: lướt · Y: nhảy · nhặt 🗡️🔫 trên sàn',
   'den-lua-nuoc': '🎮 D-Pad: chạy · A: nhảy',
   'da-bong': '🎮 D-Pad: chạy · A: sút · B: lướt · Y: nhảy',
@@ -1645,7 +1681,7 @@ var GUIDE = {
   'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua · Tia tím cao: đứng yên — nhảy lên là trúng', 'Sao ⭐ rơi giữa sân hồi 1 mạng — và 15 giây cuối là BÃO LAZE'] },
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vàng luôn xuất hiện xa người đang dẫn đầu — và 20 giây cuối là MƯA SAO'] },
   'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
-  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt', phone: 'D-Pad: lái · A: bắn · B: lướt', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
+  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
   'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Phá thùng gỗ rơi vật phẩm: 🔥 lửa dài hơn · 💣 thêm bom · 👟 chạy nhanh hơn', 'Bom nổ hình chữ thập và kích nổ dây chuyền — đừng đứng ở góc chết'] },
   'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Thợ Săn (phòng 7+ người) khi chết được bắn một người cuối cùng — đừng treo nhầm'] },
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy 6, ĐÁ trúng ngựa địch, hoặc đưa ngựa về đích = được thảy thêm lượt. Ba số 6 liên tiếp thì mất lượt', 'Hai ngựa của bạn chung một ô = CHỐT CHẶN: địch không đá được cũng không nhảy qua được. Ô có sao là ô an toàn'] },
@@ -1655,7 +1691,7 @@ var GUIDE = {
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
-  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
+  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
@@ -2307,7 +2343,7 @@ function hostStage(v) {
       h += '<div class="baloo" style="font-size:25px">Cả đội chèo theo nhịp — bấm đúng nhịp vàng mới tiến!</div>';
       h += '<div class="scorebar"><span class="scorechip">🚣 Đã đi: <b id="rowdist">' + Math.round(g.distance || 0) + '</b>/' + (g.course || 400) + ' m</span><span class="scorechip">Nhịp <b id="rowbeat">' + (g.beat || 1) + '</b>/' + (g.beats || 45) + '</span><span class="scorechip" id="syncChip" style="display:none;background:#B7791F;color:#fff">✨ ĐỒNG BỘ ×1.5!</span><span class="scorechip" id="sprintChip" style="display:none;background:#0E7490;color:#fff">🏁 NƯỚC RÚT — nhịp dễ trúng hơn!</span></div>';
       h += '<div class="racebar"><i id="rowprog" style="background:#38BDF8;width:0%"></i><b>Tiến độ về đích</b></div>';
-      h += '<div class="water"><div class="beating" id="beating"></div><div class="aboat" id="aboat" style="left:5%">🚣</div><div class="buoy">🏁</div></div>';
+      h += '<div class="water"><div class="beating" id="beating"></div><div class="aboat" id="aboat" style="left:5%"><img class="boatimg" alt="" style="height:115px;width:auto" src="' + ART + 'sprite-boat.webp" onerror="this.remove()"></div><div class="buoy">🏁</div></div>';
       h += '<div class="tbar"><i data-start="' + g.rowStart + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="scorebar">';
       for (var rI3 = 0; rI3 < v.players.length; rI3++) { var rp3 = v.players[rI3]; h += '<span class="scorechip">' + orbSVG(rp3.color, 26) + ' ' + esc(rp3.name) + ' · trúng nhịp <span id="rowhit-' + rp3.seat + '">' + (g.hits ? (g.hits[rp3.seat] || 0) : 0) + '</span></span>'; }
@@ -2318,7 +2354,7 @@ function hostStage(v) {
       h += '<div class="baloo" style="font-size:25px">Lái xe tăng, bắn hạ đối thủ! Núp sau thùng chắn — đạn không xuyên qua được</div>';
       h += '<div class="afield" id="afield"><div class="aframe" style="left:2.5%;top:4.44%;width:95%;height:91.11%"></div><div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
       if (g.blocks) for (var kI = 0; kI < g.blocks.length; kI++) { var kb = g.blocks[kI]; h += '<div class="ablock' + (kb.soft ? ' soft' : '') + '" style="' + rectStyle(kb) + '"></div>'; }
-      for (var tI2 = 0; tI2 < v.players.length; tI2++) { var tp2 = v.players[tI2]; var fc = g.facing ? g.facing[tp2.seat] : null; var deg = fc ? Math.round(Math.atan2(fc.y, fc.x) * 180 / Math.PI) : 0; h += '<div class="ablob" id="ablob-' + tp2.seat + '" style="left:50%;top:50%;color:' + COLORS[tp2.color] + '"><span class="orbwrap">' + tankSVG(tp2.color, 62) + '<span class="abarrel" id="barrel-' + tp2.seat + '" style="transform:rotate(' + deg + 'deg)"></span></span><div class="aname">' + esc(tp2.name) + '</div><div class="alives" id="alives-' + tp2.seat + '"></div></div>'; }
+      for (var tI2 = 0; tI2 < v.players.length; tI2++) { var tp2 = v.players[tI2]; var fc = g.facing ? g.facing[tp2.seat] : null; var deg = fc ? Math.round(Math.atan2(fc.y, fc.x) * 180 / Math.PI) : 0; h += '<div class="ablob" id="ablob-' + tp2.seat + '" style="left:50%;top:50%;color:' + COLORS[tp2.color] + '"><span class="orbwrap"><span class="tankrot" id="barrel-' + tp2.seat + '" style="transform:rotate(' + deg + 'deg)">' + tankSVG(tp2.color, 62) + '</span></span><div class="aname">' + esc(tp2.name) + '</div><div class="alives" id="alives-' + tp2.seat + '"></div></div>'; }
       h += '</div>';
     }
   } else if (g.id === 'dat-bom') {
@@ -2327,7 +2363,7 @@ function hostStage(v) {
       h += '<div class="afield" id="afield">';
       if (g.hard) for (var hI2 = 0; hI2 < g.hard.length; hI2++) h += '<div class="bhard" style="left:' + (g.hard[hI2][0] * 6.25) + '%;top:' + (g.hard[hI2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
       if (g.soft) for (var sI4 = 0; sI4 < g.soft.length; sI4++) h += '<div class="bsoft" id="bsoft-' + g.soft[sI4][0] + ',' + g.soft[sI4][1] + '" style="left:' + (g.soft[sI4][0] * 6.25) + '%;top:' + (g.soft[sI4][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
-      for (var bI4 = 0; bI4 < v.players.length; bI4++) { var bp4 = v.players[bI4]; h += '<div class="ablob" id="ablob-' + bp4.seat + '" style="left:50%;top:50%;color:' + COLORS[bp4.color] + '">' + orbSVG(bp4.color, 56) + '<div class="aname">' + esc(bp4.name) + '</div><div class="alives" id="alives-' + bp4.seat + '"></div></div>'; }
+      for (var bI4 = 0; bI4 < v.players.length; bI4++) { var bp4 = v.players[bI4]; h += '<div class="ablob" id="ablob-' + bp4.seat + '" style="left:50%;top:50%;color:' + COLORS[bp4.color] + '">' + blobArt(bp4.color, 56) + '<div class="aname">' + esc(bp4.name) + '</div><div class="alives" id="alives-' + bp4.seat + '"></div></div>'; }
       h += '</div>';
     }
   } else if (g.id === 'thu-thanh') {
@@ -2335,8 +2371,8 @@ function hostStage(v) {
       h += '<div class="scorebar"><span class="scorechip">💎 Pha lê: <b id="crystalhp">' + (g.crystal ? g.crystal.hp : 10) + '</b>/10</span><span class="scorechip">🟢 Đã hạ: <b id="killn">' + (g.kills || 0) + '</b> slime</span><span class="scorechip">🌊 Đợt <b id="waven">' + (g.wave || 1) + '</b>/6 · <span id="wavename">' + esc(g.waveName || '') + '</span></span><span class="scorechip" style="background:#B7791F;color:#fff">🪙 Xu chung: <b id="xun">' + (g.xu || 0) + '</b></span></div>';
       h += '<div class="afield" id="afield"><div class="aring" style="width:95%;height:91.1%"></div>';
       (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });
-      h += '<div class="acrystal">💎<div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
-      for (var dI4 = 0; dI4 < v.players.length; dI4++) { var dp4 = v.players[dI4]; var fc2 = g.facing ? g.facing[dp4.seat] : null; var deg2 = fc2 ? Math.round(Math.atan2(fc2.y, fc2.x) * 180 / Math.PI) : 0; h += '<div class="ablob" id="ablob-' + dp4.seat + '" style="left:50%;top:50%;color:' + COLORS[dp4.color] + '"><span class="orbwrap">' + orbSVG(dp4.color, 62) + '<span class="abarrel" id="barrel-' + dp4.seat + '" style="transform:rotate(' + deg2 + 'deg)"></span></span><div class="aname">' + esc(dp4.name) + '</div></div>'; }
+      h += '<div class="acrystal"><img class="crysimg" alt="" style="height:64px;width:auto" src="' + ART + 'sprite-crystal.webp" onerror="this.remove()"><div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
+      for (var dI4 = 0; dI4 < v.players.length; dI4++) { var dp4 = v.players[dI4]; var fc2 = g.facing ? g.facing[dp4.seat] : null; var deg2 = fc2 ? Math.round(Math.atan2(fc2.y, fc2.x) * 180 / Math.PI) : 0; h += '<div class="ablob" id="ablob-' + dp4.seat + '" style="left:50%;top:50%;color:' + COLORS[dp4.color] + '"><span class="orbwrap">' + blobArt(dp4.color, 62) + '<span class="abarrel" id="barrel-' + dp4.seat + '" style="transform:rotate(' + deg2 + 'deg)"></span></span><div class="aname">' + esc(dp4.name) + '</div></div>'; }
       h += '</div>';
     }
   } else if (g.id === 'nguoi-que') {
@@ -2546,7 +2582,7 @@ function hostStage(v) {
     for (var fI4 = 0; fI4 < v.players.length; fI4++) {
       var fp5 = v.players[fI4]; var fb = g.planes ? g.planes[fp5.seat] : null;
       if (!fb) continue;
-      h += '<div class="aplane" id="aplane-' + fp5.seat + '" style="left:' + PX(fb.x) + '%;top:' + PY(fb.y) + '%"><span class="aplaneIc" id="aplaneIc-' + fp5.seat + '" style="color:' + COLORS[fp5.color] + '">\u2708</span><div class="aname">' + esc(fp5.name) + '</div><div class="aboost"><i id="aboost-' + fp5.seat + '" style="width:' + (fb.boost || 0) + '%"></i></div></div>';
+      h += '<div class="aplane" id="aplane-' + fp5.seat + '" style="left:' + PX(fb.x) + '%;top:' + PY(fb.y) + '%"><span class="aplaneIc" id="aplaneIc-' + fp5.seat + '">' + planeArt(fp5.color, 57) + '</span><div class="aname">' + esc(fp5.name) + '</div><div class="aboost"><i id="aboost-' + fp5.seat + '" style="width:' + (fb.boost || 0) + '%"></i></div></div>';
     }
     h += '</div>';
   } else if (g.id === 'da-bong') {
@@ -2561,7 +2597,7 @@ function hostStage(v) {
       if (!sb2) continue;
       h += '<div class="ablob" id="ablob-' + sp2.seat + '" style="left:' + ((sb2.x + 19) / 38 * 100) + '%;top:' + ((sb2.y + 9.6) / 19.2 * 100) + '%">' + bigHeadSVG(sp2.color, sb2.team) + '<div class="aname">' + esc(sp2.name) + '</div></div>';
     }
-    if (g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"></div>';
+    if (g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"><img class="ballimg" alt="" src="' + ART + 'sprite-ball.webp" onerror="this.remove()"></div>';
     if (g.phase === 'goal' && g.goalInfo) {
       var gp8 = g.goalInfo.by ? playerOf(v, g.goalInfo.by) : null;
       h += '<div class="goalbanner">' + (g.goalInfo.golden ? '🌟 BÀN VÀNG! ' : 'GÔÔÔL! ') + (g.goalInfo.team === 'do' ? '🔴' : '🔵') + (g.goalInfo.double ? ' ×2' : '') + '</div>';
@@ -2724,7 +2760,7 @@ function nguaBoardHTML(v, g) {
     var size = many ? 0.52 : 0.8;
     var ox = many ? (idx % 2) * 0.48 : 0.1;
     var oy = many ? Math.floor(idx / 2) * 0.48 : 0.1;
-    h += '<div class="nghorse' + (g.turn === tk.seat && g.phase !== 'ngWin' ? ' turn' : '') + '" style="left:' + ((tk.x + ox) * CELL) + '%;top:' + ((tk.y + oy) * CELL) + '%;width:' + (size * CELL) + '%;height:' + (size * CELL) + '%;background:' + COLORS[owner2.color] + ';font-size:' + (many ? 11 : 14) + 'px">' + (tk.hi + 1) + '</div>';
+    h += '<div class="nghorse' + (g.turn === tk.seat && g.phase !== 'ngWin' ? ' turn' : '') + '" style="left:' + ((tk.x + ox) * CELL) + '%;top:' + ((tk.y + oy) * CELL) + '%;width:' + (size * CELL) + '%;height:' + (size * CELL) + '%"><img class="nghorseimg" alt="" src="' + ART + 'sprite-horse-' + (BLOB_TINTS[owner2.color] ? owner2.color : 'teal') + '.webp" onerror="this.remove()"><span class="ngnum" style="background:' + COLORS[owner2.color] + '">' + (tk.hi + 1) + '</span></div>';
   });
   return h + '</div>';
 }
@@ -3905,7 +3941,7 @@ function patchPositions(v) {
     if (g.id === 'xe-tank' || g.id === 'dat-bom') arenaFX(v, g);
   }
   if (g.id === 'dat-bom') {
-    if (g.bombs) syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.textContent = '\uD83D\uDCA3'; });
+    if (g.bombs) syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.innerHTML = '<img class="bombimg" alt="" src="' + ART + 'sprite-bomb.webp" onerror="this.remove()">'; });
     if (g.doom) syncDyn(g.doom, 'bdoom-', 'bdoom', function (n, it) { n.textContent = '✖'; });
     if (g.items) syncDyn(g.items, 'aitem-', 'aitem', function (n, it) { n.textContent = it.kind === 'flame' ? '🔥' : (it.kind === 'bomb' ? '💣' : '👟'); });
     if (g.soft) {
@@ -4351,7 +4387,7 @@ function pfieldHTML(v, g) {
     if (g.walls) for (var wi = 0; wi < g.walls.length; wi++) h += '<div class="awallseg" style="' + rectStyle(g.walls[wi]) + '"></div>';
     h += '<div class="acrate" id="acrate" style="left:50%;top:50%">📦</div>';
   }
-  if (g.id === 'da-bong' && g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"></div>';
+  if (g.id === 'da-bong' && g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"><img class="ballimg" alt="" src="' + ART + 'sprite-ball.webp" onerror="this.remove()"></div>';
   if (g.id === 'dua-may-bay') {
     (g.clouds || []).forEach(function (c) { h += '<div class="acloud" style="left:' + PX(c.x) + '%;top:' + PY(c.y) + '%">\u26C8\uFE0F</div>'; });
     if (g.myGate) { var mgc = playerOf(v, S.seat); h += '<div class="pgate" style="left:' + PX(g.myGate.x) + '%;top:' + PY(g.myGate.y) + '%;border-color:' + COLORS[mgc ? mgc.color : 0] + '"></div>'; }
@@ -4367,7 +4403,7 @@ function pfieldHTML(v, g) {
   }
   if (g.id === 'thu-thanh') {
     (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });
-    h += '<div class="acrystal">💎<div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
+    h += '<div class="acrystal"><img class="crysimg" alt="" style="height:64px;width:auto" src="' + ART + 'sprite-crystal.webp" onerror="this.remove()"><div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
   }
   if (g.id === 'nguoi-que' && g.platforms) (g.platforms || []).forEach(function (pf) { h += '<div class="fplat' + (pf.oneWay ? ' oneway' : '') + '" style="' + rectStyle(pf) + '"></div>'; });
   if (g.id === 'den-lua-nuoc') {
@@ -4393,8 +4429,9 @@ function pfieldHTML(v, g) {
       if (g.id === 'den-lua-nuoc') { h += '<div class="achar" id="achar-' + p.seat + '" style="left:50%;top:50%">' + orbSVG(p.color, 52) + '<div class="aname">' + esc(p.name) + '</div></div>'; continue; }
       if (g.id === 'ech-op') { h += '<div class="afrog" id="afrog-' + p.seat + '" style="left:50%;top:50%">' + frogSVG(p.color, null) + '<div class="aname">' + esc(p.name) + '</div></div>'; continue; }
       if (g.id === 'nguoi-que') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span id="fig-' + p.seat + '">' + orbSVG(p.color, 62) + '</span><span class="ahand" id="ahand-' + p.seat + '"></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div><div id="dmg-' + p.seat + '"></div></div>'; continue; }
-      if (g.id === 'xe-tank' || g.id === 'dat-bom') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap">' + orbSVG(p.color, 62) + '<span class="abarrel" id="barrel-' + p.seat + '"></span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
-      h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '">' + ((g.id === 'day-ra' || g.id === 'ne-dan' || g.id === 'cuop-sao' || g.id === 'giu-vuong-mien' || g.id === 'day-hop') ? blobArt(p.color, 62) : orbSVG(p.color, 62)) + '<div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>';
+      if (g.id === 'xe-tank') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap"><span class="tankrot" id="barrel-' + p.seat + '">' + tankSVG(p.color, 62) + '</span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
+      if (g.id === 'dat-bom') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap">' + blobArt(p.color, 62) + '<span class="abarrel" id="barrel-' + p.seat + '"></span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
+      h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '">' + ((g.id === 'day-ra' || g.id === 'ne-dan' || g.id === 'cuop-sao' || g.id === 'giu-vuong-mien' || g.id === 'day-hop' || g.id === 'dat-bom' || g.id === 'thu-thanh') ? blobArt(p.color, 62) : orbSVG(p.color, 62)) + '<div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>';
     }
   }
   h += '</div>';
