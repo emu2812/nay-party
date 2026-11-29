@@ -228,6 +228,17 @@ const SHARED_MAZES = [
     { x: -16, y: -4.8, w: 8, h: 1.6 }, { x: 8, y: 3.2, w: 8, h: 1.6 },
     { x: -1, y: 6.4, w: 2, h: 3.2 },
   ],
+  [ // Cột So Le (Round 47): two offset columns force an S-route —
+    // the first hangs from the top, the second rises from the bottom
+    { x: -6, y: -9.6, w: 2, h: 12 }, { x: 4, y: -2.4, w: 2, h: 12 },
+    { x: -14, y: 3, w: 5, h: 1.6 }, { x: 9, y: -5, w: 5, h: 1.6 },
+  ],
+  [ // Ốc Đảo (Round 47): a three-sided island vault at the centre,
+    // open on the right — stars inside are rich but trap-prone
+    { x: -4, y: -3.2, w: 8, h: 1.6 }, { x: -4, y: 1.6, w: 8, h: 1.6 },
+    { x: -4, y: -3.2, w: 1.6, h: 6.4 },
+    { x: -16, y: -9.6, w: 6, h: 1.6 }, { x: 10, y: 8, w: 6, h: 1.6 },
+  ],
 ];
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
 // when >=2 distinct players push it with a summed intent of magnitude
@@ -295,6 +306,22 @@ const TANK_LAYOUTS = [
     { x: -8.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 },
     { x: -1.35, y: -3.4, w: 2.7, h: 1.1, soft: 1 },
     { x: -6.2, y: 3.9, w: 2.7, h: 1.1 }, { x: 3.4, y: -3.9, w: 2.7, h: 1.1 },
+  ],
+  // Layout 5 "Chữ Thập" (Round 47): a plus fortress at the centre —
+  // four lanes in, four pockets behind the arms, two crates to open up
+  [
+    { x: -0.55, y: -2.8, w: 1.1, h: 5.6 }, { x: -2.8, y: -0.55, w: 5.6, h: 1.1 },
+    { x: -13.5, y: -4.5, w: 2.7, h: 1.1 }, { x: 10.8, y: 3.4, w: 2.7, h: 1.1 },
+    { x: -13.5, y: 3.4, w: 2.7, h: 1.1 }, { x: 10.8, y: -4.5, w: 2.7, h: 1.1 },
+    { x: -8.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 },
+  ],
+  // Layout 6 "Hai Hào" (Round 47): two long trench walls with a centre
+  // gate each — three horizontal bands, fights funnel through the gaps
+  [
+    { x: -14, y: -4.5, w: 11, h: 1.1 }, { x: 3, y: -4.5, w: 11, h: 1.1 },
+    { x: -14, y: 3.4, w: 11, h: 1.1 }, { x: 3, y: 3.4, w: 11, h: 1.1 },
+    { x: -1.35, y: -0.55, w: 2.7, h: 1.1 },
+    { x: -8.3, y: -3.4, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: 2.3, w: 2.7, h: 1.1, soft: 1 },
   ],
 ];
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
@@ -465,6 +492,31 @@ const FIGHT_LAYOUTS = [
     { x: 3.4, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
     { x: 8.8, y: -1.13, w: 5, h: 0.5, oneWay: true },
     { x: 6.2, y: -2.45, w: 3.6, h: 0.5, oneWay: true },
+  ],
+  [ // Tháp Đôi (Round 47): two platform towers at the edges and a
+    // low centre stage with a high perch above it
+    { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
+    { x: -13.8, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
+    { x: 8.3, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
+    { x: -12.3, y: -1.13, w: 4.4, h: 0.5, oneWay: true },
+    { x: 7.9, y: -1.13, w: 4.4, h: 0.5, oneWay: true },
+    { x: -11.3, y: -3.76, w: 3.6, h: 0.5, oneWay: true },
+    { x: 7.7, y: -3.76, w: 3.6, h: 0.5, oneWay: true },
+    { x: -2.5, y: 0.9, w: 5, h: 0.5, oneWay: true },
+    { x: -1.8, y: -2.45, w: 3.6, h: 0.5, oneWay: true },
+  ],
+  [ // Cầu Vồng (Round 47): a rainbow arc climbing to a centre peak —
+    // the peak is the sniper perch, the arc steps are the way up
+    { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
+    { x: -13.8, y: 1.5, w: 5, h: 0.5, oneWay: true },
+    { x: 8.8, y: 1.5, w: 5, h: 0.5, oneWay: true },
+    { x: -9.2, y: -0.2, w: 4.4, h: 0.5, oneWay: true },
+    { x: 4.8, y: -0.2, w: 4.4, h: 0.5, oneWay: true },
+    { x: -4.9, y: -1.9, w: 4, h: 0.5, oneWay: true },
+    { x: 0.9, y: -1.9, w: 4, h: 0.5, oneWay: true },
+    { x: -2, y: -3.76, w: 4, h: 0.5, oneWay: true },
+    { x: -7.6, y: -2.45, w: 3.2, h: 0.5, oneWay: true },
+    { x: 4.4, y: -2.45, w: 3.2, h: 0.5, oneWay: true },
   ],
 ];
 // First four are the original 4-player spawns (x*4/3); players 5-8

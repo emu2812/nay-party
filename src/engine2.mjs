@@ -212,10 +212,10 @@ function beginRound(room) {
     });
   } else if (g.id === 'day-ra') {
     g.phase = 'arena';
-    g.arenaVariant = layoutPick(room, 'day-ra', 4);
-    g.arenaR = g.arenaVariant === 1 ? ARENA_R0 - 2.5 : ARENA_R0;
-    g.shrinkEvery = g.arenaVariant === 1 ? 20 : 26; // Round 43: ring closes ~25% faster (was 24/32)
-    g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : 0);
+    g.arenaVariant = layoutPick(room, 'day-ra', 5);
+    g.arenaR = g.arenaVariant === 1 ? ARENA_R0 - 2.5 : (g.arenaVariant === 4 ? ARENA_R0 - 1.5 : ARENA_R0); // Round 47: variant 4 'Chảo lửa' — mid-size ring, thin centre pillar, fast shrink
+    g.shrinkEvery = g.arenaVariant === 1 || g.arenaVariant === 4 ? 20 : 26; // Round 43: ring closes ~25% faster (was 24/32)
+    g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : (g.arenaVariant === 4 ? 1.8 : 0));
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + ARENA_MS;
     g.blobs = {}; g.elimOrder = []; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
     room.players.forEach((p, i) => {
@@ -232,7 +232,7 @@ function beginRound(room) {
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + DODGE_MS;
     g.blobs = {}; g.lasers = []; g.laserSeq = 0; g.spawnIn = 20; g.elimOrder = []; g.elimTick = {};
     g.star = null; g.starIn = 200; g.starT = 0;
-    g.dodgeVar = layoutPick(room, 'ne-dan', 3); g.laserWarn = g.dodgeVar === 2 ? 9 : LASER_WARN_TICKS;
+    g.dodgeVar = layoutPick(room, 'ne-dan', 4); g.laserWarn = g.dodgeVar === 2 ? 9 : LASER_WARN_TICKS;
     g.botIntent = {}; g.dashCd = {}; g.jumpCd = {}; g.shoveCd = {}; preservePads(room); g.invuln = {};
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
@@ -248,7 +248,7 @@ function beginRound(room) {
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + STEAL_MS;
     g.blobs = {}; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
     g.stars = []; g.starSeq = 0; g.goldIn = GOLD_EVERY_TICKS; g.banked = {};
-    g.stealVar = layoutPick(room, 'cuop-sao', 3); g.showerIn = 420;
+    g.stealVar = layoutPick(room, 'cuop-sao', 4); g.showerIn = 420;
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
       g.blobs[p.seat] = {
@@ -334,7 +334,7 @@ function beginRound(room) {
     g.hardCells = []; g.softCells = []; g.bombs = []; g.bombSeq = 0; g.blasts = [];
     g.stats = {}; g.items = []; g.itemSeq = 0;
     room.players.forEach((p) => { g.stats[p.seat] = { range: 2, maxBombs: 1, speedMul: 1 }; });
-    g.bomLayout = layoutPick(room, 'dat-bom', 5);
+    g.bomLayout = layoutPick(room, 'dat-bom', 7);
     const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.04 : BOM_SOFT_P; // Round 43: base density rose to 0.78
     for (let r = 0; r < BOM_ROWS; r++) {
       for (let c = 0; c < BOM_COLS; c++) {
@@ -352,7 +352,7 @@ function beginRound(room) {
     g.slimes = []; g.slimeSeq = 0; g.kills = 0; g.spawnIn = 16;
     g.xu = 0; g.wave = 0; g.bossSpawned = false; g.buyPrevX = {}; g.lastBuyAt = -999;
     g.pads = DEF_PADS.map((pd) => ({ x: pd.x, y: pd.y, type: pd.type, level: 0, cd: 0 }));
-    g.defVar = layoutPick(room, 'thu-thanh', 3);
+    g.defVar = layoutPick(room, 'thu-thanh', 4);
   } else if (g.id === 'nguoi-que') {
     g.layout = layoutPick(room, 'nguoi-que', FIGHT_LAYOUTS.length);
     g.plats = FIGHT_LAYOUTS[g.layout];
@@ -441,8 +441,8 @@ function beginRound(room) {
     g.phase = 'fly';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FLY_MS;
     g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [], rings: [flyRingPos(), flyRingPos(), flyRingPos()], leadSeat: null };
-    g.flyVar = layoutPick(room, 'dua-may-bay', 4);
-    const nClouds = g.flyVar === 1 ? 10 : g.flyVar === 2 ? 9 : g.flyVar === 3 ? 13 : 7; // Round 43: +2 clouds each
+    g.flyVar = layoutPick(room, 'dua-may-bay', 5);
+    const nClouds = g.flyVar === 1 ? 10 : g.flyVar === 2 ? 9 : g.flyVar === 3 ? 13 : g.flyVar === 4 ? 16 : 7; // Round 43: +2 clouds each; Round 47: variant 4 'Mây dày' packs 16
     for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 3.6 });
     room.players.forEach((p, i) => {
       g.blobs[p.seat] = { x: -12 + i * (24 / Math.max(1, room.players.length - 1 || 1)), y: 7.6, vx: 0, vy: 0, gates: 0, boost: 100, stun: 0, fin: 0, alive: true };
@@ -492,7 +492,7 @@ function beginRound(room) {
     g.score = { do: 0, xanh: 0 };
     g.lastTouch = null; g.goalInfo = null;
     g.goldenGoal = false; g.goldenScored = false; g.lastHeader = null;
-    g.soccerVar = layoutPick(room, 'da-bong', 2); g.ice = g.soccerVar === 1;
+    g.soccerVar = layoutPick(room, 'da-bong', 3); g.ice = g.soccerVar === 1;
     room.players.forEach((p) => {
       g.blobs[p.seat] = { x: 0, y: 7.1, vx: 0, vy: 0, ground: true, lives: 0, alive: true };
       g.face[p.seat] = p.seat % 2 === 1 ? 1 : -1;
@@ -1017,8 +1017,8 @@ function simulateDodgeTick(room) {
     // telegraph for only 9 ticks (see laserWarn at setup).
     const dv = g.dodgeVar || 0;
     const storm = g.tickCount > 1440; // last 15s of 105s: BAO LAZE
-    const dblAt = dv === 1 ? 160 : dv === 2 ? 224 : 256; // Round 43: doubles start earlier
-    const dblP = storm ? 0.75 : (dv === 1 ? 0.6 : 0.5); // Round 43: doubles likelier
+    const dblAt = dv === 1 ? 160 : dv === 2 ? 224 : dv === 3 ? 0 : 256; // Round 43: doubles start earlier; Round 47: variant 3 'Song tia' doubles from the first beam
+    const dblP = storm ? 0.75 : (dv === 1 ? 0.6 : dv === 3 ? 0.35 : 0.5); // Round 43: doubles likelier
     if (g.tickCount > dblAt && Math.random() < dblP) spawnLaser(room);
     // Composed patterns (Round 41): a PARALLEL PAIR (same axis, offset
     // +-3.4 — slip between them or around) from 40s, and a CROSS (one
@@ -1342,7 +1342,7 @@ function spawnStar(room, gold) {
   const st = { id: g.starSeq, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, gold: !!gold, pickAt: g.tickCount };
   // Variant 1 "Sao Bay": the gold star drifts in a slow circle around
   // its spawn point — worth 3, but you have to chase it.
-  if (st.gold && g.stealVar === 1) { st.ax = st.x; st.ay = st.y; st.da = rand(0, Math.PI * 2); }
+  if ((st.gold && g.stealVar === 1) || g.stealVar === 3) { st.ax = st.x; st.ay = st.y; st.da = rand(0, Math.PI * 2); } // Round 47: variant 3 'Sao trôi' anchors EVERY star
   g.stars.push(st);
 }
 function botBrainSteal(room, p) {
@@ -1407,9 +1407,9 @@ function simulateStealTick(room) {
     }
   });
   // Variant drift + showers (Round 34).
-  if (g.stealVar === 1) {
+  if (g.stealVar === 1 || g.stealVar === 3) {
     (g.stars || []).forEach((s) => {
-      if (s.gold && s.ax != null) {
+      if (s.ax != null && (s.gold || g.stealVar === 3)) {
         s.x = Math.round((s.ax + Math.cos(s.da + g.tickCount * 0.021) * 1.6) * 100) / 100;
         s.y = Math.round((s.ay + Math.sin(s.da + g.tickCount * 0.021) * 1.6) * 100) / 100;
       }
@@ -1736,12 +1736,16 @@ const BOX_LAYOUTS = [
     { x: -4.8, y: -0.75, w: 1.5, h: 2.85 }, { x: 3.3, y: -0.75, w: 1.5, h: 2.85 }, { x: -3.3, y: 2.1, w: 8.1, h: 0.85 } ] },
   { par: 32, crate: { x: -13, y: -6 }, goal: { x: 11, y: 5, w: 4, h: 2.2 }, walls: [
     { x: -16, y: -1.6, w: 12, h: 0.85 }, { x: 4, y: 0.75, w: 12, h: 0.85 } ] },
-  { par: 28, crate: { x: 0, y: 6.5 }, goal: { x: -2.1, y: -9, w: 4.3, h: 2.25 }, walls: [
+  { par: 28, crate: { x: 0, y: 6.5 }, goal: { x: -2.1, y: -8.2, w: 4.3, h: 2.25 }, walls: [
     { x: -5, y: -1.5, w: 1.2, h: 5 }, { x: 3.8, y: -1.5, w: 1.2, h: 5 } ] },
-  { par: 36, crate: { x: -14.5, y: 7 }, goal: { x: 12.5, y: -8.8, w: 4, h: 2.2 }, walls: [
-    { x: -3, y: -0.4, w: 6, h: 0.85 }, { x: -13, y: 2, w: 0.9, h: 5 } ] },
-  { par: 40, crate: { x: 13.5, y: -7 }, goal: { x: -14, y: 6.8, w: 4, h: 2.2 }, walls: [
-    { x: -6, y: -8.6, w: 0.9, h: 6 }, { x: 2, y: 2.4, w: 0.9, h: 6 }, { x: -3, y: -0.4, w: 6, h: 0.85 } ] },
+  { par: 36, crate: { x: -13.4, y: 7 }, goal: { x: 12.5, y: -8.4, w: 4, h: 2.2 }, walls: [
+    { x: -3, y: -0.4, w: 6, h: 0.85 }, { x: -10.5, y: 3.6, w: 5, h: 0.85 } ] },
+  { par: 40, crate: { x: 13.5, y: -7 }, goal: { x: -14, y: 4.6, w: 4, h: 2.2 }, walls: [
+    { x: -6, y: -8.6, w: 0.9, h: 6 }, { x: 2, y: 1.2, w: 0.9, h: 3.4 }, { x: -3, y: -0.4, w: 6, h: 0.85 } ] },
+  { par: 44, crate: { x: -12, y: 6 }, goal: { x: 11.5, y: -8.2, w: 4, h: 2.2 }, walls: [
+    { x: -16, y: 2.2, w: 19, h: 0.85 }, { x: -3, y: -4.2, w: 19, h: 0.85 } ] },
+  { par: 30, crate: { x: 0, y: 7 }, goal: { x: -2.1, y: -8.2, w: 4.3, h: 2.25 }, walls: [
+    { x: -1.5, y: -1, w: 3, h: 2 }, { x: -9, y: -0.4, w: 0.9, h: 4 }, { x: 8.1, y: -0.4, w: 0.9, h: 4 } ] },
 ];
 function loadBoxLayout(room) {
   const g = room.game;
@@ -2243,6 +2247,18 @@ function bomColOf(x) { return Math.max(0, Math.min(BOM_COLS - 1, Math.floor((x +
 function bomRowOf(y) { return Math.max(0, Math.min(BOM_ROWS - 1, Math.floor((y + 9) / 2))); }
 function bomIsHard(g, c, r) {
   const lay = g && g.bomLayout ? g.bomLayout : 0;
+  if (lay === 6) {
+    // "Hành Lang" (Round 47): two corridor walls (rows 2/6) with a
+    // centre gate each, plus three posts in the middle band — long
+    // lanes to fight along, gates to ambush at (23 cells).
+    return ((r === 2 || r === 6) && ((c >= 1 && c <= 5) || (c >= 9 && c <= 13))) || (r === 4 && (c === 3 || c === 7 || c === 11));
+  }
+  if (lay === 5) {
+    // "Kim Tự Tháp" (Round 47): a diamond ring of pillars around the
+    // centre (diagonal gates in and out) + the four classic corner
+    // pillars (16 cells).
+    return (r === 2 && c >= 6 && c <= 8) || (r === 3 && (c === 5 || c === 9)) || (r === 4 && (c === 4 || c === 10)) || (r === 5 && (c === 5 || c === 9)) || (r === 6 && c >= 6 && c <= 8) || (r === 1 && (c === 1 || c === 13)) || (r === 7 && (c === 1 || c === 13));
+  }
   if (lay === 4) {
     // "Xương Cá" (Round 42): offset ribs — pillars on odd columns of
     // the even inner rows, a herringbone of cover (21 cells).
@@ -2376,21 +2392,24 @@ function simulateBomberTick(room) {
   // collision, blasts and bot pathing all respect them), soft cells
   // under them are crushed, and standing on one when it lands (or
   // wandering onto one) costs a hit through the normal damage path.
-  if (!g.doomSet) { g.doomSet = new Set(); g.doomCells = []; g.doomRing = 0; g.doomNext = 1280; }
+  // Round 47: the doom registry is a plain object map, NOT a Set —
+  // game state survives JSON save/restore (DO hibernation), and a Set
+  // came back as {} and crashed the tick (its .has is not a function).
+  if (!g.doomMap) { g.doomMap = {}; g.doomCells = []; g.doomRing = 0; g.doomNext = 1280; }
   if (g.tickCount >= g.doomNext && g.doomRing < 4) {
     const ring = g.doomRing; g.doomRing += 1; g.doomNext += 96;
     const hardNow = new Set(g.hardCells.map(([c, r]) => c + ',' + r));
     for (let c = 0; c < BOM_COLS; c++) for (let r = 0; r < BOM_ROWS; r++) {
       if (Math.min(c, BOM_COLS - 1 - c, r, BOM_ROWS - 1 - r) !== ring) continue;
       const key = c + ',' + r;
-      if (hardNow.has(key) || g.doomSet.has(key)) continue;
-      g.doomSet.add(key); g.doomCells.push([c, r]); g.hardCells.push([c, r]);
+      if (hardNow.has(key) || g.doomMap[key]) continue;
+      g.doomMap[key] = 1; g.doomCells.push([c, r]); g.hardCells.push([c, r]);
       g.softCells = g.softCells.filter(([sc, sr]) => !(sc === c && sr === r));
     }
   }
-  if (g.doomSet.size) room.players.forEach((p) => {
+  if (g.doomCells.length) room.players.forEach((p) => {
     const b = g.blobs[p.seat];
-    if (b && b.alive && (g.invuln[p.seat] || 0) <= 0 && g.doomSet.has(bomColOf(b.x) + ',' + bomRowOf(b.y))) damageBlob(room, p.seat);
+    if (b && b.alive && (g.invuln[p.seat] || 0) <= 0 && g.doomMap[bomColOf(b.x) + ',' + bomRowOf(b.y)]) damageBlob(room, p.seat);
   });
   // A bomb turns solid only once nobody stands on its cell, so the
   // planter can always walk off their own fresh bomb.
@@ -3876,6 +3895,9 @@ const DEF_WAVE_MIX = [
   [['basic', 35], ['fast', 25], ['armor', 15], ['split', 10], ['ghost', 15]],
   [['basic', 30], ['fast', 25], ['armor', 15], ['split', 10], ['ghost', 20]],
 ];
+// Round 47: variant 3 'Slime tách đôi' ignores the wave table — every
+// wave rolls on this split-heavy mix, so the field floods with smalls.
+const DEF_MIX_SPLIT = [['basic', 40], ['fast', 20], ['split', 40]];
 const DEF_PADS = [
   { x: -2.3, y: -2.3, type: 'gun' }, { x: 2.3, y: -2.3, type: 'cannon' },
   { x: -2.3, y: 2.3, type: 'ice' }, { x: 2.3, y: 2.3, type: 'gun' },
@@ -3897,7 +3919,7 @@ function defSpawnSlime(room, type, x, y) {
   return sl;
 }
 function defPickType(g) {
-  const mix = DEF_WAVE_MIX[defWaveOf(g)];
+  const mix = g.defVar === 3 ? DEF_MIX_SPLIT : DEF_WAVE_MIX[defWaveOf(g)];
   let roll = Math.random() * 100, acc = 0;
   for (const [type, w] of mix) { acc += w; if (roll < acc) return type; }
   return 'basic';
@@ -4694,7 +4716,7 @@ function simulateSoccerTick(room) {
     }
     if (it.jump && b.ground) { b.vy = -SOCCER_JUMP; b.ground = false; }
     if (it.kick && g.kickCd[seat] <= 0) soccerKick(room, seat);
-    platStep(b, SOCCER_SOLIDS, SOCCER_GRAV, PLAT_MAXFALL);
+    platStep(b, SOCCER_SOLIDS, g.soccerVar === 2 ? SOCCER_GRAV * 0.6 : SOCCER_GRAV, PLAT_MAXFALL); // Round 47: variant 2 'Mặt trăng' — low gravity, floaty jumps
   });
   stepSoccerBall(room);
   snapshotPad(room);
@@ -4722,7 +4744,7 @@ function stepSoccerBall(room) {
   const g = room.game;
   const ball = g.ball;
   if (!ball) return;
-  ball.vy = Math.min(0.65, ball.vy + SOCCER_BALL_GRAV);
+  ball.vy = Math.min(0.65, ball.vy + (g.soccerVar === 2 ? SOCCER_BALL_GRAV * 0.5 : SOCCER_BALL_GRAV)); // Round 47: moon board — the ball hangs in the air
   ball.x += ball.vx;
   ball.y += ball.vy;
   for (const s of SOCCER_SOLIDS) {
@@ -5531,6 +5553,7 @@ function gameView(room, role, seat, t) {
     v.arenaR = g.arenaR;
     v.pillar = g.pillar || 0;
     v.arenaVariant = g.arenaVariant || 0;
+    v.layoutName = ['Cổ điển', 'Vòng nhỏ', 'Trụ giữa', 'Trụ lớn', 'Chảo lửa'][g.arenaVariant || 0];
     v.blobs = {};
     room.players.forEach((p) => {
       const b = g.blobs ? g.blobs[p.seat] : null;
@@ -5546,7 +5569,7 @@ function gameView(room, role, seat, t) {
     v.lasers = (g.lasers || []).map((L) => ({ id: L.id, axis: L.axis, pos: L.pos, kind: L.kind, state: L.state, track: L.track || 0 }));
     v.star = g.star ? { x: g.star.x, y: g.star.y } : null;
     v.storm = g.tickCount > 1440;
-    v.layoutName = ['Cổ điển', 'Dồn dập', 'Chớp nhoáng'][g.dodgeVar || 0];
+    v.layoutName = ['Cổ điển', 'Dồn dập', 'Chớp nhoáng', 'Song tia'][g.dodgeVar || 0];
   } else if (g.id === 'cuop-sao') {
     v.arenaR = ARENA_R0;
     v.blobs = {};
@@ -5556,7 +5579,7 @@ function gameView(room, role, seat, t) {
     });
     v.stars = (g.stars || []).map((s) => ({ id: s.id, x: s.x, y: s.y, gold: s.gold }));
     v.starStorm = g.tickCount > 880;
-    v.layoutName = ['Cổ điển', 'Sao bay', 'Mưa sao'][g.stealVar || 0];
+    v.layoutName = ['Cổ điển', 'Sao bay', 'Mưa sao', 'Sao trôi'][g.stealVar || 0];
     v.banked = g.banked;
     if (seat) v.mine = g.banked[seat] || 0;
   } else if (g.id === 'giu-vuong-mien') {
@@ -5578,7 +5601,7 @@ function gameView(room, role, seat, t) {
     v.hearts = g.hearts;
     v.checks = g.checks;
     v.walls = g.mazeWalls || null;
-    v.layoutName = ['Cổ điển', 'Rào chữ thập', 'Đường xoáy', 'Rào chữ T'][g.mazeVar || 0];
+    v.layoutName = ['Cổ điển', 'Rào chữ thập', 'Đường xoáy', 'Rào chữ T', 'Cột so le', 'Ốc đảo'][g.mazeVar || 0];
     v.swapFlash = g.swapFlashUntil > g.tickCount ? 1 : 0;
     v.crashSeats = g.lastCrash && g.lastCrash.until > g.tickCount ? g.lastCrash.seats : null;
     v.balls = (g.balls || []).map((b) => ({ x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: Math.round(b.vx * 100) / 100, vy: Math.round(b.vy * 100) / 100 }));
@@ -5621,7 +5644,7 @@ function gameView(room, role, seat, t) {
     v.blobs = blobsView(room);
     v.facing = facingView(room);
     v.blocks = g.tankBlocks || TANK_BLOCKS;
-    v.layoutName = ['Cổ điển', 'Mê cung', 'Pháo đài', 'Kho gỗ', 'Đại mê cung'][g.tankLayout || 0];
+    v.layoutName = ['Cổ điển', 'Mê cung', 'Pháo đài', 'Kho gỗ', 'Đại mê cung', 'Chữ thập', 'Hai hào'][g.tankLayout || 0];
     v.tankLayout = g.tankLayout || 0;
     v.shells = shellsView(room);
   } else if (g.id === 'dat-bom') {
@@ -5629,7 +5652,7 @@ function gameView(room, role, seat, t) {
     v.blobs = blobsView(room);
     v.hard = g.hardCells;
     v.bomLayout = g.bomLayout || 0;
-    v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây', 'Xương cá'][g.bomLayout || 0];
+    v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây', 'Xương cá', 'Kim tự tháp', 'Hành lang'][g.bomLayout || 0];
     v.soft = g.softCells;
     v.doom = (g.doomCells || []).map(([c, r]) => ({ id: c + ',' + r, x: bomCellX(c), y: bomCellY(r) }));
     v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS) }));
@@ -5716,7 +5739,7 @@ function gameView(room, role, seat, t) {
     }
   } else if (g.id === 'dua-may-bay') {
     v.planes = {}; v.gatesMap = {}; v.gatesDone = {};
-    v.layoutName = ['Cổ điển', 'Nhiều mây', 'Cổng xa', 'Bão tố'][g.flyVar || 0];
+    v.layoutName = ['Cổ điển', 'Nhiều mây', 'Cổng xa', 'Bão tố', 'Mây dày'][g.flyVar || 0];
     if (g.blobs) room.players.forEach((p) => { const b = g.blobs[p.seat]; if (b) { v.planes[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: b.vx || 0, vy: b.vy || 0, gates: b.gates, boost: Math.round(b.boost), stun: b.stun || 0, fin: b.fin || 0 }; v.gatesDone[p.seat] = b.gates; } });
     if (g.fly) { v.clouds = g.fly.clouds; room.players.forEach((p) => { if (g.fly.gates[p.seat]) v.gatesMap[p.seat] = g.fly.gates[p.seat]; }); v.finOrder = g.fly.finOrder; v.rings = g.fly.rings || []; v.leadSeat = g.fly.leadSeat || null;
       v.positions = room.players.map((p) => p.seat).sort((a, b2) => flyCourseDist(room, b2) - flyCourseDist(room, a)); }
@@ -5774,7 +5797,7 @@ function gameView(room, role, seat, t) {
     v.facing = facingView(room);
     v.shells = shellsView(room);
     v.slimes = (g.slimes || []).map((s) => ({ id: s.id, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, hp: s.hp, maxHp: s.maxHp, big: s.big, type: s.type || 'basic', vis: s.type === 'ghost' ? defGhostVis(s, g.tickCount) : true, vx: Math.round((s.vx || 0) * 100) / 100, vy: Math.round((s.vy || 0) * 100) / 100 }));
-    v.layoutName = ['Cổ điển', 'Slime nhanh', 'Slime giáp nặng'][g.defVar || 0];
+    v.layoutName = ['Cổ điển', 'Slime nhanh', 'Slime giáp nặng', 'Slime tách đôi'][g.defVar || 0];
     v.crystal = g.crystal ? { hp: g.crystal.hp, max: DEF_CRYSTAL_HP } : null;
     v.kills = g.kills;
     v.xu = g.xu || 0;
@@ -5801,7 +5824,7 @@ function gameView(room, role, seat, t) {
     });
     v.weapons = (g.weapons || []).filter((w) => !w.taken).map((w) => ({ id: w.id, kind: w.kind, x: w.x, y: w.y }));
     v.booms = (g.booms || []).filter((bo) => bo.until > t).map((bo) => ({ id: bo.id, x: Math.round(bo.x * 100) / 100, y: Math.round(bo.y * 100) / 100 }));
-    v.layoutName = ['Cổ điển', 'Sàn lệch', 'Sàn hẹp', 'Sàn bậc thang'][g.layout || 0];
+    v.layoutName = ['Cổ điển', 'Sàn lệch', 'Sàn hẹp', 'Sàn bậc thang', 'Tháp đôi', 'Cầu vồng'][g.layout || 0];
     v.bullets = (g.bullets || []).map((bl) => ({ id: bl.id, x: Math.round(bl.x * 100) / 100, y: Math.round(bl.y * 100) / 100, vx: bl.vx, vy: bl.vy }));
     if (seat != null) v.myDmg = g.dmg[seat] || 0;
   } else if (g.id === 'den-lua-nuoc') {
@@ -5842,7 +5865,7 @@ function gameView(room, role, seat, t) {
     });
     v.ball = g.ball ? { x: Math.round(g.ball.x * 100) / 100, y: Math.round(g.ball.y * 100) / 100, vx: Math.round(g.ball.vx * 100) / 100, vy: Math.round(g.ball.vy * 100) / 100 } : null;
     v.scoreboard = { do: (g.score && g.score.do) || 0, xanh: (g.score && g.score.xanh) || 0 };
-    v.ice = !!g.ice; v.layoutName = g.ice ? 'Sân băng' : 'Cổ điển';
+    v.ice = !!g.ice; v.layoutName = g.ice ? 'Sân băng' : (g.soccerVar === 2 ? 'Mặt trăng' : 'Cổ điển');
     v.goalInfo = g.phase === 'goal' ? g.goalInfo : null;
     v.goldenGoal = !!g.goldenGoal;
     v.doubleTime = !g.goldenGoal && g.phase === 'soccer' && (g.endsAt - t) <= 25000 && (g.endsAt - t) > 0;
