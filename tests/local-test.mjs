@@ -1218,7 +1218,7 @@ async function main() {
   assert(tv.game.blobs[1].x === 7.33 && tv.game.blobs[1].y === 0 && tv.game.blobs[2].x === -7.33 && tv.game.blobs[2].y === 0,
     'tank: spawns face each other across the arena');
   assert(tv.game.facing[1].x === -1 && tv.game.facing[1].y === 0, 'tank: seat 1 starts aimed at the centre');
-  assert(tv.game.blocks.length === [6, 10, 8, 11, 10][tv.game.tankLayout || 0] /* Round 42: user ordered denser boards (+2 obstacles per tank layout) + layout 4 Đại Mê Cung (10) */, 'tank: cover blocks match the dealt layout (' + (tv.game.tankLayout || 0) + ')');
+  assert(tv.game.blocks.length === [8, 12, 10, 13, 12][tv.game.tankLayout || 0] /* Round 43: +2 blocks per layout again (user: boards still too sparse); counts are dealt values after spawn-culling (blocks within ~2.5u of a spawn are removed) */, 'tank: cover blocks match the dealt layout (' + (tv.game.tankLayout || 0) + ')');
   // Fire once down the clear spawn lane: the shell leaves at
   // (6.13,0), flies 1.2/tick, and the target at -7.33 is first
   // within the 1.0 hit radius on tick ~11.
@@ -1601,8 +1601,8 @@ async function main() {
   let fv = await pumpD(fqDrv, 125, (s) => s.game && s.game.phase === 'fight', 'fight begins');
   assert(fv.game.blobs[1].x === -8 && fv.game.blobs[1].y === 3.6 && fv.game.blobs[1].lives === 3 && fv.game.blobs[1].dmg === 0,
     'fight: seat 1 spawns on the main floor at (-8, 3.6) with 3 lives and 0% damage');
-  assert(fv.game.blobs[2].x === -2.7 && fv.game.blobs[2].y === 3.6 && fv.game.platforms.length === 5,
-    'fight: seat 2 spawns at (-2.7, 3.6); the stage carries 5 platforms /* Round 42: +1 high platform per layout */');
+  assert(fv.game.blobs[2].x === -2.7 && fv.game.blobs[2].y === 3.6 && fv.game.platforms.length === 6,
+    'fight: seat 2 spawns at (-2.7, 3.6); the stage carries 6 platforms /* Round 43: +1 mid-high platform per layout (Round 42 added the high one) */');
   fv = await padTicksO(fqDrv, fq1.playerToken, { u: true }, 1);
   await fqDrv.pAct(fq1.playerToken, { action: 'pad', pad: {} });
   assert(fv.game.blobs[1].y === 1.66 && fv.game.blobs[1].ground === false,
@@ -2749,8 +2749,8 @@ async function main() {
       const T1 = j1.playerToken, T2 = j2.playerToken;
       await drv.act({ action: 'startGame', game: 'ech-op' });
       let v = await pumpD(drv, 125, (s) => s.game && s.game.phase === 'frog', 'frog begins');
-      assert(v.game.chamber === 1 && v.game.hearts === 5 && v.game.fliesTotal === 9 && FU(v, 1).x === -13.5 && FU(v, 2).x === -11.9,
-        'frog: chamber 1 starts with 5 hearts, 9 flies across the run, frogs at their starts');
+      assert(v.game.chamber === 1 && v.game.hearts === 4 && v.game.fliesTotal === 9 /* Round 43: FROG_HEARTS 5 -> 4 (harder co-op) */ && FU(v, 1).x === -13.5 && FU(v, 2).x === -11.9,
+        'frog: chamber 1 starts with 4 hearts, 9 flies across the run, frogs at their starts');
       // Chamber 1: swallow, carry-jump the wide strip, spit.
       v = await until2U(drv, T1, { r: true }, null, null, (s) => FU(s, 1).x >= FU(s, 2).x - 1.0, 'p1 beside p2');
       await pulseU(drv, T1, { b: true });
@@ -2762,14 +2762,14 @@ async function main() {
         'frog: phone views agree (myState carry/in, passenger/carrier seats)');
       v = await until2U(drv, T1, { r: true }, null, null, (s) => FU(s, 1).x >= -3.2, 'to strip edge');
       v = await jumpRunU(drv, T1, { r: true }, null, (s) => FU(s, 1).ground && FU(s, 1).x > 2.6, 'carry jump lands');
-      assert(v.game.hearts === 5 && v.game.fliesEaten >= 2,
-        'frog: the carrier jump clears the 5.2-wide strip untouched (hearts 5) and eats the mid-strip fly, flies ' + v.game.fliesEaten);
+      assert(v.game.hearts === 4 && v.game.fliesEaten >= 2,
+        'frog: the carrier jump clears the 5.2-wide strip untouched (hearts 4) and eats the mid-strip fly, flies ' + v.game.fliesEaten);
       await pulseU(drv, T1, { b: true });
       for (let i = 0; i < 6; i++) v = await step2U(drv, null, null, null, null);
       assert(FU(v, 2).state === 'free' && FU(v, 2).x > 3.2,
         'frog: B again spits the passenger out on the far side, free at x ' + FU(v, 2).x);
       v = await until2U(drv, T1, { r: true }, T2, { r: true }, (s) => s.game && s.game.chamber === 2 && s.game.phase === 'frog', 'chamber 2');
-      assert(v.game.hearts === 5, 'frog: chamber 1 completed with all 5 hearts intact');
+      assert(v.game.hearts === 4, 'frog: chamber 1 completed with all 4 hearts intact');
       // Chamber 2: jump the small strip, push the crate to the plateau, climb.
       v = await until2U(drv, T1, { r: true }, null, null, (s) => FU(s, 1).x >= -7.1, 'ch2 to strip');
       v = await jumpRunU(drv, T1, { r: true }, null, (s) => FU(s, 1).ground && FU(s, 1).x > -4.2, 'ch2 strip jump');
@@ -2786,14 +2786,14 @@ async function main() {
       v = await jumpRunU(drv, T2, { r: true }, T1, (s) => FU(s, 2).ground && FU(s, 2).y < 6.0 && FU(s, 2).y > 4.9, 'ch2 p2 onto crate');
       v = await jumpRunU(drv, T2, { r: true }, T1, (s) => FU(s, 2).ground && FU(s, 2).y < 3.9, 'ch2 p2 onto plateau');
       v = await until2U(drv, T2, { r: true }, T1, {}, (s) => s.game && s.game.chamber === 3 && s.game.phase === 'frog', 'chamber 3');
-      assert(v.game.hearts === 5, 'frog: chamber 2 completed with all 5 hearts intact');
+      assert(v.game.hearts === 4, 'frog: chamber 2 completed with all 4 hearts intact');
       // Chamber 3: carry strip A, glide the crate across strip B, climb.
       await pulseU(drv, T1, { b: true });
       v = await drv.state();
       assert(FU(v, 1).state === 'carry' && FU(v, 2).state === 'in', 'frog: chamber 3 opens with another swallow');
       v = await until2U(drv, T1, { r: true }, null, null, (s) => FU(s, 1).x >= -10.1, 'ch3 to strip A edge');
       v = await jumpRunU(drv, T1, { r: true }, null, (s) => FU(s, 1).ground && FU(s, 1).x > -4.3, 'ch3 carry jump A');
-      assert(v.game.hearts === 5, 'frog: strip A crossed by carrier jump, hearts still 5');
+      assert(v.game.hearts === 4, 'frog: strip A crossed by carrier jump, hearts still 4');
       await pulseU(drv, T1, { b: true });
       for (let i = 0; i < 6; i++) v = await step2U(drv, null, null, null, null);
       v = await until2U(drv, T1, { r: true }, null, null, (s) => s.game.crates[0].x >= 8.2, 'ch3 push crate');

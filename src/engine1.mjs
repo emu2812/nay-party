@@ -208,18 +208,25 @@ const SHARED_TIERS = [[15, 'vang'], [10, 'bac'], [6, 'dong']];
 // Chung Một Thân hedge mazes (Round 41, Bloop Four-Legged port):
 // top-left rects in the wide field, same shape as TANK_BLOCKS.
 const SHARED_MAZES = [
-  [], // Cổ điển: the open field (first match in a room, like every game)
+  [ // Cổ điển (Round 43: no longer an empty field — four corner
+    // hedges make pockets without closing the middle)
+    { x: -16, y: -9.6, w: 6, h: 1.6 }, { x: 10, y: -9.6, w: 6, h: 1.6 },
+    { x: -16, y: 8, w: 6, h: 1.6 }, { x: 10, y: 8, w: 6, h: 1.6 },
+  ],
   [ // Rào chữ thập: a plus of hedges with a free centre crossroads
     { x: -1, y: -9.6, w: 2, h: 6 }, { x: -1, y: 3.6, w: 2, h: 6 },
     { x: -16, y: -1, w: 10, h: 2 }, { x: 6, y: -1, w: 10, h: 2 },
+    { x: -1, y: -1, w: 2, h: 2 },
   ],
   [ // Đường xoáy: staggered baffles force an S-route
     { x: -16, y: -6.4, w: 18, h: 1.6 }, { x: 2, y: -0.8, w: 14, h: 1.6 }, { x: -16, y: 4.8, w: 18, h: 1.6 },
+    { x: -1, y: -3.6, w: 2, h: 4.4 },
   ],
   [ // Rào chữ T (Round 42): a spine from the top meets a crossbar —
     // three pockets, wide side passages, stars hide in the pockets
     { x: -1, y: -9.6, w: 2, h: 12 }, { x: -7, y: 2.4, w: 14, h: 2 },
     { x: -16, y: -4.8, w: 8, h: 1.6 }, { x: 8, y: 3.2, w: 8, h: 1.6 },
+    { x: -1, y: 6.4, w: 2, h: 3.2 },
   ],
 ];
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
@@ -249,6 +256,7 @@ const TANK_BLOCKS = [
   { x: 2.9, y: -2.4, w: 2.7, h: 1.1 }, { x: -5.6, y: 1.35, w: 2.7, h: 1.1 },
   { x: -5.6, y: -2.4, w: 2.7, h: 1.1 }, { x: 2.9, y: 1.35, w: 2.7, h: 1.1 },
   { x: -1.35, y: -7.6, w: 2.7, h: 1.1 }, { x: -1.35, y: 6.5, w: 2.7, h: 1.1 },
+  { x: -9.7, y: -7.6, w: 2.7, h: 1.1 }, { x: 7.0, y: 6.5, w: 2.7, h: 1.1 },
 ];
 // Tank arena variants (Round 33): layout 0 is the classic four-block
 // field; 1 adds a centre cross + far corners (Tank-Trouble-like maze);
@@ -266,6 +274,7 @@ const TANK_LAYOUTS = [
     { x: -1.7, y: -3.9, w: 3.4, h: 1.1 }, { x: -1.7, y: 2.8, w: 3.4, h: 1.1 },
     { x: -13.5, y: -4.5, w: 2.7, h: 1.1 }, { x: 10.8, y: 3.4, w: 2.7, h: 1.1 },
     { x: -8.3, y: -0.55, w: 2.7, h: 1.1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1 },
+    { x: -13.5, y: 0.6, w: 2.7, h: 1.1 }, { x: 10.8, y: -1.7, w: 2.7, h: 1.1 },
   ],
   // Layout 3 "Kho Gỗ": the classic four stone blocks plus five wooden
   // crates (soft: a shell destroys the crate instead of just dying).
@@ -285,12 +294,13 @@ const TANK_LAYOUTS = [
     { x: -13.5, y: 3.4, w: 2.7, h: 1.1 }, { x: 10.8, y: -4.5, w: 2.7, h: 1.1 },
     { x: -8.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 },
     { x: -1.35, y: -3.4, w: 2.7, h: 1.1, soft: 1 },
+    { x: -6.2, y: 3.9, w: 2.7, h: 1.1 }, { x: 3.4, y: -3.9, w: 2.7, h: 1.1 },
   ],
 ];
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
 // match with Math.random so tests can queue the exact layout.
-const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 32, BOM_SOFT_P = 0.70;
+const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 32, BOM_SOFT_P = 0.78;
 // Kẻ Giả Mạo: one secret impostor per round secretly gets the variant
 // Ma Sói: hidden-role deduction. One night = wolves hunt + guard /
 // seer / witch act in the same window (the witch sees the wolves'
@@ -423,6 +433,7 @@ const FIGHT_PLATFORMS = [
   { x: 4.67, y: 1.5, w: 6, h: 0.5, oneWay: true },
   { x: -3.33, y: -1.13, w: 6.67, h: 0.5, oneWay: true },
   { x: -2.33, y: -3.76, w: 4.67, h: 0.5, oneWay: true },
+  { x: 3.2, y: -2.45, w: 4.4, h: 0.5, oneWay: true },
 ];
 // Stick-fight stage variants (Round 33): same ground and same heights
 // everywhere (the jump arc is a measured invariant); only the floating
@@ -436,6 +447,7 @@ const FIGHT_LAYOUTS = [
     { x: 3.4, y: 1.5, w: 6, h: 0.5, oneWay: true },
     { x: -8.5, y: -1.13, w: 5, h: 0.5, oneWay: true },
     { x: -8.0, y: -3.76, w: 4, h: 0.5, oneWay: true },
+    { x: 4.6, y: -2.45, w: 4.4, h: 0.5, oneWay: true },
   ],
   [
     { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
@@ -443,6 +455,7 @@ const FIGHT_LAYOUTS = [
     { x: 0.6, y: 1.5, w: 3.2, h: 0.5, oneWay: true },
     { x: -1.8, y: -1.13, w: 3.6, h: 0.5, oneWay: true },
     { x: -1.3, y: -3.76, w: 2.6, h: 0.5, oneWay: true },
+    { x: -6.8, y: -2.45, w: 4.0, h: 0.5, oneWay: true },
   ],
   [
     { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
@@ -451,6 +464,7 @@ const FIGHT_LAYOUTS = [
     { x: -2.8, y: -3.76, w: 5.6, h: 0.5, oneWay: true },
     { x: 3.4, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
     { x: 8.8, y: -1.13, w: 5, h: 0.5, oneWay: true },
+    { x: 6.2, y: -2.45, w: 3.6, h: 0.5, oneWay: true },
   ],
 ];
 // First four are the original 4-player spawns (x*4/3); players 5-8
@@ -610,7 +624,7 @@ const SOCCER_GOALIE_X = 13.8;
 // a teammate (or by being carried). Swallow/spit is the B or X rising
 // edge near a free teammate; the passenger rides hidden in the belly.
 // A carrier touching spikes kills BOTH frogs for ONE shared heart.
-const FROG_HEARTS = 5, FROG_PER_MS = 120000;
+const FROG_HEARTS = 4, FROG_PER_MS = 120000; // Round 43: shared hearts 5 -> 4
 // SMOOTH3: frogs fly on TEMP_GRAV; FROG_JUMP = TEMP_JUMP (air 28
 // ticks, range 4.55u); FROG_JUMP_CARRY = 19.5 * TEMP_GRAV - 0.0003
 // (air 38 ticks, range 38 * 0.1625 = 6.175u — the spike-strip sizing

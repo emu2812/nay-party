@@ -214,7 +214,7 @@ function beginRound(room) {
     g.phase = 'arena';
     g.arenaVariant = layoutPick(room, 'day-ra', 4);
     g.arenaR = g.arenaVariant === 1 ? ARENA_R0 - 2.5 : ARENA_R0;
-    g.shrinkEvery = g.arenaVariant === 1 ? 24 : 32;
+    g.shrinkEvery = g.arenaVariant === 1 ? 20 : 26; // Round 43: ring closes ~25% faster (was 24/32)
     g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : 0);
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + ARENA_MS;
     g.blobs = {}; g.elimOrder = []; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
@@ -335,7 +335,7 @@ function beginRound(room) {
     g.stats = {}; g.items = []; g.itemSeq = 0;
     room.players.forEach((p) => { g.stats[p.seat] = { range: 2, maxBombs: 1, speedMul: 1 }; });
     g.bomLayout = layoutPick(room, 'dat-bom', 5);
-    const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.10 : BOM_SOFT_P;
+    const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.04 : BOM_SOFT_P; // Round 43: base density rose to 0.78
     for (let r = 0; r < BOM_ROWS; r++) {
       for (let c = 0; c < BOM_COLS; c++) {
         if (bomIsHard(g, c, r)) { g.hardCells.push([c, r]); continue; }
@@ -442,7 +442,7 @@ function beginRound(room) {
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FLY_MS;
     g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [], rings: [flyRingPos(), flyRingPos(), flyRingPos()], leadSeat: null };
     g.flyVar = layoutPick(room, 'dua-may-bay', 4);
-    const nClouds = g.flyVar === 1 ? 8 : g.flyVar === 2 ? 7 : g.flyVar === 3 ? 11 : 5;
+    const nClouds = g.flyVar === 1 ? 10 : g.flyVar === 2 ? 9 : g.flyVar === 3 ? 13 : 7; // Round 43: +2 clouds each
     for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 3.6 });
     room.players.forEach((p, i) => {
       g.blobs[p.seat] = { x: -12 + i * (24 / Math.max(1, room.players.length - 1 || 1)), y: 7.6, vx: 0, vy: 0, gates: 0, boost: 100, stun: 0, fin: 0, alive: true };
@@ -1009,21 +1009,21 @@ function simulateDodgeTick(room) {
     // telegraph for only 9 ticks (see laserWarn at setup).
     const dv = g.dodgeVar || 0;
     const storm = g.tickCount > 1440; // last 15s of 105s: BAO LAZE
-    const dblAt = dv === 1 ? 192 : dv === 2 ? 256 : 320;
-    const dblP = storm ? 0.65 : (dv === 1 ? 0.5 : 0.4);
+    const dblAt = dv === 1 ? 160 : dv === 2 ? 224 : 256; // Round 43: doubles start earlier
+    const dblP = storm ? 0.75 : (dv === 1 ? 0.6 : 0.5); // Round 43: doubles likelier
     if (g.tickCount > dblAt && Math.random() < dblP) spawnLaser(room);
     // Composed patterns (Round 41): a PARALLEL PAIR (same axis, offset
     // +-3.4 — slip between them or around) from 40s, and a CROSS (one
     // beam of each axis at once) from 60s.
-    if (g.tickCount > 640 && Math.random() < 0.25) {
+    if (g.tickCount > 560 && Math.random() < 0.35) { // Round 43: pairs earlier + likelier
       spawnLaser(room, { axis: main.axis, kind: main.kind, pos: main.pos + (Math.random() < 0.5 ? -3.4 : 3.4) });
-    } else if (g.tickCount > 960 && Math.random() < 0.2) {
+    } else if (g.tickCount > 800 && Math.random() < 0.3) { // Round 43: crosses earlier + likelier
       spawnLaser(room, { axis: main.axis === 'h' ? 'v' : 'h' });
     }
     g.spawnIn = dv === 1
-      ? Math.max(10, 24 - 2 * Math.floor(g.tickCount / 128))
-      : Math.max(13, 30 - 2 * Math.floor(g.tickCount / 160));
-    if (storm) g.spawnIn = Math.min(g.spawnIn, 9);
+      ? Math.max(9, 22 - 2 * Math.floor(g.tickCount / 112))
+      : Math.max(11, 26 - 2 * Math.floor(g.tickCount / 140));
+    if (storm) g.spawnIn = Math.min(g.spawnIn, 8);
   }
   // Bonus star (Round 41): every ~15s a star lands somewhere risky;
   // walking over it restores 1 life (never above the 3 you start
@@ -1493,7 +1493,7 @@ function simulateCrownTick(room) {
   // shoves recharge faster. The holder can never shove; a knock-off
   // sends the crown ~1/5 of the arena away and only the loser is
   // locked out of re-grabbing, for 0.8 s.
-  const rush = g.tickCount >= 840;
+  const rush = g.tickCount >= 720; // Round 43: RUSH at 60% of the match (was 840 = 70%)
   g.crown.rush = rush;
   const trk = trackStart(room);
   const moves = collectMoves(room, botBrainCrown);
@@ -1709,19 +1709,19 @@ function finishShared(room) {
 // goal / wall rects mapped x*4/3, y*3/4 from the old layouts, goals
 // widened a touch); the >=2-pushers rule is untouched.
 const BOX_LAYOUTS = [
-  { par: 25, crate: { x: -8.6, y: 0 }, goal: { x: 8.7, y: -1.1, w: 4, h: 2.2 }, walls: [
+  { par: 20, crate: { x: -8.6, y: 0 }, goal: { x: 8.7, y: -1.1, w: 4, h: 2.2 }, walls: [
     { x: -2, y: 2.2, w: 4, h: 0.85 }, { x: -2, y: -3.05, w: 4, h: 0.85 } ] },
-  { par: 30, crate: { x: -8.7, y: -3.75 }, goal: { x: 8, y: 2.6, w: 4.3, h: 2.25 }, walls: [
+  { par: 24, crate: { x: -8.7, y: -3.75 }, goal: { x: 8, y: 2.6, w: 4.3, h: 2.25 }, walls: [
     { x: -12.3, y: 1.35, w: 8.5, h: 0.9 }, { x: 3.7, y: -2.25, w: 8.5, h: 0.9 } ] },
-  { par: 35, crate: { x: 0, y: -4.9 }, goal: { x: -2.1, y: 3.9, w: 4.3, h: 2.25 }, walls: [
+  { par: 28, crate: { x: 0, y: -4.9 }, goal: { x: -2.1, y: 3.9, w: 4.3, h: 2.25 }, walls: [
     { x: -4.8, y: -0.75, w: 1.5, h: 2.85 }, { x: 3.3, y: -0.75, w: 1.5, h: 2.85 }, { x: -3.3, y: 2.1, w: 8.1, h: 0.85 } ] },
-  { par: 40, crate: { x: -13, y: -6 }, goal: { x: 11, y: 5, w: 4, h: 2.2 }, walls: [
+  { par: 32, crate: { x: -13, y: -6 }, goal: { x: 11, y: 5, w: 4, h: 2.2 }, walls: [
     { x: -16, y: -1.6, w: 12, h: 0.85 }, { x: 4, y: 0.75, w: 12, h: 0.85 } ] },
-  { par: 35, crate: { x: 0, y: 6.5 }, goal: { x: -2.1, y: -9, w: 4.3, h: 2.25 }, walls: [
+  { par: 28, crate: { x: 0, y: 6.5 }, goal: { x: -2.1, y: -9, w: 4.3, h: 2.25 }, walls: [
     { x: -5, y: -1.5, w: 1.2, h: 5 }, { x: 3.8, y: -1.5, w: 1.2, h: 5 } ] },
-  { par: 45, crate: { x: -14.5, y: 7 }, goal: { x: 12.5, y: -8.8, w: 4, h: 2.2 }, walls: [
+  { par: 36, crate: { x: -14.5, y: 7 }, goal: { x: 12.5, y: -8.8, w: 4, h: 2.2 }, walls: [
     { x: -3, y: -0.4, w: 6, h: 0.85 }, { x: -13, y: 2, w: 0.9, h: 5 } ] },
-  { par: 50, crate: { x: 13.5, y: -7 }, goal: { x: -14, y: 6.8, w: 4, h: 2.2 }, walls: [
+  { par: 40, crate: { x: 13.5, y: -7 }, goal: { x: -14, y: 6.8, w: 4, h: 2.2 }, walls: [
     { x: -6, y: -8.6, w: 0.9, h: 6 }, { x: 2, y: 2.4, w: 0.9, h: 6 }, { x: -3, y: -0.4, w: 6, h: 0.85 } ] },
 ];
 function loadBoxLayout(room) {
@@ -3876,8 +3876,8 @@ function simulateDefendTick(room) {
   if (g.spawnIn <= 0) {
     const ang = rand(0, Math.PI * 2);
     defSpawnSlime(room, defPickType(g), Math.round(Math.cos(ang) * 10.6 * (4 / 3) * 100) / 100, Math.round(Math.sin(ang) * 10.6 * (3 / 4) * 100) / 100);
-    const spBase = Math.max(20, Math.round(48 - 28 * (g.tickCount / (DEF_MS / TICK_MS))));
-    g.spawnIn = g.defVar === 1 ? Math.max(14, Math.round(spBase * 0.78)) : spBase;
+    const spBase = Math.max(16, Math.round(40 - 26 * (g.tickCount / (DEF_MS / TICK_MS)))); // Round 43: denser waves (was 48->20)
+    g.spawnIn = g.defVar === 1 ? Math.max(12, Math.round(spBase * 0.78)) : spBase;
   }
   // Build / upgrade: a human on a pad presses X (edge). Bots never
   // spend — the pool is the humans' decision.
