@@ -643,6 +643,10 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
   border-radius: 999px; border: 2px solid rgba(255,255,255,.45); margin-top: 1px; }
 .alives { font-size: 11px; color: #FFD7DE; letter-spacing: 1px; text-shadow: 0 1px 0 rgba(0,0,0,.35); min-height: 14px; }
 .padwrap { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+.acol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.udrow { display: flex; gap: 12px; }
+.abtn.sm { width: 60px; height: 60px; font-size: 16px; }
+.abtn.sm span { font-size: 9px; }
 .dpad { display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 4px; }
 .dbtn { border: none; border-radius: 16px; background: rgba(255,255,255,.92); color: #4A3226; font-size: 24px;
   box-shadow: 0 5px 0 rgba(0,0,0,.25); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -1654,7 +1658,7 @@ var GAME_CTL = {
   'cuop-sao': '🎮 D-Pad: chạy · A: xô rơi sao · B: lướt',
   'giu-vuong-mien': '🎮 D-Pad: chạy · A: xô người giữ · B: lướt',
   'xe-tank': '🎮 D-Pad: lái xe · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ',
-  'dat-bom': '🎮 D-Pad: chạy · A: đặt bom',
+  'dat-bom': '🎮 D-Pad: chạy · A: đặt bom · B: lướt',
   'ma-soi': '📱 Điện thoại: chọn hành động mỗi đêm',
   'ca-ngua': '📱 Điện thoại: tung xúc xắc & chọn ngựa',
   'co-vua': '📱 Điện thoại: chạm quân của bạn rồi chạm ô đích để đi',
@@ -1689,12 +1693,12 @@ var GUIDE = {
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Bay qua vòng sáng để nạp ĐẦY thanh tăng tốc ngay', 'Luật bắt kịp: ai bị bỏ xa được tăng nhẹ lực đẩy, người dẫn đầu ở 3 cổng cuối bị giảm nhẹ — đoàn đua luôn sát nhau. Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
-  'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
-  'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
+  'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
+  'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'Nút CHÈO!: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
   'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Chuột: ngắm · Click: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
-  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
+  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: '◀ ▶: di chuyển · ↑ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh/bắn · X: đòn mạnh · B: lướt', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
-  'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
+  'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt · giữ ▲ khi sút = bổng, giữ ▼ = sệt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: 'Hai nút ◀ ▶: đi · A: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Mỗi phòng có 1 ruồi VÀNG to phát sáng: ăn vào được +1 tim cho cả đội. Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
   'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
 };
@@ -3570,7 +3574,7 @@ function poseTick(e) {
 // prediction velocity is 0 and the mover settles on the anchor
 // exactly as before. Scope is deliberately narrow: positional
 // movers only (no gravity games, no shared blob, no soccer).
-var PRED_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1, 'xe-tank': 1, 'thu-thanh': 1 };
+var PRED_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1, 'xe-tank': 1, 'thu-thanh': 1, 'dat-bom': 1 };
 function predPadFor(id) {
   if (!id || id.indexOf('ablob-') !== 0) return null;
   var v = S.view;
@@ -4610,7 +4614,7 @@ function playerGame(v) {
       h += '<div class="center baloo" style="font-size:19px">Tim đội: <span id="tempheartsp" style="color:#FFD7DE">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</span> · 🔥 <span id="gemluap">' + (g.gemCount ? g.gemCount.lua : 0) + '</span>/5 · 💧 <span id="gemnuocp">' + (g.gemCount ? g.gemCount.nuoc : 0) + '</span>/5</div>';
       if (g.myHome) h += '<div class="center baloo" style="font-size:24px">🏠 Bạn đã về nhà! Đợi đồng đội…</div>';
       h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'NHẢY', '—') + '</div>';
-      h += '<p class="center small">' + (g.myEl === 'lua' ? 'Bạn là LỬA: hồ đỏ an toàn, hồ xanh dương chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc đỏ.' : 'Bạn là NƯỚC: hồ xanh dương an toàn, hồ đỏ chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc xanh.') + ' Đứng lên nút vàng để mở cổng cho đồng đội. A hoặc Y: nhảy.</p>';
+      h += '<p class="center small">' + (g.myEl === 'lua' ? 'Bạn là LỬA: hồ đỏ an toàn, hồ xanh dương chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc đỏ.' : 'Bạn là NƯỚC: hồ xanh dương an toàn, hồ đỏ chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc xanh.') + ' Đứng lên nút vàng để mở cổng cho đồng đội. A: nhảy.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 150000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
   } else if (g.id === 'ma-soi') {
@@ -4789,7 +4793,7 @@ function playerGame(v) {
     if (g.phase === 'goal') {
       h += '<div class="center baloo" style="font-size:30px">⚽ GÔÔÔL! ' + (g.goalInfo && g.goalInfo.team === 'do' ? '🔴' : '🔵') + '</div><p class="center">Đá lại từ giữa sân sau vài giây…</p>';
     } else if (g.phase === 'soccer') {
-      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + '<div class="acol">' + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '<div class="udrow"><button class="abtn sm" data-pad="u">▲<span>BỔNG</span></button><button class="abtn sm" data-pad="d">▼<span>SỆT</span></button></div></div></div>';
       h += '<p class="center small">Chạy theo bóng, đến gần thì A = SÚT về phía bạn đang quay mặt (giữ ▲ khi bấm A = sút bổng, ▼ = sút sệt) · ▲/Y = nhảy đánh đầu · B = lướt.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4803,12 +4807,12 @@ function playerGame(v) {
     } else {
       if (g.myState === 'carry') {
         var pasP = g.myPassengerSeat ? playerOf(v, g.myPassengerSeat) : null;
-        h += '<div class="center baloo" style="font-size:22px">🫃 Đang vác ' + esc(pasP ? pasP.name : '') + ' trong bụng — bạn nhảy cao và xa hơn hẳn! Bấm B/X để nhả bạn ra.</div>';
+        h += '<div class="center baloo" style="font-size:22px">🫃 Đang vác ' + esc(pasP ? pasP.name : '') + ' trong bụng — bạn nhảy cao và xa hơn hẳn! Bấm B để nhả bạn ra.</div>';
       } else if (g.myDoor) {
         h += '<div class="center baloo" style="font-size:23px">🚪 Bạn đã vào cửa! Đợi cả đội…</div>';
       }
       h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'NHẢY', 'NUỐT / NHẢ') + '</div>';
-      h += '<p class="center small">Đứng cạnh đồng đội rồi bấm B/X: NUỐT bạn vào bụng (nhả ra cũng B/X). Ếch đang vác bạn nhảy qua được hàng gai dài mà một mình nhảy không tới. A/Y = nhảy.</p>';
+      h += '<p class="center small">Đứng cạnh đồng đội rồi bấm B: NUỐT bạn vào bụng (nhả ra cũng B). Ếch đang vác bạn nhảy qua được hàng gai dài mà một mình nhảy không tới. A = nhảy.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 120000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
   } else if (g.id === 'can-goc') {
@@ -5278,9 +5282,10 @@ var PAD_SPEC = {
   'da-bong': { layout: 'row', move: 'lr', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
   'ech-op': { layout: 'row', move: 'lr', order: ['a', 'b'], btns: { a: 'NHẢY', b: 'NUỐT / NHẢ' } },
   'can-goc': { layout: 'row', order: ['y', 'x', 'a'], btns: { y: 'ĐỔI ĐẠN', x: 'HƯỚNG', a: 'BẮN' } },
-  'dat-bom': { layout: 'row', order: ['a'], btns: { a: 'ĐẶT BOM' } },
+  'dat-bom': { layout: 'row', order: ['b', 'a'], btns: { a: 'ĐẶT BOM', b: 'LƯỚT' } },
+  'xe-tank': { layout: 'row', order: ['b', 'a', 'y'], btns: { a: 'BẮN', b: 'LƯỚT', y: 'NGẮM' } },
   'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } },
-  'thu-thanh': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'BẮN', b: 'LƯỚT', x: 'XÂY THÁP' } }
+  'thu-thanh': { layout: 'row', order: ['b', 'a', 'x', 'y'], btns: { a: 'BẮN', b: 'LƯỚT', x: 'XÂY THÁP', y: 'NGẮM' } }
 };
 function abtnsHTML(gid, aLabel, bLabel) {
   var spec = PAD_SPEC[gid];

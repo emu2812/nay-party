@@ -5491,7 +5491,7 @@ function blobsView(room) {
   const out = {};
   room.players.forEach((p) => {
     const b = g.blobs ? g.blobs[p.seat] : null;
-    if (b) out[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, vx: b.vx || 0, vy: b.vy || 0 };
+    if (b) { out[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, lives: b.lives, alive: b.alive, vx: b.vx || 0, vy: b.vy || 0 }; if (p.type === 'human') out[p.seat].pm = padMask(g.pad && g.pad[p.seat]); }
   });
   return out;
 }
