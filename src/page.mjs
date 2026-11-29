@@ -342,14 +342,14 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .aitem { position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; font-size: 25px; line-height: 1; background: #FFD93D; border: 3px solid #141824; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 @keyframes bombPulse { from { scale: 1; } to { scale: 1.22; } }
 .ablast { position: absolute; z-index: 2; pointer-events: none; border-radius: 6px; background: rgba(255,140,40,.75); }
-.aslime { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50% 50% 46% 46%; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: #58C472; }
-.aslime.big { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
-.aslime.t-fast { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: #A3C42B; }
-.aslime.t-armor { background: #8D9BB5; border: 3px solid #4A5568; }
-.aslime.t-split { background: #9B59B6; }
-.aslime.t-small { width: 24px; height: 24px; margin: -12px 0 0 -12px; background: #C39BD3; }
-.aslime.t-med { background: #7FB069; }
-.aslime.t-ghost { background: #D6EAF8; border: 2px dashed #5DADE2; }
+.aslime { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp") center / contain no-repeat; }
+.aslime.big { width: 58px; height: 58px; margin: -29px 0 0 -29px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-boss.webp"); }
+.aslime.t-fast { width: 28px; height: 28px; margin: -14px 0 0 -14px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-fast.webp"); }
+.aslime.t-armor { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-armor.webp"); }
+.aslime.t-split { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-split.webp"); }
+.aslime.t-small { width: 24px; height: 24px; margin: -12px 0 0 -12px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-small.webp"); }
+.aslime.t-med { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp"); }
+.aslime.t-ghost { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-ghost.webp"); }
 .aslime.t-ghost.ghide { opacity: .25; }
 .aslime.t-boss { width: 92px; height: 92px; margin: -46px 0 0 -46px; background: #C0392B; }
 .apad { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border: 2px dashed #F5CBA7; border-radius: 12px; background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; font-size: 26px; z-index: 1; pointer-events: none; }
@@ -421,6 +421,26 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-thu-thanh .afield, .g-nguoi-que .afield, .g-ech-op .afield {
   background-image: linear-gradient(45deg, rgba(255,255,255,.026) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.026) 75%), linear-gradient(45deg, rgba(255,255,255,.026) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.026) 75%);
   background-size: 68px 68px; background-position: 0 0, 34px 34px; }
+/* Round 42 arena backdrops (Canva): the art lives INSIDE the field
+   now, under the movers. The flat background-color of each game
+   stays underneath as the fallback while the image loads. */
+.g-day-ra .afield { background-image: linear-gradient(rgba(8,8,24,.16), rgba(8,8,24,.16)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-day-ra.webp"); background-size: cover; background-position: center; }
+.g-ne-dan .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-ne-dan.webp"); background-size: cover; background-position: center; }
+.g-cuop-sao .afield { background-image: linear-gradient(rgba(8,8,24,.14), rgba(8,8,24,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cuop-sao.webp"); background-size: cover; background-position: center; }
+.g-giu-vuong-mien .afield { background-image: linear-gradient(rgba(8,8,24,.16), rgba(8,8,24,.16)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-giu-vuong-mien.webp"); background-size: cover; background-position: center; }
+.g-xe-tank .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-xe-tank.webp"); background-size: cover; background-position: center; }
+.g-dat-bom .afield { background-image: linear-gradient(rgba(8,8,24,.22), rgba(8,8,24,.22)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-dat-bom.webp"); background-size: cover; background-position: center; }
+.g-thu-thanh .afield { background-image: linear-gradient(rgba(8,8,24,.14), rgba(8,8,24,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-thu-thanh.webp"); background-size: cover; background-position: center; }
+.g-nguoi-que .afield { background-image: linear-gradient(rgba(8,8,24,.08), rgba(8,8,24,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-nguoi-que.webp"); background-size: cover; background-position: center; }
+.g-den-lua-nuoc .afield { background-image: linear-gradient(rgba(8,8,24,.14), rgba(8,8,24,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-den-lua-nuoc.webp"); background-size: cover; background-position: center; }
+.g-da-bong .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-da-bong.webp"); background-size: cover; background-position: center; }
+.g-ech-op .afield { background-image: linear-gradient(rgba(8,8,24,.14), rgba(8,8,24,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-ech-op.webp"); background-size: cover; background-position: center; }
+.g-dua-may-bay .afield { background-image: linear-gradient(rgba(8,8,24,.06), rgba(8,8,24,.06)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-dua-may-bay.webp"); background-size: cover; background-position: center; }
+.g-chung-mot-than .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-chung-mot-than.webp"); background-size: cover; background-position: center; }
+.g-day-hop .afield { background-image: linear-gradient(rgba(8,8,24,.16), rgba(8,8,24,.16)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-day-hop.webp"); background-size: cover; background-position: center; }
+.g-cheo-thuyen .afield { background-image: linear-gradient(rgba(8,8,24,.08), rgba(8,8,24,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: cover; background-position: center; }
+.stage.g-do-vui { background-image: linear-gradient(rgba(8,8,24,.34), rgba(8,8,24,.34)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-do-vui.webp"); background-size: cover; background-position: center; }
+.stage.g-ma-soi { background-image: linear-gradient(rgba(8,8,24,.30), rgba(8,8,24,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-ma-soi.webp"); background-size: cover; background-position: center; }
 .g-day-ra .afield { background-color: #23235C; }
 .g-xe-tank .afield { background-color: #3F7A34; }
 .g-dat-bom .afield { background-color: #1E4634; }
@@ -487,6 +507,10 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ablob.pose-fall svg { transform: scale(1.08, .92); }
 .ablob.pose-dash svg { transform: scale(1.2, .82); }
 .mascotimg { display: block; margin: 0 auto; transition: transform .09s linear; pointer-events: none; }
+.crownimg { display: block; pointer-events: none; }
+.starimg { display: block; width: 42px; height: 42px; pointer-events: none; }
+.pfield .starimg { width: 24px; height: 24px; }
+.acrown .crownimg { width: 60px; height: 60px; }
 .pfield .mascotimg { width: 30px; height: 30px; }
 .ablob.pose-r1 .mascotimg { transform: rotate(-7deg) translateY(-2px); }
 .ablob.pose-r2 .mascotimg { transform: rotate(7deg) translateY(1px); }
@@ -2241,7 +2265,7 @@ function hostStage(v) {
   } else if (g.id === 'giu-vuong-mien') {
     if (g.phase === 'crown') {
       h += '<div class="baloo" style="font-size:25px">Giành vương miện và giữ càng lâu càng tốt! Bị xô là rơi vương miện</div>';
-      h += '<div class="afield" id="afield"><div class="aring" id="aring"></div><div class="acrown" id="acrown" style="left:50%;top:50%">' + crownSVG(60) + '</div>';
+      h += '<div class="afield" id="afield"><div class="aring" id="aring"></div><div class="acrown" id="acrown" style="left:50%;top:50%"><img class="crownimg" alt="" width="60" height="60" src="' + ART + 'sprite-crown.webp" onerror="this.remove()"></div>';
       for (var cI3 = 0; cI3 < v.players.length; cI3++) { var cp3 = v.players[cI3]; h += '<div class="ablob" id="ablob-' + cp3.seat + '" style="left:50%;top:50%;color:' + COLORS[cp3.color] + '">' + blobArt(cp3.color, 62) + '<div class="aname">' + esc(cp3.name) + '</div></div>'; }
       h += '</div>';
       h += '<div class="scorebar">';
@@ -2259,7 +2283,7 @@ function hostStage(v) {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - 90000) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="afield" id="afield"><div class="aring" style="width:95%;height:91.1%"></div>';
       if (g.walls) for (var wI = 0; wI < g.walls.length; wI++) h += '<div class="ablock hedge" style="' + rectStyle(g.walls[wI]) + '"></div>';
-      if (g.star) h += '<div class="astar gold" id="cstar" style="left:' + PX(g.star.x) + '%;top:' + PY(g.star.y) + '%">★</div>';
+      if (g.star) h += '<div class="astar gold" id="cstar" style="left:' + PX(g.star.x) + '%;top:' + PY(g.star.y) + '%"><img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()"></div>';
       h += '<div class="ablob" id="sharedblob" style="left:50%;top:50%">' + sharedOrbSVG(v, 66) + '<div class="aname">CẢ ĐỘI</div></div>';
       h += '</div>';
     }
@@ -4032,7 +4056,7 @@ function patchPositions(v) {
     if (g.id === 'cuop-sao') {
       var mb2 = el('mybank'); if (mb2) mb2.textContent = g.mine || 0;
       if (g.banked) for (var bkSeat in g.banked) { var bkn = el('bankn-' + bkSeat); if (bkn) bkn.textContent = g.banked[bkSeat]; }
-      if (g.stars) syncDyn(g.stars, 'astar-', 'astar', function (n, it) { n.className = 'astar' + (it.gold ? ' gold' : ''); n.textContent = '\u2605'; });
+      if (g.stars) syncDyn(g.stars, 'astar-', 'astar', function (n, it) { n.className = 'astar' + (it.gold ? ' gold' : ''); if (it.gold) { if (!n.firstChild) n.innerHTML = '<img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()">'; } else n.textContent = '\u2605'; });
     }
     if (g.id === 'giu-vuong-mien') {
       var cr2 = el('acrown');
@@ -4312,8 +4336,8 @@ function pfieldHTML(v, g) {
   if (g.id === 'day-ra' || g.id === 'ne-dan') h += '<div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + ((g.arenaR || 12) * 25 / 300) + ')"></div>';
   if (g.id === 'day-ra' && g.pillar) h += '<div class="apillar" style="width:14.4%"></div>';
   else h += '<div class="aring" id="aring"></div>';
-  if (g.id === 'giu-vuong-mien') h += '<div class="acrown" id="acrown" style="left:50%;top:50%">' + crownSVG(60) + '</div>';
-  if (g.id === 'chung-mot-than' && g.star) h += '<div class="astar gold" id="cstar" style="left:' + PX(g.star.x) + '%;top:' + PY(g.star.y) + '%">★</div>';
+  if (g.id === 'giu-vuong-mien') h += '<div class="acrown" id="acrown" style="left:50%;top:50%"><img class="crownimg" alt="" width="60" height="60" src="' + ART + 'sprite-crown.webp" onerror="this.remove()"></div>';
+  if (g.id === 'chung-mot-than' && g.star) h += '<div class="astar gold" id="cstar" style="left:' + PX(g.star.x) + '%;top:' + PY(g.star.y) + '%"><img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()"></div>';
   if (g.id === 'day-hop') {
     if (g.goal) h += '<div class="agoal" style="' + rectStyle(g.goal) + '">ĐÍCH</div>';
     if (g.walls) for (var wi = 0; wi < g.walls.length; wi++) h += '<div class="awallseg" style="' + rectStyle(g.walls[wi]) + '"></div>';
