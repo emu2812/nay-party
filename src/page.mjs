@@ -533,6 +533,11 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 /* FLAT: crownPulse removed. */
 /* Playlist builder: queue badges on game cards. */
 .gamecard { position: relative; }
+.cardart { width: 100%; height: 118px; object-fit: cover; object-position: center; border-radius: 14px; display: block; margin: 0 0 10px; background: #fff; }
+.guideart { width: min(420px, 80vw); height: 190px; object-fit: cover; object-position: center; border-radius: 16px; display: block; margin: 4px auto 10px; background: #fff; }
+.mascot { width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto 2px; }
+.lobbybanner { height: 168px; border-radius: 24px; margin-top: 18px; background-size: cover; background-position: center; }
+.wolfportrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid rgba(255,255,255,.7); background: #fff; display: block; margin: 8px auto 2px; }
 .plbadge { position: absolute; top: 8px; right: 8px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 999px; background: #fff; color: #333;
   font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; }
 .gamecard.plon { outline: 4px solid #fff; outline-offset: -4px; }
@@ -1595,6 +1600,7 @@ function guideHTML(v, isHost) {
   if (!gm) return '<div class="card center"><h2>Đang tải…</h2></div>';
   var h = '<div class="card center" style="max-width:860px;margin:10px auto;text-align:center">';
   h += '<div class="baloo" style="font-size:40px;color:' + (GCOLORS[gid] || '#333') + '">' + esc(gm.name) + '</div>';
+  h += '<img class="guideart" alt="" src="' + ART + 'card-' + gid + '.webp" onerror="this.remove()">';
   h += '<p class="muted" style="margin:2px 0 10px">' + (gm.min === gm.max ? gm.min : gm.min + '–' + gm.max) + ' người · ' + esc(gd.t || '') + '</p>';
   h += '<div class="baloo" style="font-size:27px;line-height:1.3;margin:8px 0 14px">🎯 ' + esc(gd.goal || gm.desc) + '</div>';
   h += '<div style="text-align:left;max-width:640px;margin:0 auto;font-size:19px;line-height:1.55">';
@@ -1677,6 +1683,12 @@ document.addEventListener('pointermove', function (ev) {
   MS.lastAim = key; MS.aimAt = now;
   localAct(seat, { action: 'setAim', angle: ang, power: pow, face: face });
 });
+// Canva Pro art set (Round 41): mascot, per-game card art, Ma Soi
+// role portraits, lobby background — hosted from the public repo so
+// the worker script stays lean; every use carries onerror removal
+// so a missing file never breaks the layout.
+var ART = 'https://raw.githubusercontent.com/emu2812/nay-party/main/art/';
+var WOLF_ART = { 'soi': 'wolf-soi', 'tien-tri': 'wolf-tien-tri', 'bao-ve': 'wolf-bao-ve', 'phu-thuy': 'wolf-phu-thuy', 'tho-san': 'wolf-tho-san', 'dan': 'wolf-dan' };
 var GCOLORS = {
   'do-vui': '#6BCBFF',
   'ma-soi': '#1E1B4B', 'ca-ngua': '#78350F', 'co-vua': '#14532D', 'dua-may-bay': '#7FB2E0',
@@ -1689,7 +1701,8 @@ var GCOLORS = {
   'thu-thanh': '#0E7490',
   'nguoi-que': '#7F1D1D', 'den-lua-nuoc': '#451A03',
   'da-bong': '#14532D', 'ech-op': '#713F12',
-  'can-goc': '#0C4A6E'
+  'can-goc': '#0C4A6E',
+  'ne-dan': '#7C3AED'
 };
 function noX2(id) { return id === 'day-ra' || id === 'ne-dan' || id === 'cuop-sao' || id === 'giu-vuong-mien' || id === 'chung-mot-than' || id === 'day-hop' || id === 'cheo-thuyen' || id === 'xe-tank' || id === 'dat-bom' || id === 'thu-thanh' || id === 'nguoi-que' || id === 'den-lua-nuoc' || id === 'da-bong' || id === 'ech-op' || id === 'can-goc' || id === 'tien-len'; }
 function isActionGame(id) { return id === 'day-ra' || id === 'ne-dan' || id === 'cuop-sao' || id === 'giu-vuong-mien' || id === 'chung-mot-than' || id === 'day-hop' || id === 'cheo-thuyen' || id === 'xe-tank' || id === 'dat-bom' || id === 'thu-thanh' || id === 'nguoi-que' || id === 'den-lua-nuoc' || id === 'da-bong' || id === 'ech-op'; }
@@ -1860,6 +1873,7 @@ function mySeatInner(v) {
   }
   if (g.id === 'ma-soi') {
     h += '<div class="center"><span class="chip ' + (g.myRole === 'soi' ? 'hot' : 'cool') + '" style="font-size:16px">Vai của bạn: ' + (WOLF_ROLE_NAMES[g.myRole] || '') + '</span></div>';
+    if (WOLF_ART[g.myRole]) h += '<img class="wolfportrait" alt="" src="' + ART + WOLF_ART[g.myRole] + '.webp" onerror="this.remove()">';
     if (g.phase === 'hunterShot') {
       if (g.hunterSeat === seat) { h += '<div class="baloo" style="font-size:19px">🏹 Bạn là THỢ SĂN! Trước khi ngã xuống, hãy bắn một người:</div>' + pickBtns('myWolf', 'wolfShoot', true, null); }
       else { var hnm = nm(g.hunterSeat); h += '<p class="center baloo" style="font-size:19px">🏹 ' + esc(hnm) + ' là Thợ Săn — đang nhắm phát bắn cuối cùng…</p>'; }
@@ -2041,7 +2055,7 @@ function hostHTML(v) {
       // rule -> controls -> status/scoring footer PINNED to the
       // bottom edge, so every card in a row is the same height and
       // the feet line up.
-      var head = '<h3>' + esc(gm.name) + '</h3><p class="meta">' + rangeTxt + '</p><p>' + esc(gm.desc) + '</p>'
+      var head = '<img class="cardart" loading="lazy" alt="" src="' + ART + 'card-' + gm.id + '.webp" onerror="this.remove()"><h3>' + esc(gm.name) + '</h3><p class="meta">' + rangeTxt + '</p><p>' + esc(gm.desc) + '</p>'
         + (GAME_CTL[gm.id] ? '<p class="small">' + GAME_CTL[gm.id] + '</p>' : '');
       if (S.plMode) {
         var qi = S.plQueue.indexOf(gm.id);
@@ -4190,7 +4204,9 @@ function tick() {
 }
 
 function homeHTML() {
-  var h = '<div class="card center" style="margin-top:26px">';
+  var h = '<div class="lobbybanner" style="background-image:url(' + ART + 'lobby-bg.webp)"></div>';
+  h += '<div class="card center" style="margin-top:14px">';
+  h += '<img class="mascot" alt="" src="' + ART + 'mascot-nay-party.webp" onerror="this.remove()">';
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
   h += '<p class="tagline">Game tiệc trên màn hình lớn — điện thoại là tay cầm</p>';
   h += '<p><button class="btn blue" data-cmd="create" style="font-size:23px">Mở trên màn hình lớn (TV)</button></p>';
@@ -4414,6 +4430,7 @@ function playerGame(v) {
   } else if (g.id === 'ma-soi') {
     var roleName = WOLF_ROLE_NAMES[g.myRole] || '';
     h += '<div class="center"><span class="chip ' + (g.myRole === 'soi' ? 'hot' : 'cool') + '" style="font-size:17px">Vai của bạn: ' + roleName + '</span></div>';
+    if (WOLF_ART[g.myRole]) h += '<img class="wolfportrait" alt="" src="' + ART + WOLF_ART[g.myRole] + '.webp" onerror="this.remove()">';
     if (g.phase === 'hunterShot') {
       if (g.hunterSeat === S.seat) {
         h += '<div class="baloo" style="font-size:22px">🏹 Bạn là THỢ SĂN! Trước khi ngã xuống, hãy bắn một người:</div><div class="optgrid">';
