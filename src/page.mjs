@@ -469,6 +469,14 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .ablob.pose-air svg { transform: scale(.9, 1.12); }
 .ablob.pose-fall svg { transform: scale(1.08, .92); }
 .ablob.pose-dash svg { transform: scale(1.2, .82); }
+.mascotimg { display: block; margin: 0 auto; transition: transform .09s linear; pointer-events: none; }
+.pfield .mascotimg { width: 30px; height: 30px; }
+.ablob.pose-r1 .mascotimg { transform: rotate(-7deg) translateY(-2px); }
+.ablob.pose-r2 .mascotimg { transform: rotate(7deg) translateY(1px); }
+.ablob.pose-air .mascotimg { transform: scale(.9, 1.12); }
+.ablob.pose-fall .mascotimg { transform: scale(1.08, .92); }
+.ablob.pose-dash .mascotimg { transform: scale(1.2, .82); }
+.ablob.hitflash .mascotimg { filter: brightness(1.7) !important; }
 .afrog.pose-r1 svg { transform: rotate(-6deg) translateY(-3px); }
 .afrog.pose-r2 svg { transform: rotate(6deg) translateY(0); }
 .afrog.pose-air svg { transform: scale(.88, 1.16); }
@@ -535,7 +543,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .gamecard { position: relative; }
 .cardart { width: 100%; height: 118px; object-fit: cover; object-position: center; border-radius: 14px; display: block; margin: 0 0 10px; background: #fff; }
 .guideart { width: min(420px, 80vw); height: 190px; object-fit: cover; object-position: center; border-radius: 16px; display: block; margin: 4px auto 10px; background: #fff; }
-.mascot { width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto 2px; }
+.mascot { width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto 2px; animation: mascotbob 1.5s ease-in-out infinite; }
+@keyframes mascotbob { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-13px) scale(.97, 1.03); } 55% { transform: translateY(0) scale(1.04, .94); } 70% { transform: translateY(-5px) scale(1, 1); } }
 .lobbybanner { height: 168px; border-radius: 24px; margin-top: 18px; background-size: cover; background-position: center; }
 .wolfportrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid rgba(255,255,255,.7); background: #fff; display: block; margin: 8px auto 2px; }
 .plbadge { position: absolute; top: 8px; right: 8px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 999px; background: #fff; color: #333;
@@ -586,13 +595,17 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .disc[data-u="1"] .seg-u, .disc[data-d="1"] .seg-d, .disc[data-l="1"] .seg-l, .disc[data-r="1"] .seg-r { fill: rgba(120,190,255,.55); }
 .disc[data-u="1"] .arr-u, .disc[data-d="1"] .arr-d, .disc[data-l="1"] .arr-l, .disc[data-r="1"] .arr-r { fill: #FFFFFF; }
 .abtns.dia { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 2px; }
-.abtns.dia .abtn { width: 58px; height: 58px; font-size: 19px; }
+.abtns.dia .abtn { width: 64px; height: 64px; font-size: 20px; }
+.lrbtns { display: flex; gap: 12px; flex: none; }
+.lrbtn { width: 86px; height: 86px; border-radius: 50%; border: none; font-size: 34px; font-weight: 800;
+  color: #fff; background: #2B3A55; box-shadow: 0 6px 0 rgba(0,0,0,.25); touch-action: none; user-select: none; -webkit-user-select: none; }
+.lrbtn.on { background: #4FA8E8; }
 .abtns.dia .abtn span { font-size: 8.5px; }
 .xbtn { background: #7A4FD0; }
 .ybtn { background: #D9A514; }
 .stage .xbtn { background: #6A32C8; box-shadow: 0 4px 0 rgba(0,0,0,.5); }
 .stage .ybtn { background: #D9930D; box-shadow: 0 4px 0 rgba(0,0,0,.5); }
-.abtn { width: 78px; height: 78px; border-radius: 50%; border: none; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 25px;
+.abtn { width: 82px; height: 82px; border-radius: 50%; border: none; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 25px;
   color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.25); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .abtn span { font-size: 11px; font-family: 'Quicksand', sans-serif; font-weight: 700; }
@@ -844,6 +857,17 @@ function tankSVG(color, size) {
   var c = COLORS[color] || COLORS.blue;
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 62 62"><rect x="5" y="9" width="52" height="44" rx="10" fill="' + c + '" stroke="#141824" stroke-width="3"/><rect x="5" y="9" width="12" height="44" fill="#141824" opacity="0.32"/><rect x="45" y="9" width="12" height="44" fill="#141824" opacity="0.32"/><circle cx="31" cy="31" r="13.5" fill="' + c + '" stroke="#141824" stroke-width="3"/><circle cx="31" cy="31" r="5" fill="#141824"/></svg>';
 }
+// The Canva mascot as the in-game character for the blob games
+// (Round 42, user order: images must drive the action, not just
+// decorate). One master image, pre-tinted into one file per player
+// colour. The existing pose framework animates it (run/air/fall/
+// dash + facing flip) exactly like the orb it replaces.
+function blobArt(color, size) {
+  // Pre-tinted per-colour files (no CSS filter: perf mode strips
+  // filters wholesale during play, which would un-tint sprites).
+  return '<img class="mascotimg" alt="" width="' + size + '" height="' + size + '" src="' + ART + 'mascot-' + (BLOB_TINTS[color] ? color : 'teal') + '.webp" onerror="this.remove()">';
+}
+var BLOB_TINTS = { blue: 1, pink: 1, green: 1, purple: 1, orange: 1, red: 1, cyan: 1, yellow: 1, lime: 1, brown: 1, silver: 1, magenta: 1 };
 function orbSVG(color, size, ko) {
   S.blobN += 1;
   var gid = 'og' + S.blobN;
@@ -1588,9 +1612,9 @@ var GUIDE = {
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
   'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
-  'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'D-Pad: di chuyển · A hoặc ↑: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
+  'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'D-Pad: chạy · A: sút · Y: nhảy · B: lướt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
-  'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Mỗi phòng có 1 ruồi VÀNG to phát sáng: ăn vào được +1 tim cho cả đội. Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
+  'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: 'Hai nút ◀ ▶: đi · A: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Mỗi phòng có 1 ruồi VÀNG to phát sáng: ăn vào được +1 tim cho cả đội. Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
   'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
 };
 function guideHTML(v, isHost) {
@@ -2175,7 +2199,7 @@ function hostStage(v) {
     if (g.phase === 'arena') {
       h += '<div class="baloo" style="font-size:25px">Đẩy hết đối thủ ra khỏi vòng tròn! Sàn đang thu hẹp dần…</div>';
       h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '' + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
-      for (var aI = 0; aI < v.players.length; aI++) { var ap = v.players[aI]; h += '<div class="ablob" id="ablob-' + ap.seat + '" style="left:50%;top:50%;color:' + COLORS[ap.color] + '">' + orbSVG(ap.color, 62) + '<div class="aname">' + esc(ap.name) + '</div><div class="alives" id="alives-' + ap.seat + '"></div></div>'; }
+      for (var aI = 0; aI < v.players.length; aI++) { var ap = v.players[aI]; h += '<div class="ablob" id="ablob-' + ap.seat + '" style="left:50%;top:50%;color:' + COLORS[ap.color] + '">' + blobArt(ap.color, 62) + '<div class="aname">' + esc(ap.name) + '</div><div class="alives" id="alives-' + ap.seat + '"></div></div>'; }
       h += '</div>';
 
     }
@@ -2183,7 +2207,7 @@ function hostStage(v) {
     if (g.phase === 'dodge') {
       h += '<div class="baloo" style="font-size:25px">Né laze! Tia ĐỎ thấp: bấm A để NHẢY qua · Tia TÍM cao: đứng yên dưới đất</div>';
       h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '<div class="stormchip" id="stormChip" style="display:none">🌩️ BÃO LAZE!</div><div class="adodgestar" id="adodgestar" style="display:none">⭐</div>' + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
-      for (var dI = 0; dI < v.players.length; dI++) { var dp = v.players[dI]; h += '<div class="ablob" id="ablob-' + dp.seat + '" style="left:50%;top:50%;color:' + COLORS[dp.color] + '">' + orbSVG(dp.color, 62) + '<div class="aname">' + esc(dp.name) + '</div><div class="alives" id="alives-' + dp.seat + '"></div></div>'; }
+      for (var dI = 0; dI < v.players.length; dI++) { var dp = v.players[dI]; h += '<div class="ablob" id="ablob-' + dp.seat + '" style="left:50%;top:50%;color:' + COLORS[dp.color] + '">' + blobArt(dp.color, 62) + '<div class="aname">' + esc(dp.name) + '</div><div class="alives" id="alives-' + dp.seat + '"></div></div>'; }
       h += '</div>';
 
     }
@@ -2191,7 +2215,7 @@ function hostStage(v) {
     if (g.phase === 'steal') {
       h += '<div class="baloo" style="font-size:25px">Nhặt sao vàng, xô đối thủ cho rơi sao! Sao lớn = 3 sao thường</div>';
       h += '<div class="afield" id="afield"><div class="aring" id="aring"></div><div class="stormchip" id="stealStormChip" style="display:none">🌟 MƯA SAO!</div>';
-      for (var aI2 = 0; aI2 < v.players.length; aI2++) { var ap2 = v.players[aI2]; h += '<div class="ablob" id="ablob-' + ap2.seat + '" style="left:50%;top:50%;color:' + COLORS[ap2.color] + '">' + orbSVG(ap2.color, 62) + '<div class="aname">' + esc(ap2.name) + '</div></div>'; }
+      for (var aI2 = 0; aI2 < v.players.length; aI2++) { var ap2 = v.players[aI2]; h += '<div class="ablob" id="ablob-' + ap2.seat + '" style="left:50%;top:50%;color:' + COLORS[ap2.color] + '">' + blobArt(ap2.color, 62) + '<div class="aname">' + esc(ap2.name) + '</div></div>'; }
       h += '</div>';
       h += '<div class="scorebar">';
       for (var bI = 0; bI < v.players.length; bI++) { var bp = v.players[bI]; h += '<span class="scorechip">' + orbSVG(bp.color, 26) + ' ' + esc(bp.name) + ' · ★ <span id="bankn-' + bp.seat + '">' + (g.banked ? (g.banked[bp.seat] || 0) : 0) + '</span></span>'; }
@@ -2201,7 +2225,7 @@ function hostStage(v) {
     if (g.phase === 'crown') {
       h += '<div class="baloo" style="font-size:25px">Giành vương miện và giữ càng lâu càng tốt! Bị xô là rơi vương miện</div>';
       h += '<div class="afield" id="afield"><div class="aring" id="aring"></div><div class="acrown" id="acrown" style="left:50%;top:50%">' + crownSVG(60) + '</div>';
-      for (var cI3 = 0; cI3 < v.players.length; cI3++) { var cp3 = v.players[cI3]; h += '<div class="ablob" id="ablob-' + cp3.seat + '" style="left:50%;top:50%;color:' + COLORS[cp3.color] + '">' + orbSVG(cp3.color, 62) + '<div class="aname">' + esc(cp3.name) + '</div></div>'; }
+      for (var cI3 = 0; cI3 < v.players.length; cI3++) { var cp3 = v.players[cI3]; h += '<div class="ablob" id="ablob-' + cp3.seat + '" style="left:50%;top:50%;color:' + COLORS[cp3.color] + '">' + blobArt(cp3.color, 62) + '<div class="aname">' + esc(cp3.name) + '</div></div>'; }
       h += '</div>';
       h += '<div class="scorebar">';
       h += '<span class="scorechip" id="rushChip" style="display:none;background:#E84393;color:#fff">🔥 RUSH — ĐIỂM ×2!</span>';
@@ -2230,7 +2254,7 @@ function hostStage(v) {
       if (g.goal) h += '<div class="agoal" style="' + rectStyle(g.goal) + '">ĐÍCH</div>';
       if (g.walls) for (var wI = 0; wI < g.walls.length; wI++) { var wl = g.walls[wI]; h += '<div class="awallseg" style="' + rectStyle(wl) + '"></div>'; }
       h += '<div class="acrate" id="acrate" style="left:50%;top:50%">📦</div>';
-      for (var pI3 = 0; pI3 < v.players.length; pI3++) { var pp3 = v.players[pI3]; h += '<div class="ablob" id="ablob-' + pp3.seat + '" style="left:50%;top:50%;color:' + COLORS[pp3.color] + '">' + orbSVG(pp3.color, 58) + '<div class="aname">' + esc(pp3.name) + '</div></div>'; }
+      for (var pI3 = 0; pI3 < v.players.length; pI3++) { var pp3 = v.players[pI3]; h += '<div class="ablob" id="ablob-' + pp3.seat + '" style="left:50%;top:50%;color:' + COLORS[pp3.color] + '">' + blobArt(pp3.color, 58) + '<div class="aname">' + esc(pp3.name) + '</div></div>'; }
       h += '</div>';
     }
   } else if (g.id === 'cheo-thuyen') {
@@ -3394,7 +3418,7 @@ function poseTick(e) {
     var face = dx > 0 ? 1 : -1;
     if (face !== e._face) {
       e._face = face;
-      var inner = el.querySelector('svg');
+      var inner = el.querySelector('svg, img.mascotimg');
       if (inner) inner.style.scale = face + ' 1';
     }
   }
@@ -4286,7 +4310,7 @@ function pfieldHTML(v, g) {
       if (g.id === 'ech-op') { h += '<div class="afrog" id="afrog-' + p.seat + '" style="left:50%;top:50%">' + frogSVG(p.color, null) + '<div class="aname">' + esc(p.name) + '</div></div>'; continue; }
       if (g.id === 'nguoi-que') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span id="fig-' + p.seat + '">' + orbSVG(p.color, 62) + '</span><span class="ahand" id="ahand-' + p.seat + '"></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div><div id="dmg-' + p.seat + '"></div></div>'; continue; }
       if (g.id === 'xe-tank' || g.id === 'dat-bom') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap">' + orbSVG(p.color, 62) + '<span class="abarrel" id="barrel-' + p.seat + '"></span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
-      h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '">' + orbSVG(p.color, 62) + '<div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>';
+      h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '">' + ((g.id === 'day-ra' || g.id === 'ne-dan' || g.id === 'cuop-sao' || g.id === 'giu-vuong-mien' || g.id === 'day-hop') ? blobArt(p.color, 62) : orbSVG(p.color, 62)) + '<div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>';
     }
   }
   h += '</div>';
@@ -4328,7 +4352,7 @@ function playerGame(v) {
         arrow = arrows[Math.round(((ang + 360) % 360) / 45) % 8];
       }
       h += '<div class="center baloo" style="font-size:21px">⭕ Cổng của bạn: ' + (myPl ? myPl.gates : 0) + '/10 · cổng tiếp ở hướng ' + arrow + ' · 🚀 ' + (myPl ? myPl.boost : 0) + '%</div>';
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'TĂNG TỐC', 'PHANH') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'TĂNG TỐC', 'PHANH') + '</div>';
       h += '<p class="center small">Giữ phím hướng để lái (máy bay có quán tính!) · A: tăng tốc · B: phanh cua · né mây giông ⛈️</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4339,7 +4363,7 @@ function playerGame(v) {
         h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>Xem TV đợi kết quả nhé…</p></div>';
       } else {
         h += '<div class="center baloo" style="font-size:20px">Mạng của bạn: <span id="mylives" style="color:#FFD7DE">' + (myB ? '❤'.repeat(myB.lives) : '') + '</span></div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, g.id === 'ne-dan' ? 'NHẢY' : 'ĐẨY', 'Lướt') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, g.id === 'ne-dan' ? 'NHẢY' : 'ĐẨY', 'Lướt') + '</div>';
         h += '<p class="center small">' + (g.id === 'ne-dan' ? 'Giữ D-pad để né · A: NHẢY qua tia đỏ thấp · tia tím cao thì đứng yên · B: lướt nhanh' : 'Giữ D-pad để di chuyển · A: đẩy đối thủ · B: lướt nhanh') + '</p>';
       }
     }
@@ -4347,18 +4371,18 @@ function playerGame(v) {
     if (g.phase === 'steal' || g.phase === 'crown' || g.phase === 'splat') {
       if (g.id === 'cuop-sao') {
         h += '<div class="center baloo" style="font-size:22px">Sao của bạn: ★ <span id="mybank">' + (g.mine || 0) + '</span></div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐẨY', 'Lướt') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'ĐẨY', 'Lướt') + '</div>';
         h += '<p class="center small">Bay qua sao là nhặt · A: xô mạnh, đối thủ rơi 1 sao · Sao lớn = 3 sao</p>';
       } else if (g.id === 'giu-vuong-mien') {
         var holderP = g.crown && g.crown.holder ? playerOf(v, g.crown.holder) : null;
         if (g.myCrown) h += '<div class="center baloo" style="font-size:23px;color:#FFC93D">👑 BẠN ĐANG GIỮ VƯƠNG MIỆN!</div>';
         else h += '<div class="center baloo" style="font-size:20px">' + (holderP ? 'Vương miện: ' + esc(holderP.name) + ' đang giữ' : 'Vương miện đang ở giữa sàn!') + '</div>';
         h += '<div class="center baloo" style="font-size:19px">Điểm giữ của bạn: <span id="myhold">' + (g.mine || 0) + '</span></div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐẨY', 'Lướt') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'ĐẨY', 'Lướt') + '</div>';
         h += '<p class="center small">Chạm vào vương miện là đội lên đầu · Giữ càng lâu càng nhiều điểm · A: xô người giữ cho rơi</p>';
       } else {
         h += '<div class="center baloo" style="font-size:22px">Ô của bạn: <span id="mycells">' + (g.mine || 0) + '</span>/180</div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'SƠN', 'Lướt') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'SƠN', 'Lướt') + '</div>';
         h += '<p class="center small">Chạy qua ô nào sơn ô đó · A: sơn bùng 3×3 (hồi 2 giây) · B: lướt nhanh</p>';
       }
     }
@@ -4373,14 +4397,14 @@ function playerGame(v) {
       // Round 39: this game reads ONLY directions — it has no A/B
       // actions at all, yet the panel rendered A "Đẩy" and B "Lướt"
       // buttons that did nothing. Show the disc alone.
-      h += '<div class="padwrap">' + discHTML() + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + '</div>';
       h += '<p class="center small">Cả đội lái CHUNG một quả bóng — chỉ hướng của bạn mới chạy theo tay bạn. Phối hợp đưa bóng chạm sao ⭐, né đạn!</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - 60000) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
   } else if (g.id === 'day-hop') {
     if (g.phase === 'box') {
       h += '<div class="center baloo" style="font-size:22px">📦 Đội đã giao: <span id="delivp">' + (g.deliveries || 0) + '</span> hộp</div>';
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐẨY MẠNH', 'Lướt') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'ĐẨY MẠNH', 'Lướt') + '</div>';
       h += '<p class="center small">Cùng một đồng đội áp sát hộp và đẩy cùng một hướng — một người đẩy hộp không đi đâu cả! Giữ A để đẩy mạnh hơn. Thùng kẹt góc: CẢ ĐỘI giữ X để đặt lại (−10 giây).</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 75000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4400,7 +4424,7 @@ function playerGame(v) {
       } else {
         if (g.id === 'thu-thanh') h += '<div class="center baloo" style="font-size:20px">💎 Pha lê: <span id="crystalhp2">' + (g.crystal ? g.crystal.hp : 10) + '</span>/10 · Đã hạ: <span id="killn2">' + (g.kills || 0) + '</span> slime</div>';
         else h += '<div class="center baloo" style="font-size:20px">Mạng của bạn: <span id="mylives" style="color:#FFD7DE">' + (myB2 ? '❤'.repeat(myB2.lives) : '') + '</span></div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, (g.id === 'dat-bom' ? 'ĐẶT BOM' : 'BẮN'), 'Lướt') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, (g.id === 'dat-bom' ? 'ĐẶT BOM' : 'BẮN'), 'Lướt') + '</div>';
         h += '<p class="center small">' + (g.id === 'xe-tank' ? 'Nòng súng hướng theo hướng di chuyển cuối · A: bắn (hồi 1 giây) · Núp sau thùng chắn' : g.id === 'dat-bom' ? 'A: đặt bom (mỗi người 1 quả một lúc) · Bom nổ sau 2 giây theo hình chữ thập — đặt xong chạy ngay!' : 'Bắn slime trước khi chúng chạm vào pha lê · Nòng súng hướng theo hướng di chuyển cuối') + '</p>';
       }
     }
@@ -4412,7 +4436,7 @@ function playerGame(v) {
       } else {
         h += '<div class="center baloo" style="font-size:20px">Mạng: <span id="mylives" style="color:#FFD7DE">' + (myF ? '♥'.repeat(Math.max(0, myF.lives)) : '') + '</span> · Sát thương: <span id="mydmg">' + (g.myDmg || 0) + '%</span></div>';
         h += '<div class="center baloo" style="font-size:19px">Vũ khí: ' + (myF && myF.wpn === 'sword' ? '🗡️ GƯƠM — A chém xa & đau, X chém cực mạnh' : myF && myF.wpn === 'gun' ? '🔫 SÚNG LỤC — còn ' + (myF.ammo || 0) + ' viên · A bắn · X loạt 3 viên' : myF && myF.wpn === 'shotgun' ? '💥 SÚNG TÁN — còn ' + (myF.ammo || 0) + ' viên · A bắn 3 viên đạn chùm' : myF && myF.wpn === 'heavy' ? '🚀 ĐẠI BÁC — còn ' + (myF.ammo || 0) + ' viên · A bắn đạn cực mạnh, giật lùi' : myF && myF.wpn === 'grenade' ? '🍍 LỰU ĐẠN — còn ' + (myF.ammo || 0) + ' quả · A ném, nổ diện rộng (trúng cả mình!)' : '✋ Tay không — nhặt vũ khí rơi trên sàn!') + '</div>';
-        h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'ĐÁNH', 'LƯỚT') + '</div>';
+        h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'ĐÁNH', 'LƯỚT') + '</div>';
         h += '<p class="center small">▲ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh/bắn — đối thủ % càng cao càng văng xa · X: đòn mạnh (kiếm) / loạt đạn (súng) · Súng HẾT ĐẠN: A = đánh bằng báng súng, X = NÉM súng vào đối thủ · B: lướt.</p>';
         h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       }
@@ -4423,7 +4447,7 @@ function playerGame(v) {
       h += '<div class="center baloo" style="font-size:21px">Bạn là: ' + (g.myEl === 'lua' ? '🔥 LỬA' : '💧 NƯỚC') + '</div>';
       h += '<div class="center baloo" style="font-size:19px">Tim đội: <span id="tempheartsp" style="color:#FFD7DE">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</span> · 🔥 <span id="gemluap">' + (g.gemCount ? g.gemCount.lua : 0) + '</span>/5 · 💧 <span id="gemnuocp">' + (g.gemCount ? g.gemCount.nuoc : 0) + '</span>/5</div>';
       if (g.myHome) h += '<div class="center baloo" style="font-size:24px">🏠 Bạn đã về nhà! Đợi đồng đội…</div>';
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'NHẢY', '—') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'NHẢY', '—') + '</div>';
       h += '<p class="center small">' + (g.myEl === 'lua' ? 'Bạn là LỬA: hồ đỏ an toàn, hồ xanh dương chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc đỏ.' : 'Bạn là NƯỚC: hồ xanh dương an toàn, hồ đỏ chết, hồ xanh lá chết! Chỉ bạn nhặt được ngọc xanh.') + ' Đứng lên nút vàng để mở cổng cho đồng đội. A hoặc Y: nhảy.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 150000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4603,7 +4627,7 @@ function playerGame(v) {
     if (g.phase === 'goal') {
       h += '<div class="center baloo" style="font-size:30px">⚽ GÔÔÔL! ' + (g.goalInfo && g.goalInfo.team === 'do' ? '🔴' : '🔵') + '</div><p class="center">Đá lại từ giữa sân sau vài giây…</p>';
     } else if (g.phase === 'soccer') {
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '</div>';
       h += '<p class="center small">Chạy theo bóng, đến gần thì A = SÚT về phía bạn đang quay mặt (giữ ▲ khi bấm A = sút bổng, ▼ = sút sệt) · ▲/Y = nhảy đánh đầu · B = lướt.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4621,7 +4645,7 @@ function playerGame(v) {
       } else if (g.myDoor) {
         h += '<div class="center baloo" style="font-size:23px">🚪 Bạn đã vào cửa! Đợi cả đội…</div>';
       }
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'NHẢY', 'NUỐT / NHẢ') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'NHẢY', 'NUỐT / NHẢ') + '</div>';
       h += '<p class="center small">Đứng cạnh đồng đội rồi bấm B/X: NUỐT bạn vào bụng (nhả ra cũng B/X). Ếch đang vác bạn nhảy qua được hàng gai dài mà một mình nhảy không tới. A/Y = nhảy.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 120000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
@@ -4640,7 +4664,7 @@ function playerGame(v) {
         h += '<button class="opt' + (wsel === wk ? ' sel' : '') + '" data-cmd="weapon" data-w="' + wk + '"' + (left === 0 ? ' disabled style="opacity:.4"' : '') + '>' + WLAB[wk] + (wk === 'std' ? '' : ' ×' + left) + '</button>';
       });
       h += '</div>';
-      h += '<div class="padwrap">' + discHTML() + abtnsHTML(g.id, 'BẮN', '') + '</div>';
+      h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, 'BẮN', '') + '</div>';
       h += '<p class="center small">Giữ ▲▼ để chỉnh GÓC · giữ ◀▶ để chỉnh LỰC · X = đổi hướng nòng · A = BẮN! Đạn bay theo vòng cung và bị gió đẩy — căn cho khéo.</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     } else {
@@ -5087,10 +5111,10 @@ document.addEventListener('input', function (ev) {
 // own labels. nguoi-que uses a diamond layout (Y top, X left, A
 // right, B bottom, like a console pad); den-lua-nuoc a plain row.
 var PAD_SPEC = {
-  'nguoi-que': { layout: 'diamond', btns: { a: 'ĐÁNH', b: 'LƯỚT', x: 'ĐÁNH MẠNH', y: 'NHẢY' } },
-  'den-lua-nuoc': { layout: 'row', order: ['y', 'a'], btns: { a: 'NHẢY', y: 'NHẢY' } },
-  'da-bong': { layout: 'row', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
-  'ech-op': { layout: 'row', order: ['y', 'a', 'b'], btns: { y: 'NHẢY', a: 'NHẢY', b: 'NUỐT / NHẢ' } },
+  'nguoi-que': { layout: 'diamond', move: 'lr', btns: { a: 'ĐÁNH', b: 'LƯỚT', x: 'ĐÁNH MẠNH', y: 'NHẢY' } },
+  'den-lua-nuoc': { layout: 'row', move: 'lr', order: ['a'], btns: { a: 'NHẢY' } },
+  'da-bong': { layout: 'row', move: 'lr', order: ['y', 'b', 'a'], btns: { y: 'NHẢY', b: 'LƯỚT', a: 'SÚT' } },
+  'ech-op': { layout: 'row', move: 'lr', order: ['a', 'b'], btns: { a: 'NHẢY', b: 'NUỐT / NHẢ' } },
   'can-goc': { layout: 'row', order: ['y', 'x', 'a'], btns: { y: 'ĐỔI ĐẠN', x: 'HƯỚNG', a: 'BẮN' } },
   'dat-bom': { layout: 'row', order: ['a'], btns: { a: 'ĐẶT BOM' } },
   'day-hop': { layout: 'row', order: ['b', 'a', 'x'], btns: { a: 'ĐẨY MẠNH', b: 'LƯỚT', x: 'ĐẶT LẠI' } },
@@ -5128,6 +5152,17 @@ function discHTML() {
     + '<polygon class="segarr arr-l" points="13,50 25,42.5 25,57.5"/>'
     + '<circle class="hub" cx="50" cy="50" r="14"/>'
     + '</svg></div>';
+}
+// Side-view games (platformers, soccer, stick fights) move on ONE
+// axis: two big left/right buttons beat the round disc there — no
+// accidental up/down, and the thumb can rock between them. PAD_SPEC
+// flags those games with move:'lr'; everything else keeps the disc.
+function lrHTML() {
+  return '<div class="lrbtns"><button class="lrbtn" data-pad="l">◀</button><button class="lrbtn" data-pad="r">▶</button></div>';
+}
+function moveHTML(gid) {
+  var spec = PAD_SPEC[gid];
+  return (spec && spec.move === 'lr') ? lrHTML() : discHTML();
 }
 function findDiscNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-disc')) return node; node = node.parentNode; }
@@ -5434,11 +5469,11 @@ window.addEventListener('blur', function () {
 // ---------------------------------------------------------------------
 var LK_SCHEMES = [
   { name: 'WASD', u: 'KeyW', d: 'KeyS', l: 'KeyA', r: 'KeyD', a: 'KeyF', b: 'KeyG', x: 'KeyQ', y: 'KeyE' },
-  { name: 'Mũi tên', u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight', a: 'Comma', b: 'Period', x: 'KeyM', y: 'Slash' },
+  { name: 'Mũi tên', u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight', a: 'KeyX', b: 'KeyZ', x: 'KeyC', y: 'KeyV' },
   { name: 'Numpad', u: 'Numpad8', d: 'Numpad5', l: 'Numpad4', r: 'Numpad6', a: 'Numpad0', b: 'NumpadEnter', x: 'Numpad7', y: 'Numpad9' },
   { name: 'IJKL', u: 'KeyI', d: 'KeyK', l: 'KeyJ', r: 'KeyL', a: 'KeyO', b: 'KeyP', x: 'KeyU', y: 'Semicolon' }
 ];
-var LK_SCHEME_SUMMARY = ['WASD · A=F B=G X=Q Y=E', 'Mũi tên · A=, B=. X=M Y=/', 'Numpad · A=0 B=Enter X=7 Y=9', 'IJKL · A=O B=P X=U Y=;'];
+var LK_SCHEME_SUMMARY = ['WASD · A=F B=G X=Q Y=E', 'Mũi tên (tay phải) · A=X B=Z X=C Y=V (tay trái)', 'Numpad · A=0 B=Enter X=7 Y=9', 'IJKL · A=O B=P X=U Y=;'];
 var LK_BITS = ['u', 'd', 'l', 'r', 'a', 'b', 'x', 'y'];
 var LK_PAD_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1, 'chung-mot-than': 1, 'day-hop': 1, 'xe-tank': 1, 'dat-bom': 1, 'thu-thanh': 1, 'nguoi-que': 1, 'den-lua-nuoc': 1, 'da-bong': 1, 'ech-op': 1, 'can-goc': 1 };
 var LK = {};
