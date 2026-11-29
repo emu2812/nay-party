@@ -318,7 +318,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .spitch { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #14532D; border: 2px solid #A0FFBE; }
 .spitch.wall { background: #4A2C10; border-color: #FFCD82; }
 .sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px dashed rgba(255,255,255,.65); border-radius: 8px; background: rgba(255,255,255,.08); }
-.sball { position: absolute; width: 3.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; }
+.sball { position: absolute; width: 4.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; }
 .ballimg { width: 100%; height: 100%; display: block; }
 .tankrot { display: inline-block; line-height: 0; transform-origin: 50% 50%; }
 .tankimg { rotate: 90deg; display: block; }
@@ -449,7 +449,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
    stays underneath as the fallback while the image loads. */
 .g-day-ra .afield { background-image: linear-gradient(rgba(8,8,24,.16), rgba(8,8,24,.16)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-day-ra.webp"); background-size: cover; background-position: center; }
 .g-ne-dan .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-ne-dan.webp"); background-size: cover; background-position: center; }
-.g-cuop-sao .afield { background-image: linear-gradient(rgba(8,8,24,.14), rgba(8,8,24,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cuop-sao.webp"); background-size: cover; background-position: center; }
+.g-cuop-sao .afield { background-image: linear-gradient(rgba(8,8,24,.42), rgba(8,8,24,.42)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cuop-sao.webp"); background-size: cover; background-position: center; }
 .g-giu-vuong-mien .afield { background-image: linear-gradient(rgba(8,8,24,.16), rgba(8,8,24,.16)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-giu-vuong-mien.webp"); background-size: cover; background-position: center; }
 .g-xe-tank .afield { background-image: linear-gradient(rgba(8,8,24,.10), rgba(8,8,24,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-xe-tank.webp"); background-size: cover; background-position: center; }
 .g-dat-bom .afield { background-image: linear-gradient(rgba(8,8,24,.22), rgba(8,8,24,.22)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-dat-bom.webp"); background-size: cover; background-position: center; }
@@ -476,8 +476,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-nguoi-que .afield { background-color: #3A2A4E; }
 .g-ech-op .afield { background-color: #14424E; }
 .g-ne-dan .afield { background-color: #0D1526; background-image: linear-gradient(rgba(120,220,255,.08) 2px, transparent 2px), linear-gradient(90deg, rgba(120,220,255,.08) 2px, transparent 2px); background-size: 46px 46px; }
-.g-da-bong .afield { background: linear-gradient(180deg, #10395B 0 13%, #1B5A84 13% 82%, #2E8B47 82% 100%); }
-.g-da-bong .afield.ice { background: linear-gradient(180deg, #2C5F7C 0 13%, #6FA8C8 13% 82%, #BFE3F2 82% 100%); }
+.g-da-bong .afield.ice { background-image: linear-gradient(rgba(150,195,235,.40), rgba(150,195,235,.40)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-da-bong.webp"); background-size: cover; background-position: center; }
 .g-dat-bom .afield { background-color: #2E7D3B; background-image: linear-gradient(45deg, #379548 25%, transparent 25%, transparent 75%, #379548 75%), linear-gradient(45deg, #379548 25%, transparent 25%, transparent 75%, #379548 75%); background-size: 92px 92px; background-position: 0 0, 46px 46px; }
 .bsoft { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 13px); }
 .bhard { border-top: 3px solid #637691; }
@@ -532,6 +531,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .mascotimg { display: block; margin: 0 auto; transition: transform .09s linear; pointer-events: none; }
 .crownimg { display: block; pointer-events: none; }
 .starimg { display: block; width: 42px; height: 42px; pointer-events: none; }
+.astar.gold { border: 3px solid rgba(255,255,255,.92); border-radius: 50%; background: rgba(255,210,63,.30); box-sizing: border-box; padding: 3px; }
 .pfield .starimg { width: 24px; height: 24px; }
 .acrown .crownimg { width: 60px; height: 60px; }
 .pfield .mascotimg { width: 30px; height: 30px; }
@@ -5898,7 +5898,12 @@ function lkLocalizeKeys(html, scheme) {
   return html.split('phím A').join('phím ' + lkKeyName(sc.a))
     .split('phím B').join('phím ' + lkKeyName(sc.b))
     .split('phím X').join('phím ' + lkKeyName(sc.x))
-    .split('phím Y').join('phím ' + lkKeyName(sc.y));
+    .split('phím Y').join('phím ' + lkKeyName(sc.y))
+    .split('Phím A').join('Phím ' + lkKeyName(sc.a))
+    .split('Phím B').join('Phím ' + lkKeyName(sc.b))
+    .split('Phím X').join('Phím ' + lkKeyName(sc.x))
+    .split('Phím Y').join('Phím ' + lkKeyName(sc.y))
+    .split('A/B/X/Y').join(lkKeyName(sc.a) + '/' + lkKeyName(sc.b) + '/' + lkKeyName(sc.x) + '/' + lkKeyName(sc.y));
 }
 function lkPanelHTML(v, loc, idx) {
   var p = playerOf(v, loc.seat);
