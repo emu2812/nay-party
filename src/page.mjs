@@ -4056,7 +4056,7 @@ function patchPositions(v) {
     if (g.id === 'cuop-sao') {
       var mb2 = el('mybank'); if (mb2) mb2.textContent = g.mine || 0;
       if (g.banked) for (var bkSeat in g.banked) { var bkn = el('bankn-' + bkSeat); if (bkn) bkn.textContent = g.banked[bkSeat]; }
-      if (g.stars) syncDyn(g.stars, 'astar-', 'astar', function (n, it) { n.className = 'astar' + (it.gold ? ' gold' : ''); if (it.gold) { if (!n.firstChild) n.innerHTML = '<img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()">'; } else n.textContent = '\u2605'; });
+      if (g.stars) syncDyn(g.stars, 'astar-', 'astar', function (n, it) { n.className = 'astar' + (it.gold ? ' gold' : ''); if (it.gold) { if (!n.querySelector('img')) n.innerHTML = '<img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()">'; } else n.textContent = '\u2605'; });
     }
     if (g.id === 'giu-vuong-mien') {
       var cr2 = el('acrown');
