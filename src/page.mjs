@@ -5864,7 +5864,7 @@ function lkPanelBody(v, seat) {
       var tnL = g.turn ? playerOf(v, g.turn) : null;
       th += '<div class="lpline">Đợi lượt… (đang là lượt của ' + esc(tnL ? tnL.name : '') + ')</div>';
     }
-    th += '<div class="lpfoot">◀▶ chọn lá · A lật chọn · B đánh · X bỏ lượt</div>';
+    th += '<div class="lpfoot">◀▶ chọn lá · phím A lật chọn · phím B đánh · phím X bỏ lượt</div>';
     return th;
   }
   if (g.id === 'do-vui') {
@@ -5900,15 +5900,16 @@ function lkKeyName(code) {
 // every "phím <button>" in the body to the seat's real key.
 function lkLocalizeKeys(html, scheme) {
   var sc = LK_SCHEMES[scheme || 0] || LK_SCHEMES[0];
-  return html.split('phím A').join('phím ' + lkKeyName(sc.a))
-    .split('phím B').join('phím ' + lkKeyName(sc.b))
-    .split('phím X').join('phím ' + lkKeyName(sc.x))
-    .split('phím Y').join('phím ' + lkKeyName(sc.y))
-    .split('Phím A').join('Phím ' + lkKeyName(sc.a))
-    .split('Phím B').join('Phím ' + lkKeyName(sc.b))
-    .split('Phím X').join('Phím ' + lkKeyName(sc.x))
-    .split('Phím Y').join('Phím ' + lkKeyName(sc.y))
-    .split('A/B/X/Y').join(lkKeyName(sc.a) + '/' + lkKeyName(sc.b) + '/' + lkKeyName(sc.x) + '/' + lkKeyName(sc.y));
+  var map = { A: lkKeyName(sc.a), B: lkKeyName(sc.b), X: lkKeyName(sc.x), Y: lkKeyName(sc.y) };
+  // Round 48: SINGLE-PASS replacement. The old chained .split().join()
+  // passes re-processed their own output: for the arrows scheme A maps
+  // to X, so 'Phím A' became 'Phím X' and the later X pass rewrote it
+  // again to 'Phím C' — the panel named the seat's X key where its A
+  // key was meant (rowing/dice hints were unpressable as written).
+  return html.replace(/A[/]B[/]X[/]Y|(phím |Phím )([ABXY])(?![A-Za-z0-9])/g, function (m, pre, b) {
+    if (!pre) return map.A + '/' + map.B + '/' + map.X + '/' + map.Y;
+    return pre + map[b];
+  });
 }
 function lkPanelHTML(v, loc, idx) {
   var p = playerOf(v, loc.seat);
