@@ -53,6 +53,20 @@ export const QUIZ_BANK = [
   { q: 'Nước chiếm khoảng bao nhiêu phần trăm cơ thể người trưởng thành?', options: ['30%', '45%', '60%', '90%'], answer: 2 },
   { q: 'Vĩ tuyến 0 độ được gọi là gì?', options: ['Chí tuyến', 'Xích đạo', 'Kinh tuyến gốc', 'Vòng cực'], answer: 1 },
   { q: 'Âm thanh không truyền được qua môi trường nào?', options: ['Nước', 'Không khí', 'Chân không', 'Kim loại'], answer: 2 },
+  { q: 'Đỉnh núi cao nhất Việt Nam là đỉnh nào?', options: ['Fansipan', 'Bà Đen', 'Bạch Mã', 'Lang Biang'], answer: 0 },
+  { q: 'Bảng chữ cái tiếng Việt có bao nhiêu chữ cái?', options: ['26', '29', '24', '31'], answer: 1 },
+  { q: 'Kim loại nào ở dạng lỏng ở nhiệt độ phòng?', options: ['Sắt', 'Nhôm', 'Thủy ngân', 'Chì'], answer: 2 },
+  { q: 'Đội bóng nào được gọi là "Quỷ đỏ" ở Ngoại hạng Anh?', options: ['Arsenal', 'Chelsea', 'Liverpool', 'Manchester United'], answer: 3 },
+  { q: 'Số nguyên tố nhỏ nhất là số nào?', options: ['2', '1', '3', '0'], answer: 0 },
+  { q: 'Thành phố nào là thủ đô của Úc?', options: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], answer: 1 },
+  { q: 'Cơ quan nào bơm máu đi khắp cơ thể?', options: ['Gan', 'Phổi', 'Tim', 'Thận'], answer: 2 },
+  { q: 'Vịnh Hạ Long thuộc tỉnh nào của Việt Nam?', options: ['Hải Phòng', 'Nam Định', 'Thanh Hóa', 'Quảng Ninh'], answer: 3 },
+  { q: 'Một giờ có bao nhiêu giây?', options: ['3600', '600', '360', '6000'], answer: 0 },
+  { q: 'Hành tinh nào gần Mặt Trời nhất?', options: ['Sao Kim', 'Sao Thủy', 'Sao Hỏa', 'Trái Đất'], answer: 1 },
+  { q: 'Tác giả của "Dế Mèn phiêu lưu ký" là ai?', options: ['Tố Hữu', 'Nam Cao', 'Tô Hoài', 'Vũ Trọng Phụng'], answer: 2 },
+  { q: 'Khí nào chiếm nhiều nhất trong không khí?', options: ['Oxy', 'Cacbonic', 'Hơi nước', 'Nitơ'], answer: 3 },
+  { q: 'Đơn vị đo cường độ dòng điện là gì?', options: ['Ampe', 'Vôn', 'Ôm', 'Oát'], answer: 0 },
+  { q: 'Con vật nào là biểu tượng của Úc?', options: ['Gấu túi Koala', 'Kangaroo', 'Gấu trúc', 'Đà điểu'], answer: 1 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -202,6 +216,11 @@ const SHARED_MAZES = [
   [ // Đường xoáy: staggered baffles force an S-route
     { x: -16, y: -6.4, w: 18, h: 1.6 }, { x: 2, y: -0.8, w: 14, h: 1.6 }, { x: -16, y: 4.8, w: 18, h: 1.6 },
   ],
+  [ // Rào chữ T (Round 42): a spine from the top meets a crossbar —
+    // three pockets, wide side passages, stars hide in the pockets
+    { x: -1, y: -9.6, w: 2, h: 12 }, { x: -7, y: 2.4, w: 14, h: 2 },
+    { x: -16, y: -4.8, w: 8, h: 1.6 }, { x: 8, y: 3.2, w: 8, h: 1.6 },
+  ],
 ];
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
 // when >=2 distinct players push it with a summed intent of magnitude
@@ -229,6 +248,7 @@ const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.3, SHELL_CD_TICKS = 16, 
 const TANK_BLOCKS = [
   { x: 2.9, y: -2.4, w: 2.7, h: 1.1 }, { x: -5.6, y: 1.35, w: 2.7, h: 1.1 },
   { x: -5.6, y: -2.4, w: 2.7, h: 1.1 }, { x: 2.9, y: 1.35, w: 2.7, h: 1.1 },
+  { x: -1.35, y: -7.6, w: 2.7, h: 1.1 }, { x: -1.35, y: 6.5, w: 2.7, h: 1.1 },
 ];
 // Tank arena variants (Round 33): layout 0 is the classic four-block
 // field; 1 adds a centre cross + far corners (Tank-Trouble-like maze);
@@ -239,11 +259,13 @@ const TANK_LAYOUTS = [
   TANK_BLOCKS.concat([
     { x: -1.35, y: -3.4, w: 2.7, h: 1.1 }, { x: -1.35, y: 2.3, w: 2.7, h: 1.1 },
     { x: -11, y: 3.4, w: 2.7, h: 1.1 }, { x: 8.3, y: -4.5, w: 2.7, h: 1.1 },
+    { x: -8.3, y: -0.55, w: 2.7, h: 1.1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1 },
   ]),
   [
     { x: -3.4, y: -1.7, w: 1.1, h: 3.4 }, { x: 2.3, y: -1.7, w: 1.1, h: 3.4 },
     { x: -1.7, y: -3.9, w: 3.4, h: 1.1 }, { x: -1.7, y: 2.8, w: 3.4, h: 1.1 },
     { x: -13.5, y: -4.5, w: 2.7, h: 1.1 }, { x: 10.8, y: 3.4, w: 2.7, h: 1.1 },
+    { x: -8.3, y: -0.55, w: 2.7, h: 1.1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1 },
   ],
   // Layout 3 "Kho Gỗ": the classic four stone blocks plus five wooden
   // crates (soft: a shell destroys the crate instead of just dying).
@@ -251,12 +273,24 @@ const TANK_LAYOUTS = [
     { x: -1.35, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: -8.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 },
     { x: 5.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: -1.35, y: -3.4, w: 2.7, h: 1.1, soft: 1 },
     { x: -1.35, y: 2.3, w: 2.7, h: 1.1, soft: 1 },
+    { x: -8.3, y: 2.3, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: 2.3, w: 2.7, h: 1.1, soft: 1 },
   ]),
+  // Layout 4 "Đại Mê Cung" (Round 42, user: more boards, more
+  // obstacles): a real maze — staggered walls, a walled centre and
+  // three crates to blow open shortcuts.
+  [
+    { x: -9.9, y: -6.8, w: 1.1, h: 5.6 }, { x: 8.8, y: 1.2, w: 1.1, h: 5.6 },
+    { x: -3.4, y: -8.2, w: 6.8, h: 1.1 }, { x: -3.4, y: 7.1, w: 6.8, h: 1.1 },
+    { x: -1.35, y: -0.55, w: 2.7, h: 1.1 },
+    { x: -13.5, y: 3.4, w: 2.7, h: 1.1 }, { x: 10.8, y: -4.5, w: 2.7, h: 1.1 },
+    { x: -8.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 }, { x: 5.3, y: -0.55, w: 2.7, h: 1.1, soft: 1 },
+    { x: -1.35, y: -3.4, w: 2.7, h: 1.1, soft: 1 },
+  ],
 ];
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
 // match with Math.random so tests can queue the exact layout.
-const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 32, BOM_SOFT_P = 0.62;
+const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 32, BOM_SOFT_P = 0.70;
 // Kẻ Giả Mạo: one secret impostor per round secretly gets the variant
 // Ma Sói: hidden-role deduction. One night = wolves hunt + guard /
 // seer / witch act in the same window (the witch sees the wolves'
@@ -388,6 +422,7 @@ const FIGHT_PLATFORMS = [
   { x: -10.67, y: 1.5, w: 6, h: 0.5, oneWay: true },
   { x: 4.67, y: 1.5, w: 6, h: 0.5, oneWay: true },
   { x: -3.33, y: -1.13, w: 6.67, h: 0.5, oneWay: true },
+  { x: -2.33, y: -3.76, w: 4.67, h: 0.5, oneWay: true },
 ];
 // Stick-fight stage variants (Round 33): same ground and same heights
 // everywhere (the jump arc is a measured invariant); only the floating
@@ -400,12 +435,22 @@ const FIGHT_LAYOUTS = [
     { x: -13.8, y: 1.5, w: 6, h: 0.5, oneWay: true },
     { x: 3.4, y: 1.5, w: 6, h: 0.5, oneWay: true },
     { x: -8.5, y: -1.13, w: 5, h: 0.5, oneWay: true },
+    { x: -8.0, y: -3.76, w: 4, h: 0.5, oneWay: true },
   ],
   [
     { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
     { x: -6.4, y: 1.5, w: 3.2, h: 0.5, oneWay: true },
     { x: 0.6, y: 1.5, w: 3.2, h: 0.5, oneWay: true },
     { x: -1.8, y: -1.13, w: 3.6, h: 0.5, oneWay: true },
+    { x: -1.3, y: -3.76, w: 2.6, h: 0.5, oneWay: true },
+  ],
+  [
+    { x: -11.33, y: 4.5, w: 22.67, h: 1.9 },
+    { x: -13.8, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
+    { x: -8.5, y: -1.13, w: 5, h: 0.5, oneWay: true },
+    { x: -2.8, y: -3.76, w: 5.6, h: 0.5, oneWay: true },
+    { x: 3.4, y: 1.5, w: 5.5, h: 0.5, oneWay: true },
+    { x: 8.8, y: -1.13, w: 5, h: 0.5, oneWay: true },
   ],
 ];
 // First four are the original 4-player spawns (x*4/3); players 5-8

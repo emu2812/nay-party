@@ -53,3 +53,6 @@ Tank round structure/maze-gen/weapon crates; bomber kick/sudden-death/skull/kill
 
 ## Standing caveat
 Nothing here proves the games feel good on the user's own machine. Their play verdict is the final one; rounds 22–41 feel remains unconfirmed by the user.
+
+## Canva art integration (29/11, build 8d9cec847b)
+All 29 assets generated in the user's Canva Pro (Magic Media, flat style, no text): mascot, 21 game cards, 6 wolf portraits, lobby background. Originals in art-src/ (PNG), served as WebP (720px, ~888 KB total) from the public repo under art/ via raw.githubusercontent URLs; every <img> carries onerror removal so a failed file never breaks layout. Placements: chooser cards (top art), guide screens (art under the title), home (lobby banner + mascot above the logo), wolf role chips on both phone panels (round portrait under "Vai của bạn"). In-arena art stays code-drawn per the standing agreement. Rig-verified with request interception (sandbox Chromium has no internet): home/chooser/guide screenshots viewed; all 21 card images loaded. Side find: GCOLORS had NO 'ne-dan' entry — its chooser card rendered white-on-white; added '#7C3AED'.

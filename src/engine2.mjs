@@ -212,10 +212,10 @@ function beginRound(room) {
     });
   } else if (g.id === 'day-ra') {
     g.phase = 'arena';
-    g.arenaVariant = layoutPick(room, 'day-ra', 3);
+    g.arenaVariant = layoutPick(room, 'day-ra', 4);
     g.arenaR = g.arenaVariant === 1 ? ARENA_R0 - 2.5 : ARENA_R0;
     g.shrinkEvery = g.arenaVariant === 1 ? 24 : 32;
-    g.pillar = g.arenaVariant === 2 ? 2.3 : 0;
+    g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : 0);
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + ARENA_MS;
     g.blobs = {}; g.elimOrder = []; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
     room.players.forEach((p, i) => {
@@ -334,8 +334,8 @@ function beginRound(room) {
     g.hardCells = []; g.softCells = []; g.bombs = []; g.bombSeq = 0; g.blasts = [];
     g.stats = {}; g.items = []; g.itemSeq = 0;
     room.players.forEach((p) => { g.stats[p.seat] = { range: 2, maxBombs: 1, speedMul: 1 }; });
-    g.bomLayout = layoutPick(room, 'dat-bom', 4);
-    const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.18 : BOM_SOFT_P;
+    g.bomLayout = layoutPick(room, 'dat-bom', 5);
+    const softP = g.bomLayout === 2 ? BOM_SOFT_P + 0.10 : BOM_SOFT_P;
     for (let r = 0; r < BOM_ROWS; r++) {
       for (let c = 0; c < BOM_COLS; c++) {
         if (bomIsHard(g, c, r)) { g.hardCells.push([c, r]); continue; }
@@ -441,8 +441,8 @@ function beginRound(room) {
     g.phase = 'fly';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FLY_MS;
     g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [], rings: [flyRingPos(), flyRingPos(), flyRingPos()], leadSeat: null };
-    g.flyVar = layoutPick(room, 'dua-may-bay', 3);
-    const nClouds = g.flyVar === 1 ? 8 : g.flyVar === 2 ? 7 : 5;
+    g.flyVar = layoutPick(room, 'dua-may-bay', 4);
+    const nClouds = g.flyVar === 1 ? 8 : g.flyVar === 2 ? 7 : g.flyVar === 3 ? 11 : 5;
     for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 3.6 });
     room.players.forEach((p, i) => {
       g.blobs[p.seat] = { x: -12 + i * (24 / Math.max(1, room.players.length - 1 || 1)), y: 7.6, vx: 0, vy: 0, gates: 0, boost: 100, stun: 0, fin: 0, alive: true };
@@ -1721,6 +1721,8 @@ const BOX_LAYOUTS = [
     { x: -5, y: -1.5, w: 1.2, h: 5 }, { x: 3.8, y: -1.5, w: 1.2, h: 5 } ] },
   { par: 45, crate: { x: -14.5, y: 7 }, goal: { x: 12.5, y: -8.8, w: 4, h: 2.2 }, walls: [
     { x: -3, y: -0.4, w: 6, h: 0.85 }, { x: -13, y: 2, w: 0.9, h: 5 } ] },
+  { par: 50, crate: { x: 13.5, y: -7 }, goal: { x: -14, y: 6.8, w: 4, h: 2.2 }, walls: [
+    { x: -6, y: -8.6, w: 0.9, h: 6 }, { x: 2, y: 2.4, w: 0.9, h: 6 }, { x: -3, y: -0.4, w: 6, h: 0.85 } ] },
 ];
 function loadBoxLayout(room) {
   const g = room.game;
@@ -2207,6 +2209,11 @@ function bomColOf(x) { return Math.max(0, Math.min(BOM_COLS - 1, Math.floor((x +
 function bomRowOf(y) { return Math.max(0, Math.min(BOM_ROWS - 1, Math.floor((y + 9) / 2))); }
 function bomIsHard(g, c, r) {
   const lay = g && g.bomLayout ? g.bomLayout : 0;
+  if (lay === 4) {
+    // "Xương Cá" (Round 42): offset ribs — pillars on odd columns of
+    // the even inner rows, a herringbone of cover (21 cells).
+    return c % 2 === 1 && r % 2 === 0 && r > 0 && r < BOM_ROWS - 1;
+  }
   if (lay === 3) {
     // "Vòng Vây": a hard ring around the centre (rows 2/6, cols 3..11
     // plus the side posts) — the middle is an arena, the outside a loop.
@@ -2215,7 +2222,7 @@ function bomIsHard(g, c, r) {
   if (lay === 1) return c % 2 === 0 && r % 2 === 1 && c > 0 && r > 0;
   if (lay === 2) {
     const mc = (BOM_COLS - 1) / 2, mr = (BOM_ROWS - 1) / 2;
-    return (c === mc && Math.abs(r - mr) <= 1) || (r === mr && Math.abs(c - mc) <= 1) || (c === 3 && r === 2) || (c === BOM_COLS - 4 && r === 2) || (c === 3 && r === BOM_ROWS - 3) || (c === BOM_COLS - 4 && r === BOM_ROWS - 3);
+    return (c === mc && Math.abs(r - mr) <= 1) || (r === mr && Math.abs(c - mc) <= 1) || (c === 3 && r === 2) || (c === BOM_COLS - 4 && r === 2) || (c === 3 && r === BOM_ROWS - 3) || (c === BOM_COLS - 4 && r === BOM_ROWS - 3) || ((c === 5 || c === 9) && (r === 2 || r === 6));
   }
   return c % 2 === 1 && r % 2 === 1;
 }
@@ -3187,7 +3194,7 @@ function flyGatePos(room, seat) {
   for (let tries = 0; tries < 12; tries++) {
     const x = Math.round((Math.random() * 27 - 13.5) * 10) / 10;
     const y = Math.round((Math.random() * 15 - 7.5) * 10) / 10;
-    if (!b || Math.hypot(x - b.x, y - b.y) >= (g.flyVar === 2 ? 17 : 13)) return { x, y };
+    if (!b || Math.hypot(x - b.x, y - b.y) >= (g.flyVar === 2 ? 17 : g.flyVar === 3 ? 15 : 13)) return { x, y };
   }
   return { x: 0, y: 0 };
 }
@@ -5511,7 +5518,7 @@ function gameView(room, role, seat, t) {
     v.hearts = g.hearts;
     v.checks = g.checks;
     v.walls = g.mazeWalls || null;
-    v.layoutName = ['Cổ điển', 'Rào chữ thập', 'Đường xoáy'][g.mazeVar || 0];
+    v.layoutName = ['Cổ điển', 'Rào chữ thập', 'Đường xoáy', 'Rào chữ T'][g.mazeVar || 0];
     v.swapFlash = g.swapFlashUntil > g.tickCount ? 1 : 0;
     v.crashSeats = g.lastCrash && g.lastCrash.until > g.tickCount ? g.lastCrash.seats : null;
     v.balls = (g.balls || []).map((b) => ({ x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: Math.round(b.vx * 100) / 100, vy: Math.round(b.vy * 100) / 100 }));
@@ -5554,7 +5561,7 @@ function gameView(room, role, seat, t) {
     v.blobs = blobsView(room);
     v.facing = facingView(room);
     v.blocks = g.tankBlocks || TANK_BLOCKS;
-    v.layoutName = ['Cổ điển', 'Mê cung', 'Pháo đài', 'Kho gỗ'][g.tankLayout || 0];
+    v.layoutName = ['Cổ điển', 'Mê cung', 'Pháo đài', 'Kho gỗ', 'Đại mê cung'][g.tankLayout || 0];
     v.tankLayout = g.tankLayout || 0;
     v.shells = shellsView(room);
   } else if (g.id === 'dat-bom') {
@@ -5562,7 +5569,7 @@ function gameView(room, role, seat, t) {
     v.blobs = blobsView(room);
     v.hard = g.hardCells;
     v.bomLayout = g.bomLayout || 0;
-    v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây'][g.bomLayout || 0];
+    v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây', 'Xương cá'][g.bomLayout || 0];
     v.soft = g.softCells;
     v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS) }));
     v.blasts = (g.blasts || []).filter((bl) => bl.until > t).map((bl) => ({ cells: bl.cells }));
@@ -5648,7 +5655,7 @@ function gameView(room, role, seat, t) {
     }
   } else if (g.id === 'dua-may-bay') {
     v.planes = {}; v.gatesMap = {}; v.gatesDone = {};
-    v.layoutName = ['Cổ điển', 'Nhiều mây', 'Cổng xa'][g.flyVar || 0];
+    v.layoutName = ['Cổ điển', 'Nhiều mây', 'Cổng xa', 'Bão tố'][g.flyVar || 0];
     if (g.blobs) room.players.forEach((p) => { const b = g.blobs[p.seat]; if (b) { v.planes[p.seat] = { x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, vx: b.vx || 0, vy: b.vy || 0, gates: b.gates, boost: Math.round(b.boost), stun: b.stun || 0, fin: b.fin || 0 }; v.gatesDone[p.seat] = b.gates; } });
     if (g.fly) { v.clouds = g.fly.clouds; room.players.forEach((p) => { if (g.fly.gates[p.seat]) v.gatesMap[p.seat] = g.fly.gates[p.seat]; }); v.finOrder = g.fly.finOrder; v.rings = g.fly.rings || []; v.leadSeat = g.fly.leadSeat || null;
       v.positions = room.players.map((p) => p.seat).sort((a, b2) => flyCourseDist(room, b2) - flyCourseDist(room, a)); }
@@ -5733,7 +5740,7 @@ function gameView(room, role, seat, t) {
     });
     v.weapons = (g.weapons || []).filter((w) => !w.taken).map((w) => ({ id: w.id, kind: w.kind, x: w.x, y: w.y }));
     v.booms = (g.booms || []).filter((bo) => bo.until > t).map((bo) => ({ id: bo.id, x: Math.round(bo.x * 100) / 100, y: Math.round(bo.y * 100) / 100 }));
-    v.layoutName = ['Cổ điển', 'Sàn lệch', 'Sàn hẹp'][g.layout || 0];
+    v.layoutName = ['Cổ điển', 'Sàn lệch', 'Sàn hẹp', 'Sàn bậc thang'][g.layout || 0];
     v.bullets = (g.bullets || []).map((bl) => ({ id: bl.id, x: Math.round(bl.x * 100) / 100, y: Math.round(bl.y * 100) / 100, vx: bl.vx, vy: bl.vy }));
     if (seat != null) v.myDmg = g.dmg[seat] || 0;
   } else if (g.id === 'den-lua-nuoc') {
