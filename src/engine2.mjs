@@ -2053,6 +2053,10 @@ function processGuns(room, moves) {
       const dd = Math.hypot(mv.x, mv.y);
       g.facing[p.seat] = { x: mv.x / dd, y: mv.y / dd };
     }
+    // Mouse aim (Round 44b) beats both while fresh (~16 s): the
+    // turret tracks the cursor, the hull drives independently.
+    const am = g.aimMouse && g.aimMouse[p.seat];
+    if (am && g.tickCount - am.tick <= 256) g.facing[p.seat] = { x: am.x, y: am.y };
     if (mv.burst && g.fireCd[p.seat] <= 0) {
       // Tank Trouble rule (Round 41): at most 5 of your shells alive.
       if (g.id === 'xe-tank' && g.shells.reduce((n, s) => n + (s.seat === p.seat ? 1 : 0), 0) >= 5) return;
@@ -2179,7 +2183,7 @@ function simulateTankTick(room) {
   // their direction becomes aim-only (consumed by processGuns).
   room.players.forEach((p) => {
     const mv = moves[p.seat]; const pad = g.pad[p.seat];
-    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; }
+    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; if (g.aimMouse) delete g.aimMouse[p.seat]; }
   });
   moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y);
   separateBlobs(room);
@@ -3904,7 +3908,7 @@ function simulateDefendTick(room) {
   const moves = collectMoves(room, botBrainDefend);
   room.players.forEach((p) => {
     const mv = moves[p.seat]; const pad = g.pad[p.seat];
-    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; }
+    if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; if (g.aimMouse) delete g.aimMouse[p.seat]; }
   });
   moveBlobsWalled(room, moves, null, 0);
   separateBlobs(room);
@@ -6366,6 +6370,20 @@ function playerAction(room, player, body) {
     if (np.x && !prev.x) pe.x = 1;
     if (np.y && !prev.y) pe.y = 1;
     padNudge(room, seat, prev, np, t);
+    return null;
+  }
+  if (a === 'aim') {
+    // Mouse aim (Round 44b, user: the Y-key aim was awkward — the
+    // mouse must aim): a unit vector the big screen sends for its
+    // local seats in the two gun games. processGuns applies it as
+    // the facing while it is fresh; hull motion is unaffected.
+    if (g.id !== 'xe-tank' && g.id !== 'thu-thanh') return null;
+    const ax = Number(body.x), ay = Number(body.y);
+    if (!Number.isFinite(ax) || !Number.isFinite(ay)) return null;
+    const len = Math.hypot(ax, ay);
+    if (len < 0.2) return null;
+    if (!g.aimMouse) g.aimMouse = {};
+    g.aimMouse[seat] = { x: Math.round(ax / len * 100) / 100, y: Math.round(ay / len * 100) / 100, tick: g.tickCount };
     return null;
   }
   if (a === 'setAim') {

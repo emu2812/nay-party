@@ -1681,7 +1681,7 @@ var GUIDE = {
   'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua · Tia tím cao: đứng yên — nhảy lên là trúng', 'Sao ⭐ rơi giữa sân hồi 1 mạng — và 15 giây cuối là BÃO LAZE'] },
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vàng luôn xuất hiện xa người đang dẫn đầu — và 20 giây cuối là MƯA SAO'] },
   'giu-vuong-mien': { t: '~75 giây', goal: 'Giành vương miện và giữ càng lâu càng tốt', kb: 'D-Pad: chạy · A: xô người giữ · B: lướt', phone: 'D-Pad: chạy · A: xô người giữ · B: lướt', tips: ['Đang đội vương miện thì chạy chậm hơn và không xô được ai', 'Cuối trận vào pha RUSH: điểm ×2 — giành miện lúc này lời nhất'] },
-  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
+  'xe-tank': { t: '~105 giây', goal: 'Bắn hạ hết xe tăng đối thủ', kb: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: lái · A: bắn · B: lướt · Y + hướng: ngắm tại chỗ', mouse: 'Chuột: ngắm · Click: bắn · Click phải: lướt', tips: ['Đạn NẢY vào tường và sống ~4 giây — đạn của bạn sau khi nảy cũng giết chính bạn', 'Mỗi xe chỉ có tối đa 5 viên đạn đang bay — đừng xả bừa'] },
   'dat-bom': { t: '~105 giây', goal: 'Phá tường gỗ, nổ hạ hết đối thủ — sống sót cuối cùng', kb: 'D-Pad: đi · A: đặt bom · B: lướt', phone: 'D-Pad: đi · A: đặt bom · B: lướt', mouse: 'Click vào sân: đặt bom · Click phải: lướt', tips: ['Phá thùng gỗ rơi vật phẩm: 🔥 lửa dài hơn · 💣 thêm bom · 👟 chạy nhanh hơn', 'Bom nổ hình chữ thập và kích nổ dây chuyền — đừng đứng ở góc chết'] },
   'ma-soi': { t: '~5–10 phút', goal: 'Dân: tìm và treo hết sói · Sói: thịt dân đến khi bằng số dân', kb: 'Giữ Y: xem vai của bạn · ↑↓ chọn người · A: xác nhận', phone: 'Xem vai bí mật, chạm chọn người mỗi đêm và khi bỏ phiếu', tips: ['Ban ngày bàn luận trong khung chat trước khi bỏ phiếu', 'Thợ Săn (phòng 7+ người) khi chết được bắn một người cuối cùng — đừng treo nhầm'] },
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy 6, ĐÁ trúng ngựa địch, hoặc đưa ngựa về đích = được thảy thêm lượt. Ba số 6 liên tiếp thì mất lượt', 'Hai ngựa của bạn chung một ô = CHỐT CHẶN: địch không đá được cũng không nhảy qua được. Ô có sao là ô an toàn'] },
@@ -1691,7 +1691,7 @@ var GUIDE = {
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'A: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
-  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Click vào sân: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
+  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Chuột: ngắm · Click: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
   'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: 'D-Pad: di chuyển · A: đánh/bắn · X: đòn mạnh · B: lướt · Y hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
@@ -1710,6 +1710,11 @@ function guideHTML(v, isHost) {
   h += '<div class="baloo" style="font-size:27px;line-height:1.3;margin:8px 0 14px">🎯 ' + esc(gd.goal || gm.desc) + '</div>';
   h += '<div style="text-align:left;max-width:640px;margin:0 auto;font-size:19px;line-height:1.55">';
   if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
+  // The generic line above speaks pad language; spell out what A/B/
+  // X/Y physically are for each keyboard seat at this table.
+  (v.players || []).forEach(function (gp) {
+    if (gp.local) h += '<p style="margin:2px 0" class="small muted">⌨️ ' + esc(gp.name) + ': ' + esc(LK_SCHEME_SUMMARY[gp.scheme || 0] || '') + '</p>';
+  });
   if (gd.phone) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
   if (gd.mouse) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
   if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
@@ -1787,6 +1792,42 @@ document.addEventListener('pointermove', function (ev) {
   if (key === MS.lastAim || now - MS.aimAt < 70) return;
   MS.lastAim = key; MS.aimAt = now;
   localAct(seat, { action: 'setAim', angle: ang, power: pow, face: face });
+});
+// Mouse aim for the gun games (Round 44b): moving the mouse over the
+// stage points the first local seat's turret at the cursor; the
+// existing stage clicks already fire (A) and dash (B). The vector
+// goes through the same channels as a local pad (mirror engine, WS,
+// HTTP) as an 'aim' action the engine stores per seat.
+function sendAim(seat, x, y) {
+  if (!S.code) return;
+  if (S.localActive && L.room) {
+    var E = window.__NP_ENGINE;
+    for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'aim', x: x, y: y }); } catch (e) {} break; } }
+    return;
+  }
+  if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'aim', forSeat: seat, x: x, y: y })); return; } catch (e) {} }
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'aim', forSeat: seat, x: x, y: y }, function () {});
+}
+document.addEventListener('pointermove', function (ev) {
+  var v = S.view;
+  if (S.role !== 'host' || !v || v.phase !== 'playing' || !v.game) return;
+  if (v.game.id !== 'xe-tank' && v.game.id !== 'thu-thanh') return;
+  if (!ev.target || !ev.target.closest || !ev.target.closest('.stage')) return;
+  var seat = mouseSeat(); if (seat == null) return;
+  var b = v.game.blobs && v.game.blobs[seat]; if (!b || !b.alive) return;
+  var fld = document.getElementById('afield'); if (!fld) return;
+  var r = fld.getBoundingClientRect(); if (!r.width || !r.height) return;
+  var fx = (ev.clientX - r.left) / r.width * 32 - 16;
+  var fy = (ev.clientY - r.top) / r.height * 19.2 - 9.6;
+  var dx = fx - b.x, dy = fy - b.y;
+  var len = Math.sqrt(dx * dx + dy * dy); if (len < 0.4) return;
+  var ux = Math.round(dx / len * 100) / 100, uy = Math.round(dy / len * 100) / 100;
+  var key = seat + '|' + ux + '|' + uy;
+  var now = Date.now();
+  if (key === S._gunAimKey && now - (S._gunAimAt || 0) < 120) return;
+  if (now - (S._gunAimAt || 0) < 50) return;
+  S._gunAimKey = key; S._gunAimAt = now;
+  sendAim(seat, ux, uy);
 });
 // Canva Pro art set (Round 41): mascot, per-game card art, Ma Soi
 // role portraits, lobby background — hosted from the public repo so
@@ -5833,12 +5874,38 @@ function lkPanelBody(v, seat) {
   if (LK_PAD_GAMES[g.id]) return '';
   return '';
 }
+function lkKeyName(code) {
+  if (!code) return '';
+  if (code === 'ArrowUp') return '↑';
+  if (code === 'ArrowDown') return '↓';
+  if (code === 'ArrowLeft') return '←';
+  if (code === 'ArrowRight') return '→';
+  if (code.indexOf('Key') === 0) return code.slice(3);
+  if (code.indexOf('Numpad') === 0) return 'Num ' + code.slice(6);
+  if (code === 'Semicolon') return ';';
+  if (code === 'Slash') return '/';
+  if (code === 'Comma') return ',';
+  if (code === 'Period') return '.';
+  return code;
+}
+// Panel hints are written in pad language ("nhấn phím A") but a
+// keyboard seat's action keys are NOT the letter keys of the same
+// name (Round 44b, user screenshot: a WASD seat was told to press
+// "phím A" — which is its LEFT key; its action key is F). Translate
+// every "phím <button>" in the body to the seat's real key.
+function lkLocalizeKeys(html, scheme) {
+  var sc = LK_SCHEMES[scheme || 0] || LK_SCHEMES[0];
+  return html.split('phím A').join('phím ' + lkKeyName(sc.a))
+    .split('phím B').join('phím ' + lkKeyName(sc.b))
+    .split('phím X').join('phím ' + lkKeyName(sc.x))
+    .split('phím Y').join('phím ' + lkKeyName(sc.y));
+}
 function lkPanelHTML(v, loc, idx) {
   var p = playerOf(v, loc.seat);
   var sc = LK_SCHEMES[loc.scheme || 0] || LK_SCHEMES[0];
   var h = '<div class="lpanel lp' + idx + '">';
   h += '<div class="lphead"><span class="lpdot" style="background:' + (COLORS[p ? p.color : 'blue'] || '#888888') + '"></span><b>' + esc(p ? p.name : '') + '</b><span class="lpscheme">' + esc(sc.name) + '</span></div>';
-  h += lkPanelBody(v, loc.seat);
+  h += lkLocalizeKeys(lkPanelBody(v, loc.seat), loc.scheme);
   return h + '</div>';
 }
 function renderLocalPanels() {
