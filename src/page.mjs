@@ -3621,6 +3621,10 @@ function predPadFor(id) {
   // away from the frozen body at walk speed for the whole fall.
   var vbO = v.game.blobs ? v.game.blobs[seat] : null;
   if (vbO && vbO.o) return null;
+  // Round 50: a dead blob is not under its player's control either —
+  // predicting it wandered the corpse away from its death spot while
+  // the key stayed held.
+  if (vbO && vbO.alive === false) return null;
   if (S.role === 'player') return seat === S.seat ? S.padState : null;
   if (S.role === 'host' && v.locals) {
     for (var i = 0; i < v.locals.length; i++) {
@@ -3634,7 +3638,7 @@ function predPadFor(id) {
   // interpolation path.
   var vb = v.game.blobs ? v.game.blobs[seat] : null;
   if (vb && typeof vb.pm === 'number') {
-    return { up: !!(vb.pm & 1), down: !!(vb.pm & 2), left: !!(vb.pm & 4), right: !!(vb.pm & 8), a: !!(vb.pm & 16), b: !!(vb.pm & 32), x: !!(vb.pm & 64), y: !!(vb.pm & 128) };
+    return { u: !!(vb.pm & 1), d: !!(vb.pm & 2), l: !!(vb.pm & 4), r: !!(vb.pm & 8), a: !!(vb.pm & 16), b: !!(vb.pm & 32), x: !!(vb.pm & 64), y: !!(vb.pm & 128) }; // Round 50: keys are u/d/l/r like every other pad — the old up/down/left/right names never matched the integrator, so remote humans silently got no pad prediction at all, only anchor-velocity following (a rubber-band on every turn)
   }
   return null;
 }
@@ -3702,9 +3706,9 @@ function moveEl(node, x, y, fam, vx, vy) {
     // instant pull once per push is a 16 Hz step train on the
     // player's own character (reads as vibration). Store the
     // correction; rafLoop applies it as a smooth spring.
-    if ((Math.abs(ddx) > 2.5 || Math.abs(ddy) > 2.5) && isTeleportJump(Math.max(Math.abs(ddx), Math.abs(ddy)), vx, vy)) { e.x = projX; e.y = projY; e.corrX = 0; e.corrY = 0; fxPop(node); }
+    if (Math.hypot(e.tx - e.px, e.ty - e.py) > 1.0 && isTeleportJump(Math.hypot(e.tx - e.px, e.ty - e.py), vx, vy)) { e.x = projX; e.y = projY; e.corrX = 0; e.corrY = 0; fxPop(node); } // Round 50: snap on the ANCHOR jump (>1.0u arriving stopped). The speed gate does the real discrimination: a shove victim's anchor velocity IS its displacement (hot), a respawn arrives at exactly 0 (trackEnd runs before the ring-out teleport). Distance alone cannot be the gate — respawns land anywhere from 1u to 9u from the fall spot, and the old 2.5/3.0 thresholds let the short ones glide across the arena at full size
     else { e.corrX = ddx; e.corrY = ddy; }
-  } else if ((Math.abs(e.tx - e.px) > 3 || Math.abs(e.ty - e.py) > 3) && isTeleportJump(Math.max(Math.abs(e.tx - e.px), Math.abs(e.ty - e.py)), vx, vy)) {
+  } else if (Math.hypot(e.tx - e.px, e.ty - e.py) > 1.0 && isTeleportJump(Math.hypot(e.tx - e.px, e.ty - e.py), vx, vy)) { // Round 50: 1.0u + the speed gate (see the predicted branch) — contact separation tops out near 0.8u, so nothing legitimate moves a stopped blob further in one tick
     // Teleport (spawn / respawn): restart the interpolation history
     // here instead of gliding across the arena. A HOT landing (a
     // shove victim still flying) is not a teleport — it takes the
@@ -3833,6 +3837,27 @@ function rafLoop(ts) {
         var ax3 = (e.corrX || 0) * cf3, ay3 = (e.corrY || 0) * cf3;
         e.x += ax3; e.y += ay3; e.corrX -= ax3; e.corrY -= ay3;
       }
+      // Round 50: bound the prediction lead. The integration above
+      // has no memory of the anchor line, and moveEl only reconciles
+      // when an anchor MOVES — a player holding a direction into a
+      // wall, a block or another body froze their anchor while the
+      // render integrated the pad without limit (measured on dat-bom:
+      // the render sat 14.2u past a blob wedged on a block, still
+      // walking). Project the anchor segment at now (extrapolation
+      // past the newest anchor capped at 2 ticks: prediction may
+      // lead the truth, never leave it) and clamp the lead per axis.
+      var prX, prY;
+      if (e.atS == null || e.atP == null || e.atS <= e.atP || nowS >= e.atS) {
+        var exP = e.atS == null ? 0 : Math.min(Math.max(nowS - e.atS, 0), 2 * TICK_MS_CLIENT);
+        var dP = exP / TICK_MS_CLIENT;
+        prX = e.tx + (e.vx || 0) * dP; prY = e.ty + (e.vy || 0) * dP;
+      } else if (nowS <= e.atP) { prX = e.px; prY = e.py; }
+      else { var fP = (nowS - e.atP) / (e.atS - e.atP); prX = e.px + (e.tx - e.px) * fP; prY = e.py + (e.ty - e.py) * fP; }
+      var CAP50 = 0.6;
+      if (e.x - prX > CAP50) { e.x = prX + CAP50; if (e.corrX > 0) e.corrX = 0; }
+      else if (e.x - prX < -CAP50) { e.x = prX - CAP50; if (e.corrX < 0) e.corrX = 0; }
+      if (e.y - prY > CAP50) { e.y = prY + CAP50; if (e.corrY > 0) e.corrY = 0; }
+      else if (e.y - prY < -CAP50) { e.y = prY - CAP50; if (e.corrY < 0) e.corrY = 0; }
       writePos(e, rect);
       continue;
     }
