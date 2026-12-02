@@ -3677,7 +3677,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     node.style.left = '0px'; node.style.top = '0px';
     var at0 = (S._anchorT || serverNow());
     var cls0 = ' ' + (node.className || '') + ' ';
-    e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.min(Math.abs(vx), 0.6) : null, lastSpdY: vy ? Math.min(Math.abs(vy), 0.6) : null };
+    e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, px2: x, py2: y, atP2: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.min(Math.abs(vx), 0.6) : null, lastSpdY: vy ? Math.min(Math.abs(vy), 0.6) : null };
     writePos(e);
     return;
   }
@@ -3696,6 +3696,15 @@ function moveEl(node, x, y, fam, vx, vy) {
   // Keep the previous anchor: non-predicted movers are rendered by
   // interpolating between the last two anchors on the server clock,
   // which is what makes their motion immune to delivery jitter.
+  // Round 52: keep TWO anchors back (px2/atP2). With the 75 ms
+  // render delay the render instant regularly falls BEFORE the
+  // newest window's start (the window is only ~62 ms wide); with
+  // just one anchor back, both the render and this offset
+  // measurement clamped to the window start — a freeze of up to
+  // ~12 ms per tick plus a fresh false offset of ~-v*60 ms
+  // injected at every arrival (measured: corrX pinned at
+  // -0.10..-0.15 on a bot flying in a perfectly straight line).
+  e.px2 = e.px; e.py2 = e.py; e.atP2 = e.atP;
   e.px = e.tx; e.py = e.ty; e.atP = e.atS;
   e.tx = x; e.ty = y; e.vx = vx || 0; e.vy = vy || 0; e.atS = newAtS; e.fam = fam;
   if (predPadFor(node.id)) {
@@ -3722,7 +3731,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     // here instead of gliding across the arena. A HOT landing (a
     // shove victim still flying) is not a teleport — it takes the
     // corr branch below and bends smoothly into the new segment.
-    e.px = e.tx; e.py = e.ty; e.atP = e.atS; e.x = e.tx; e.y = e.ty; e.corrX = 0; e.corrY = 0;
+    e.px = e.tx; e.py = e.ty; e.atP = e.atS; e.px2 = e.tx; e.py2 = e.ty; e.atP2 = e.atS; e.x = e.tx; e.y = e.ty; e.corrX = 0; e.corrY = 0;
     fxPop(node);
   } else {
     // Non-predicted mover (bots, other players): the new anchor's
@@ -3739,7 +3748,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     // not wall-clock now: rafLoop draws at rt, so an offset measured
     // against "now" is wrong by vx * delay and the render jumps by
     // exactly that error whenever the delay is engaged.
-    var rtN = serverNow() - (S._rDelayCur || 0); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix)
+    var rtN = serverNow() - (e.bal ? Math.min(S._rDelayCur || 0, 25) : (S._rDelayCur || 0)); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix); Round 52: measure the gap on the same clock the render uses for this mover (ballistic cap included) or the offset is wrong by the delay difference
     // Round 35: measure the gap against the new segment EVALUATED
     // at the render instant — interpolate inside the window,
     // extrapolate only past the newest anchor. The old formula
@@ -3751,7 +3760,12 @@ function moveEl(node, x, y, fam, vx, vy) {
     // its amplitude (Đẩy Ra bots: 11-15 direction reversals/s,
     // jerk RMS 8.5-11.5 px, vs a true-path floor of ~4-5 px).
     var nxN, nyN;
-    if (rtN <= e.atP) { nxN = e.px; nyN = e.py; }
+    if (rtN <= e.atP) {
+      // Round 52: rt before the window start — evaluate the OLDER
+      // segment instead of clamping to its end (see the px2 note).
+      if (e.atP2 != null && e.atP > e.atP2 && rtN > e.atP2) { var fN2 = (rtN - e.atP2) / (e.atP - e.atP2); nxN = e.px2 + (e.px - e.px2) * fN2; nyN = e.py2 + (e.py - e.py2) * fN2; }
+      else { nxN = e.px2 != null ? e.px2 : e.px; nyN = e.py2 != null ? e.py2 : e.py; }
+    }
     else if (rtN >= e.atS) {
       var ageN = Math.min((rtN - e.atS) / TICK_MS_CLIENT, 400 / TICK_MS_CLIENT);
       nxN = e.tx + e.vx * ageN; nyN = e.ty + e.vy * ageN;
@@ -3759,8 +3773,25 @@ function moveEl(node, x, y, fam, vx, vy) {
       var fN = (rtN - e.atP) / (e.atS - e.atP);
       nxN = e.px + (e.tx - e.px) * fN; nyN = e.py + (e.ty - e.py) * fN;
     }
-    e.corrX = e.x - nxN;
-    e.corrY = e.y - nyN;
+    // Round 52 (cont.): the gap must be measured from where the
+    // render WILL BE at rtN on its current path — the OLD segment
+    // evaluated at rtN plus the offset still riding on it — not
+    // from e.x, which is last frame's write: that one frame of
+    // staleness injected a fresh ~-0.07u offset at every arrival
+    // even on a straight constant-speed run (measured after the
+    // px2 fix: corrX pinned at -0.07, corrY at 0).
+    var oxN, oyN;
+    if (e.atP2 == null || rtN <= e.atP2) { oxN = e.px2 != null ? e.px2 : e.px; oyN = e.py2 != null ? e.py2 : e.py; }
+    else if (rtN >= e.atP) {
+      var ageO = Math.min((rtN - e.atP) / TICK_MS_CLIENT, 400 / TICK_MS_CLIENT);
+      var ovx = (e.atP > e.atP2) ? (e.px - e.px2) / ((e.atP - e.atP2) / TICK_MS_CLIENT) : (e.vx || 0);
+      var ovy = (e.atP > e.atP2) ? (e.py - e.py2) / ((e.atP - e.atP2) / TICK_MS_CLIENT) : (e.vy || 0);
+      oxN = e.px + ovx * ageO; oyN = e.py + ovy * ageO;
+    }
+    else if (e.atP > e.atP2) { var fO = (rtN - e.atP2) / (e.atP - e.atP2); oxN = e.px2 + (e.px - e.px2) * fO; oyN = e.py2 + (e.py - e.py2) * fO; }
+    else { oxN = e.px; oyN = e.py; }
+    e.corrX = (oxN + (e.corrX || 0)) - nxN;
+    e.corrY = (oyN + (e.corrY || 0)) - nyN;
   }
 }
 function rafLoop(ts) {
@@ -3839,10 +3870,16 @@ function rafLoop(ts) {
       // used to render rocketing across the arena at shove speed).
       if (pdx !== 0 && Math.abs(e.vx || 0) <= 0.6) e.x += pdx * spdX * dtT; else e.x += (e.vx || 0) * fresh * dtT;
       if (pdy !== 0 && Math.abs(e.vy || 0) <= 0.6) e.y += pdy * spdY * dtT; else e.y += (e.vy || 0) * fresh * dtT;
-      // Continuous reconcile spring (~80 ms): applies the stored
-      // correction from the latest anchor gradually, every frame.
+      // Continuous reconcile spring: applies the stored correction
+      // from the latest anchor gradually, every frame. Round 52:
+      // tau 80 -> 150 ms — at 80 ms the spring repaid most of each
+      // anchor's correction inside one tick, so the player's own
+      // character pulsed (divergence sawtooth 0 -> 0.21u at 16 Hz,
+      // speed wobble ~+/-15% on a steady run, measured in real
+      // play). 150 ms spreads the same correction over ~2.5 ticks;
+      // the Round 50 lead clamp still bounds the total error.
       if (e.corrX || e.corrY) {
-        var cf3 = 1 - Math.exp(-dt / 80);
+        var cf3 = 1 - Math.exp(-dt / 150);
         var ax3 = (e.corrX || 0) * cf3, ay3 = (e.corrY || 0) * cf3;
         e.x += ax3; e.y += ay3; e.corrX -= ax3; e.corrY -= ay3;
       }
@@ -3909,6 +3946,22 @@ function rafLoop(ts) {
     var gapHist = (S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH;
     var gapP90 = pctOf(gapHist, 0.9) || medOf(gapHist) || 63;
     var rDelayT = gapP90 <= 85 ? 0 : Math.min(240, Math.max(40, (gapP90 - 15) * 0.9));
+    // Round 52: a hard floor of 75 ms on the render delay for
+    // non-ballistic movers, on EVERY channel. Measured cause (real
+    // play, trajectory logs of all 15 mover games): at delay 0 the
+    // render clock sits PAST the newest anchor, so movers are drawn
+    // by extrapolation; each anchor arrival then re-bases them and
+    // the rendered speed collapses for one frame and surges for
+    // three — a 16 Hz stall-surge sawtooth (speed CV 0.40-0.56 at a
+    // perfect 60 fps cadence, traced frame by frame: 0.6-1.9 u/s
+    // for one frame, then 4.2-4.5 against a true 3.13). With the
+    // floor, rt lands INSIDE the anchor window and movers follow
+    // the true segment by interpolation; the cost is others moving
+    // 75 ms late, the standard trade in every networked game. The
+    // player's own blob is predicted separately and unaffected.
+    // Ballistic movers keep a short delay (capped where rt is
+    // computed): their extrapolation is exact, so they stay current.
+    if (rDelayT < 75) rDelayT = 75;
     // Round 35 note: local play keeps this same gap-driven delay
     // (its history is empty, so the delay is 0 and movers render at
     // the newest anchor). A fixed one-tick local delay was tried
@@ -3923,7 +3976,7 @@ function rafLoop(ts) {
     if (S._rDelayCur === undefined) S._rDelayCur = rDelayT;
     else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
     else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
-    var rt = nowS - S._rDelayCur; // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32)
+    var rt = nowS - (e.bal ? Math.min(S._rDelayCur, 25) : S._rDelayCur); // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32); Round 52: ballistic movers cap the delay at 25 ms (see the floor note above)
     var gx, gy;
     if (e.atS == null || e.atP == null || e.atS <= e.atP || rt >= e.atS) {
       // Past the newest anchor: extrapolate the velocity.
@@ -3938,7 +3991,14 @@ function rafLoop(ts) {
       var decay = 1; // Round 32: no velocity decay on overrun — pad-driven movers keep their speed in the sim during a delivery hole, so decaying the extrapolation only manufactured a slow-down/surge cycle at every late push; the arrival spring absorbs the (smaller) resume error.
       var dist = (extra / TICK_MS_CLIENT) * decay;
       gx = e.tx + (e.vx || 0) * dist; gy = e.ty + (e.vy || 0) * dist;
-    } else if (rt <= e.atP) { gx = e.px; gy = e.py; }
+    } else if (rt <= e.atP) {
+      // Round 52: rt before the window start — walk the OLDER
+      // segment (px2 -> px) instead of holding at px; holding was
+      // a ~12 ms freeze inside every tick (see the px2 note in
+      // moveEl).
+      if (e.atP2 != null && e.atP > e.atP2 && rt > e.atP2) { var f2 = (rt - e.atP2) / (e.atP - e.atP2); gx = e.px2 + (e.px - e.px2) * f2; gy = e.py2 + (e.py - e.py2) * f2; }
+      else { gx = e.px2 != null ? e.px2 : e.px; gy = e.py2 != null ? e.py2 : e.py; }
+    }
     else { var f = (rt - e.atP) / (e.atS - e.atP); gx = e.px + (e.tx - e.px) * f; gy = e.py + (e.ty - e.py) * f; }
     // Apply the anchor-arrival offset (see moveEl): the rendered
     // path starts from where the eye actually was and the offset
