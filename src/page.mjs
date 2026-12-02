@@ -131,8 +131,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .wolfcard .rolechip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #312E81; color: #fff; font-size: 13px; }
 .ngrow { display: flex; gap: 14px; align-items: stretch; margin-top: 6px; }
 .ngrow .ngmid { flex: 0 0 auto; min-width: 0; width: calc(100vh - 215px); width: calc(100dvh - 215px); max-width: 50%; margin: 0 auto; }
-.chrow { display: flex; gap: 14px; align-items: flex-start; margin-top: 6px; }
-.chboard { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 590px); margin: 0 auto; border: 4px solid #3E2723; border-radius: 10px; overflow: hidden; flex: 0 0 auto; }
+.chrow { display: flex; gap: 14px; align-items: stretch; justify-content: center; margin-top: 6px; }
+.chboard { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; margin: 0 auto; border: 4px solid #3E2723; border-radius: 10px; overflow: hidden; flex: 0 0 auto; }
 .chboard.small { max-width: 430px; }
 .chsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; margin: 0; font-family: inherit; }
 .chsq.lite { background: #EEEED2; } .chsq.dark { background: #769656; }
@@ -279,9 +279,9 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-thu-thanh { background: #06222E; }
 .g-nguoi-que { background: #2A0A16; }
 .g-den-lua-nuoc { background: #241305; }
-.fplat { position: absolute; z-index: 1; pointer-events: none; border-radius: 7px; background: #2A1220; border: 2px solid #FF7890; }
-.fplat.oneway { background: #5A3250; border-color: #C8A0FF; }
-.fplat.oneway::after { content: ''; position: absolute; left: -2px; right: -2px; top: 100%; height: 11px; background: #5A3250; border: 2px solid #C8A0FF; border-top: none; border-radius: 0 0 7px 7px; }
+.fplat { position: absolute; z-index: 1; pointer-events: none; border-radius: 7px; background: linear-gradient(to bottom, #5DBB4A 0, #5DBB4A 30%, #7A4A26 30%, #8A5A33 100%); border: 2px solid #5D3A1A; }
+.fplat.oneway { background: linear-gradient(to bottom, #7ED957 0, #7ED957 34%, #A0714F 34%, #B08968 100%); border-color: #6B4A2A; }
+.fplat.oneway::after { content: ''; position: absolute; left: -2px; right: -2px; top: 100%; height: 11px; background: #B08968; border: 2px solid #6B4A2A; border-top: none; border-radius: 0 0 7px 7px; }
 .admg { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 15px; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.5); min-height: 16px; }
 .tbrick { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px; background: #4A2F1B; border: 2px solid #FFC46E; }
 .tpool { position: absolute; z-index: 1; pointer-events: none; border-radius: 8px 8px 4px 4px; overflow: hidden; }
@@ -316,8 +316,8 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .g-ech-op { background: #2E1C07; }
 .g-can-goc { background: #0E2233; }
 .spitch { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #14532D; border: 2px solid #A0FFBE; }
-.spitch.wall { background: #4A2C10; border-color: #FFCD82; }
-.sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px dashed rgba(255,255,255,.65); border-radius: 8px; background: rgba(255,255,255,.08); }
+.spitch.wall { background: linear-gradient(to right, rgba(16,24,40,.18), rgba(16,24,40,.55) 55%, rgba(16,24,40,.18)); border-color: rgba(255,255,255,.55); }
+.sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px solid rgba(255,255,255,.9); border-radius: 4px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, rgba(255,255,255,.03) 6px 12px); }
 .sball { position: absolute; width: 4.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; }
 .ballimg { width: 100%; height: 100%; display: block; }
 .tankrot { display: inline-block; line-height: 0; transform-origin: 50% 50%; }
@@ -836,7 +836,7 @@ body.lite .ablob svg, body.lite .afrog svg, body.lite .ablob.holder svg, body.li
 body.lite #afield, body.lite .card, body.lite .gamecard { box-shadow: none !important; }
 body.lite .aball, body.lite .ashell, body.lite .aring, body.lite .ablob { box-shadow: none !important; }
 /* Live device meter (fps / ping / push cadence) shown while playing. */
-#netmeter { position: fixed; left: 10px; bottom: 10px; z-index: 9998; background: rgba(10,10,20,.72); color: #B7F0C0; font: 700 12px/1.5 system-ui, sans-serif; padding: 3px 9px; border-radius: 999px; cursor: pointer; user-select: none; }
+#netmeter { position: fixed; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 9998; background: rgba(10,10,20,.72); color: #B7F0C0; font: 700 12px/1.5 system-ui, sans-serif; padding: 3px 9px; border-radius: 999px; cursor: pointer; user-select: none; }
 /* Local keyboard players: per-seat overlay panels on the host screen.
    The container is created by JS and appended to <body> (never inside
    #app, whose innerHTML render() rebuilds); panels are display-only —
@@ -1741,12 +1741,19 @@ function guideHTML(v, isHost) {
   h += '<p class="muted" style="margin:2px 0 10px">' + (gm.min === gm.max ? gm.min : gm.min + '–' + gm.max) + ' người · ' + esc(gd.t || '') + '</p>';
   h += '<div class="baloo" style="font-size:27px;line-height:1.3;margin:8px 0 14px">🎯 ' + esc(gd.goal || gm.desc) + '</div>';
   h += '<div style="text-align:left;max-width:640px;margin:0 auto;font-size:19px;line-height:1.55">';
-  if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
-  // The generic line above speaks pad language; spell out what A/B/
-  // X/Y physically are for each keyboard seat at this table.
-  (v.players || []).forEach(function (gp) {
-    if (gp.local) h += '<p style="margin:2px 0" class="small muted">⌨️ ' + esc(gp.name) + ': ' + esc(LK_SCHEME_SUMMARY[gp.scheme || 0] || '') + '</p>';
-  });
+  // One instruction line PER keyboard seat, written in that seat's
+  // own physical keys with the actions attached. The old layout — a
+  // generic pad-language line ("D-Pad: chạy · A: lao xô") plus a tiny
+  // grey mapping table ("A=F B=G") — made the Phím 1 player combine
+  // two lines mentally to learn that F shoves; the user rejected it
+  // with screenshots (2026-12-02). The generic line remains only when
+  // the room has no keyboard seats at all.
+  var localsGd = (v.players || []).filter(function (gp) { return gp.local; });
+  if (gd.kb && localsGd.length) {
+    localsGd.forEach(function (gp) {
+      h += '<p style="margin:6px 0">⌨️ <b>' + esc(gp.name) + '</b> (' + esc((LK_SCHEMES[gp.scheme || 0] || {}).name || '') + '): ' + esc(lkSeatKb(gid, gp.seat, v, gp.scheme || 0)) + '</p>';
+    });
+  } else if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
   if (gd.phone) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
   if (gd.mouse) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
   if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
@@ -2605,7 +2612,7 @@ function hostStage(v) {
         legalC = lvC.myLegal || [];
       }
     }
-    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,590px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
+    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,76vh,880px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
   } else if (g.id === 'tien-len') {
     if (g.phase === 'tlWin' && g.winner) {
       var winT = playerOf(v, g.winner);
@@ -2804,9 +2811,15 @@ function nguaBoardHTML(v, g) {
   toks.forEach(function (tk) { var k = tk.x + ',' + tk.y; (groups[k] = groups[k] || []).push(tk); });
   var h = '<div class="ngboard">';
   var quadXY = [[0, 0], [9, 0], [9, 9], [0, 9]];
-  for (var qi = 0; qi < v.players.length; qi++) {
-    var qp = v.players[qi]; var qb = g.boards[qp.seat];
-    h += '<div class="ngcell quad" style="left:' + (quadXY[qb][0] * CELL) + '%;top:' + (quadXY[qb][1] * CELL) + '%;width:' + (6 * CELL) + '%;height:' + (6 * CELL) + '%;background:' + LIGHT[qp.color] + '"></div>';
+  // All four yards always render: a yard whose board has no player
+  // used to be skipped entirely, so a 2-player board showed two big
+  // bare quadrants and looked half-drawn (user screenshot 2026-12-02).
+  // Empty yards render in a muted neutral tint — geometry complete,
+  // clearly unoccupied.
+  for (var qi = 0; qi < 4; qi++) {
+    var qp = null;
+    for (var qj = 0; qj < v.players.length; qj++) if (g.boards[v.players[qj].seat] === qi) qp = v.players[qj];
+    h += '<div class="ngcell quad' + (qp ? '' : ' empty') + '" style="left:' + (quadXY[qi][0] * CELL) + '%;top:' + (quadXY[qi][1] * CELL) + '%;width:' + (6 * CELL) + '%;height:' + (6 * CELL) + '%;background:' + (qp ? LIGHT[qp.color] : '#E9E2D0') + '"></div>';
   }
   for (var ci = 0; ci < B.loop.length; ci++) {
     var c2 = B.loop[ci];
@@ -2824,9 +2837,10 @@ function nguaBoardHTML(v, g) {
   for (var bi2 = 0; bi2 < B.stretch.length; bi2++) {
     var owner = null;
     for (var oj = 0; oj < v.players.length; oj++) if (g.boards[v.players[oj].seat] === bi2) owner = v.players[oj];
-    if (!owner) continue;
-    for (var sti = 0; sti < B.stretch[bi2].length; sti++) { var sc = B.stretch[bi2][sti]; h += '<div class="ngcell" style="left:' + (sc[0] * CELL) + '%;top:' + (sc[1] * CELL) + '%;width:' + CELL + '%;height:' + CELL + '%;background:' + LIGHT[owner.color] + '"></div>'; }
-    for (var sbi = 0; sbi < B.stable[bi2].length; sbi++) { var sb = B.stable[bi2][sbi]; h += '<div class="ngstable" style="left:' + ((sb[0] + 0.15) * CELL) + '%;top:' + ((sb[1] + 0.15) * CELL) + '%;width:' + (0.7 * CELL) + '%;height:' + (0.7 * CELL) + '%;border-color:' + COLORS[owner.color] + '"></div>'; }
+    // Home stretches and stable rings render for every board too —
+    // skipping unowned boards left the cross arms asymmetric.
+    for (var sti = 0; sti < B.stretch[bi2].length; sti++) { var sc = B.stretch[bi2][sti]; h += '<div class="ngcell" style="left:' + (sc[0] * CELL) + '%;top:' + (sc[1] * CELL) + '%;width:' + CELL + '%;height:' + CELL + '%;background:' + (owner ? LIGHT[owner.color] : '#EFE9DA') + '"></div>'; }
+    for (var sbi = 0; sbi < B.stable[bi2].length; sbi++) { var sb = B.stable[bi2][sbi]; h += '<div class="ngstable" style="left:' + ((sb[0] + 0.15) * CELL) + '%;top:' + ((sb[1] + 0.15) * CELL) + '%;width:' + (0.7 * CELL) + '%;height:' + (0.7 * CELL) + '%;border-color:' + (owner ? COLORS[owner.color] : 'rgba(0,0,0,.25)') + '"></div>'; }
   }
   toks.forEach(function (tk) {
     var owner2 = playerOf(v, tk.seat);
@@ -5789,6 +5803,42 @@ var LK_SCHEMES = [
   { name: 'IJKL', u: 'KeyI', d: 'KeyK', l: 'KeyJ', r: 'KeyL', a: 'KeyO', b: 'KeyP', x: 'KeyU', y: 'Semicolon' }
 ];
 var LK_SCHEME_SUMMARY = ['WASD · A=F B=G X=Q Y=E', 'Mũi tên (tay phải) · A=X B=Z X=C Y=V (tay trái)', 'Numpad · A=0 B=Enter X=7 Y=9', 'IJKL · A=O B=P X=U Y=;'];
+// Physical key labels per scheme, for speaking to a seat in its OWN
+// keys. The GUIDE kb strings are written in pad language (D-Pad /
+// A / B / X / Y / arrows); lkTranslateKb rewrites them for one seat's
+// scheme in a SINGLE pass (Round 48 lesson: chained passes re-process
+// their own output — for the WASD scheme the left key IS the letter A,
+// so a replacement must never be re-scanned).
+var LK_KEY_LABELS = [
+  { move: 'WASD', u: 'W', d: 'S', l: 'A', r: 'D', a: 'F', b: 'G', x: 'Q', y: 'E' },
+  { move: 'Mũi tên', u: '↑', d: '↓', l: '←', r: '→', a: 'X', b: 'Z', x: 'C', y: 'V' },
+  { move: 'Numpad', u: '8', d: '5', l: '4', r: '6', a: '0', b: 'Enter', x: '7', y: '9' },
+  { move: 'IJKL', u: 'I', d: 'K', l: 'J', r: 'L', a: 'O', b: 'P', x: 'U', y: ';' }
+];
+function lkTranslateKb(text, scheme) {
+  var L = LK_KEY_LABELS[scheme || 0] || LK_KEY_LABELS[0];
+  var map = { 'D-Pad': L.move, A: L.a, B: L.b, X: L.x, Y: L.y };
+  map['↑'] = L.u; map['↓'] = L.d; map['←'] = L.l; map['→'] = L.r; map['◀'] = L.l; map['▶'] = L.r;
+  map['↑↓'] = L.u + '/' + L.d; map['↓↑'] = L.u + '/' + L.d; map['←→'] = L.l + '/' + L.r; map['→←'] = L.l + '/' + L.r;
+  return String(text || '').replace(/(D-Pad|↑↓|↓↑|←→|→←|↑|↓|←|→|◀|▶|[ABXY])(?![A-Za-z0-9À-ỹ])/g, function (m) { return map[m] || m; });
+}
+// The instruction line for ONE seat in ONE game, in that seat's own
+// physical keys — used on the pre-game guide card and inside the
+// seat's own panel during the match, so the line a player reads is
+// the line their fingers can press.
+function lkSeatKb(gid, seat, v, schemeOverride) {
+  var gd = GUIDE[gid]; if (!gd || !gd.kb) return '';
+  var scheme = schemeOverride != null ? schemeOverride : 0;
+  if (schemeOverride == null) (v.locals || []).forEach(function (lc) { if (lc.seat === seat) scheme = lc.scheme || 0; });
+  if (gid === 'chung-mot-than' && v.game && v.game.owners) {
+    var L = LK_KEY_LABELS[scheme] || LK_KEY_LABELS[0];
+    var names = { u: '▲ Lên', d: '▼ Xuống', l: '◀ Trái', r: '▶ Phải' };
+    var mine = [];
+    for (var d in v.game.owners) if (v.game.owners[d] === seat) mine.push(names[d] + ' = ' + L[d]);
+    if (mine.length) return 'Chân của bạn: ' + mine.join(' · ');
+  }
+  return lkTranslateKb(gd.kb, scheme);
+}
 var LK_BITS = ['u', 'd', 'l', 'r', 'a', 'b', 'x', 'y'];
 var LK_PAD_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1, 'chung-mot-than': 1, 'day-hop': 1, 'xe-tank': 1, 'dat-bom': 1, 'thu-thanh': 1, 'nguoi-que': 1, 'den-lua-nuoc': 1, 'da-bong': 1, 'ech-op': 1, 'can-goc': 1 };
 var LK = {};
@@ -5949,7 +5999,7 @@ function lkTienLenKey(seat, bit, fresh, repeat) {
 }
 function lkPanelBody(v, seat) {
   var g = v.game; var lv = (v.localViews || {})[seat] || {}; var st = lkState(seat);
-  if (g.phase === 'countdown') return '<div class="lpline">⏳ Chuẩn bị… sẵn sàng trên bộ phím của bạn!</div>';
+  if (g.phase === 'countdown') { var ckb = lkSeatKb(g.id, seat, v); return '<div class="lpline">⏳ Chuẩn bị…</div>' + (ckb ? '<div class="lpline">' + esc(ckb) + '</div>' : ''); }
   if (g.id === 'ma-soi') {
     if (lv.myAlive === false) return '<div class="lpline">💀 Bạn đã chết — theo dõi trên TV</div>';
     var mh = '';
@@ -6020,11 +6070,13 @@ function lkPanelBody(v, seat) {
     return '';
   }
   if (g.id === 'cheo-thuyen' && g.phase === 'row') return '<div class="lpline">🚣 Phím A = chèo theo nhịp!</div>';
-  // Pad games need no panel body while playing: the header chip
-  // (name + key set) is the whole panel. The repeated "move with
-  // your key set" sentence was on every panel, in every game, all
-  // the time — pure clutter over the field corners.
-  if (LK_PAD_GAMES[g.id]) return '';
+  // Pad games: the panel carries the seat's own instruction line
+  // for this game, in this seat's physical keys. An earlier declutter
+  // removed it as clutter and left the panel a bare name chip — the
+  // user then could not find any instruction for their seat during
+  // play at all (screenshots, 2026-12-02). One short line, always in
+  // the seat's own corner, in the seat's own keys.
+  if (LK_PAD_GAMES[g.id]) { var pkb = lkSeatKb(g.id, seat, v); return pkb ? '<div class="lpline">' + esc(pkb) + '</div>' : ''; }
   return '';
 }
 function lkKeyName(code) {
