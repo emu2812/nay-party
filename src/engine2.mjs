@@ -960,7 +960,7 @@ function spawnLaser(room, forced) {
     pos = forced.pos;
   } else {
     const alive = room.players.filter((pl) => g.blobs[pl.seat] && g.blobs[pl.seat].alive);
-    if (alive.length && Math.random() < 0.55) {
+    if (alive.length && Math.random() < 0.4) { // Round 53: was 0.55 — over half of beams landed exactly on a player, compounding the cadence wipe
       const b = g.blobs[alive[randInt(0, alive.length - 1)].seat];
       pos = (axis === 'h' ? b.y : b.x) + rand(-1.2, 1.2);
     } else {
@@ -1011,7 +1011,14 @@ function simulateDodgeTick(room) {
     let stepMul = 1;
     if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
-    b.x += mv.x * STEP_X * stepMul; b.y += mv.y * STEP_Y * stepMul;
+    // Round 53: vertical escape uses STEP_X here, not STEP_Y. The
+    // dodge game's core verb is escaping a telegraphed line in BOTH
+    // axes within the 12-tick warn; at STEP_Y (0.094/tick) clearing
+    // the 1.0 hit band from its centre takes ~11 ticks — the whole
+    // warn with zero reaction time — so centred horizontal beams
+    // were unescapable by running (probe53-dodge2 hit log). Other
+    // arena games keep STEP_Y (their fields are not escape-timed).
+    b.x += mv.x * STEP_X * stepMul; b.y += mv.y * STEP_X * stepMul;
     clampRect(b); // the wide field's walls stop you
   });
   trackEnd(room, trk);
@@ -1027,20 +1034,21 @@ function simulateDodgeTick(room) {
     // telegraph for only 9 ticks (see laserWarn at setup).
     const dv = g.dodgeVar || 0;
     const storm = g.tickCount > 1440; // last 15s of 105s: BAO LAZE
-    const dblAt = dv === 1 ? 160 : dv === 2 ? 224 : (dv === 3 || dv === 4) ? 0 : 256; // Round 43: doubles start earlier; Round 47: variant 3 'Song tia' doubles from the first beam
-    const dblP = storm ? 0.75 : ((dv === 1 || dv === 4) ? 0.6 : dv === 3 ? 0.35 : 0.5); // Round 49: variant 4 'Mưa tia' — doubles from the first beam at the fast cadence // Round 43: doubles likelier
+    const dblAt = dv === 1 ? 320 : dv === 2 ? 384 : (dv === 3 || dv === 4) ? 0 : 480; // Round 53: doubles were starting at 16s and wiping the field by ~40s — the 105s match and its storm finale were unreachable even for kho bots (probe53-dodge: ends 36-48s, storm never). Doubles now start at 30s.
+    const dblP = storm ? 0.75 : ((dv === 1 || dv === 4) ? 0.6 : dv === 3 ? 0.35 : 0.4); // Round 49: variant 4 'Mưa tia' — doubles from the first beam at the fast cadence
     if (g.tickCount > dblAt && Math.random() < dblP) spawnLaser(room);
     // Composed patterns (Round 41): a PARALLEL PAIR (same axis, offset
-    // +-3.4 — slip between them or around) from 40s, and a CROSS (one
-    // beam of each axis at once) from 60s.
-    if (g.tickCount > 560 && Math.random() < 0.35) { // Round 43: pairs earlier + likelier
+    // +-3.4 — slip between them or around) and a CROSS (one beam of
+    // each axis at once). Round 53: pushed later (50s / 62s) with the
+    // cadence fix above so the designed arc can actually play out.
+    if (g.tickCount > 900 && Math.random() < 0.25) {
       spawnLaser(room, { axis: main.axis, kind: main.kind, pos: main.pos + (Math.random() < 0.5 ? -3.4 : 3.4) });
-    } else if (g.tickCount > 800 && Math.random() < 0.3) { // Round 43: crosses earlier + likelier
+    } else if (g.tickCount > 1100 && Math.random() < 0.25) {
       spawnLaser(room, { axis: main.axis === 'h' ? 'v' : 'h' });
     }
     g.spawnIn = (dv === 1 || dv === 4)
-      ? Math.max(9, 22 - 2 * Math.floor(g.tickCount / 112))
-      : Math.max(11, 26 - 2 * Math.floor(g.tickCount / 140));
+      ? Math.max(14, 30 - 2 * Math.floor(g.tickCount / 200))
+      : Math.max(20, 34 - 2 * Math.floor(g.tickCount / 260));
     if (storm) g.spawnIn = Math.min(g.spawnIn, 8);
   }
   // Bonus star (Round 41): every ~15s a star lands somewhere risky;
