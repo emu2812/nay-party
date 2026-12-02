@@ -613,6 +613,12 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 @keyframes mascotbob { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-13px) scale(.97, 1.03); } 55% { transform: translateY(0) scale(1.04, .94); } 70% { transform: translateY(-5px) scale(1, 1); } }
 .lobbybanner { height: 168px; border-radius: 24px; margin-top: 18px; background-size: cover; background-position: center; }
 .wolfportrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid rgba(255,255,255,.7); background: #fff; display: block; margin: 8px auto 2px; }
+.wolfportrait.sm { width: 68px; height: 68px; }
+.wseatport { position: absolute; top: 32px; left: 50%; margin-left: 10px; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #FFF3DC; background: #fff; }
+.rrowport { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: top; vertical-align: -10px; background: #fff; }
+.lpanel.needpick { border-color: #FFC53D; box-shadow: 0 0 0 3px rgba(255,197,61,.4), 0 6px 24px rgba(0,0,0,.45); }
+.lkchatrow { display: flex; gap: 6px; margin-top: 4px; pointer-events: auto; }
+.lkchat { flex: 1; min-width: 0; font-size: 14px; padding: 6px 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #FFF3DC; }
 .plbadge { position: absolute; top: 8px; right: 8px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 999px; background: #fff; color: #333;
   font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; }
 .gamecard.plon { outline: 4px solid #fff; outline-offset: -4px; }
@@ -1761,6 +1767,7 @@ window.addEventListener('keydown', function (ev) {
   var t0 = ev.target;
   if (t0 && t0.id === 'myChatText') { var b1 = document.querySelector('[data-cmd="myChatSend"]'); if (b1) { ev.preventDefault(); b1.click(); } return; }
   if (t0 && t0.id === 'chatText') { var b2 = document.querySelector('[data-cmd="chatSend"]'); if (b2) { ev.preventDefault(); b2.click(); } return; }
+  if (t0 && t0.classList && t0.classList.contains('lkchat')) { var b3 = document.querySelector('[data-cmd="lkChatSend"][data-seat="' + t0.getAttribute('data-seat') + '"]'); if (b3) { ev.preventDefault(); b3.click(); } return; }
   if (S.role !== 'host' || !S.view || !S.view.guide) return;
   var t = ev.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -2493,7 +2500,7 @@ function hostStage(v) {
       var wx = 50 + 43 * Math.cos(angW), wy = 47 + 34 * Math.sin(angW);
       var roleW = deadRole[wp2.seat] || (g.phase === 'wolfEnd' && g.roles ? g.roles[wp2.seat] : null);
       h += '<div class="wseat' + (aliveW ? '' : ' dead') + '" style="left:' + wx.toFixed(1) + '%;top:' + wy.toFixed(1) + '%">'
-        + '<div class="wava">' + blobSVG(wp2.color, aliveW ? wp2.mood : 'buon', 44) + '</div>'
+        + '<div class="wava">' + blobSVG(wp2.color, aliveW ? wp2.mood : 'buon', 44) + '</div>' + (roleW && WOLF_ART[roleW] ? '<img class="wseatport" alt="" src="' + ART + WOLF_ART[roleW] + '.webp" onerror="this.remove()">' : '')
         + '<div class="wname">' + esc(wp2.name) + '</div><div>';
       if (!aliveW) h += '<span class="wstat role">💀 ' + (WOLF_ROLE_NAMES[roleW] || 'Đã chết') + '</span>';
       else if (g.phase === 'night') h += '<span class="wstat">😴 đang ngủ</span>';
@@ -2506,11 +2513,12 @@ function hostStage(v) {
     if (g.lastShot && g.lastShot.night === (g.night || 1) - 1 && (g.phase === 'night' || g.phase === 'dawn')) { var lsb2 = playerOf(v, g.lastShot.by); var lst2 = g.lastShot.target ? playerOf(v, g.lastShot.target) : null; h += '<div class="center baloo" style="font-size:21px">🏹 Thợ Săn ' + esc(lsb2 ? lsb2.name : '') + (lst2 ? ' đã bắn ' + esc(lst2.name) + ' — đó là ' + (WOLF_ROLE_NAMES[g.lastShot.role] || '') + '!' : ' đã không bắn ai.') + '</div>'; }
     if (g.phase === 'night') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 45000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
-      h += '<p class="center">Sói đang săn mồi · Bảo Vệ đang canh giữ · Tiên Tri đang soi · Phù Thủy đang cân nhắc hai lọ thuốc — tất cả bí mật trên điện thoại của từng người!</p>';
+      h += '<p class="center">Sói đang săn mồi · Bảo Vệ đang canh giữ · Tiên Tri đang soi · Phù Thủy đang cân nhắc hai lọ thuốc — tất cả đều bí mật!</p>';
+      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px">⌨️ Ghế bàn phím: giữ phím Y xem vai · chọn người trong panel góc (↑↓ + A). Panel viền vàng = chờ bạn chọn.</p>';
     } else if (g.phase === 'dawn') {
       if (g.dawnDeaths && g.dawnDeaths.length) {
         h += '<div class="baloo center" style="font-size:24px">Đêm qua, làng đã mất:</div><div class="rows">';
-        for (var dI = 0; dI < g.dawnDeaths.length; dI++) { var dd = g.dawnDeaths[dI]; var dp5 = playerOf(v, dd.seat); if (dp5) h += '<div class="rrow">' + blobSVG(dp5.color, 'buon', 34) + ' ' + esc(dp5.name) + '<span class="chip hot">' + (WOLF_ROLE_NAMES[dd.role] || '') + '</span><span class="muted">' + (dd.role === 'soi' ? 'Một con sói đã gục ngã!' : 'Một người vô tội ra đi…') + '</span></div>'; }
+        for (var dI = 0; dI < g.dawnDeaths.length; dI++) { var dd = g.dawnDeaths[dI]; var dp5 = playerOf(v, dd.seat); if (dp5) h += '<div class="rrow">' + blobSVG(dp5.color, 'buon', 34) + (WOLF_ART[dd.role] ? ' <img class="rrowport" alt="" src="' + ART + WOLF_ART[dd.role] + '.webp" onerror="this.remove()">' : '') + ' ' + esc(dp5.name) + '<span class="chip hot">' + (WOLF_ROLE_NAMES[dd.role] || '') + '</span><span class="muted">' + (dd.role === 'soi' ? 'Một con sói đã gục ngã!' : 'Một người vô tội ra đi…') + '</span></div>'; }
         h += '</div>';
       } else {
         h += '<div class="baloo center" style="font-size:25px">🌿 Một đêm yên bình — không ai phải ra đi!</div>';
@@ -2524,16 +2532,17 @@ function hostStage(v) {
       if (g.lastShot && g.lastShot.night === g.night) { var lsb = playerOf(v, g.lastShot.by); var lst = g.lastShot.target ? playerOf(v, g.lastShot.target) : null; h += '<div class="center baloo" style="font-size:21px">🏹 Thợ Săn ' + esc(lsb ? lsb.name : '') + (lst ? ' đã bắn ' + esc(lst.name) + ' — đó là ' + (WOLF_ROLE_NAMES[g.lastShot.role] || '') + '!' : ' đã không bắn ai.') + '</div>'; }
       h += '<div class="chatbox"><div class="baloo" style="font-size:21px">💬 BÀN LUẬN — ai là sói?</div>';
       if (g.chatLog && g.chatLog.length) { for (var cI7 = Math.max(0, g.chatLog.length - 10); cI7 < g.chatLog.length; cI7++) { var cp7 = playerOf(v, g.chatLog[cI7].seat); h += '<div class="chatrow">' + blobSVG(cp7 ? cp7.color : 'blue', 'cuoi', 26) + ' <b>' + esc(cp7 ? cp7.name : '') + ':</b> ' + esc(g.chatLog[cI7].text) + '</div>'; } }
-      else h += '<p class="center" style="margin:6px 0">Người chơi gõ bàn luận trên điện thoại của họ — tin nhắn sẽ hiện tại đây.</p>';
+      else h += '<p class="center" style="margin:6px 0">Tin nhắn bàn luận sẽ hiện tại đây — gõ trên điện thoại của bạn hoặc ngay trong panel bàn phím của ghế mình.</p>';
       h += '</div>';
     } else if (g.phase === 'vote') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="scorebar">';
       for (var vI4 = 0; vI4 < v.players.length; vI4++) { var vp5 = v.players[vI4]; var isDead = g.aliveMap && !g.aliveMap[vp5.seat]; h += '<span class="scorechip">' + blobSVG(vp5.color, vp5.mood, 28) + ' ' + esc(vp5.name) + ' ' + (isDead ? '💀' : (g.voted && g.voted[vp5.seat] ? 'đã bỏ phiếu ✓' : 'đang nghĩ…')) + '</span>'; }
       h += '</div>';
+      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px;margin-top:6px">⌨️ Ghế bàn phím: bỏ phiếu trong panel góc của mình (↑↓ + A). Panel viền vàng = chờ bạn chọn.</p>';
     } else if (g.phase === 'execute' || g.phase === 'wolfEnd') {
       if (g.exec) {
-        if (g.exec.seat) { var ep2 = playerOf(v, g.exec.seat); h += '<div class="center baloo" style="font-size:26px">Làng đã treo cổ ' + esc(ep2 ? ep2.name : '') + ' — đó là ' + (WOLF_ROLE_NAMES[g.exec.role] || '') + '!</div>'; }
+        if (g.exec.seat) { var ep2 = playerOf(v, g.exec.seat); h += '<div class="center baloo" style="font-size:26px">Làng đã treo cổ ' + (WOLF_ART[g.exec.role] ? '<img class="rrowport" alt="" src="' + ART + WOLF_ART[g.exec.role] + '.webp" onerror="this.remove()"> ' : '') + esc(ep2 ? ep2.name : '') + ' — đó là ' + (WOLF_ROLE_NAMES[g.exec.role] || '') + '!</div>'; }
         else h += '<div class="center baloo" style="font-size:25px">Phiếu hoà hoặc chưa đủ — hôm nay không ai bị treo cổ.</div>';
       }
       if (g.voteTally) {
@@ -2545,7 +2554,7 @@ function hostStage(v) {
     if (g.phase === 'wolfEnd') {
       h += '<div class="center baloo" style="font-size:30px">' + (g.winner === 'soi' ? '🐺 BẦY SÓI THẮNG! Làng đã bị sói ăn mòn…' : '🎉 DÂN LÀNG THẮNG! Sói đã bị quét sạch!') + '</div>';
       h += '<div class="rows">';
-      for (var wI = 0; wI < v.players.length; wI++) { var wp = v.players[wI]; var wr = g.roles ? g.roles[wp.seat] : null; h += '<div class="rrow">' + blobSVG(wp.color, wp.mood, 34) + ' ' + esc(wp.name) + (wr ? '<span class="chip ' + (wr === 'soi' ? 'hot' : 'cool') + '">' + WOLF_ROLE_NAMES[wr] + '</span>' : '') + '<span class="pts">+' + fmt(g.points[wp.seat] || 0) + '</span></div>'; }
+      for (var wI = 0; wI < v.players.length; wI++) { var wp = v.players[wI]; var wr = g.roles ? g.roles[wp.seat] : null; h += '<div class="rrow">' + blobSVG(wp.color, wp.mood, 34) + (wr && WOLF_ART[wr] ? ' <img class="rrowport" alt="" src="' + ART + WOLF_ART[wr] + '.webp" onerror="this.remove()">' : '') + ' ' + esc(wp.name) + (wr ? '<span class="chip ' + (wr === 'soi' ? 'hot' : 'cool') + '">' + WOLF_ROLE_NAMES[wr] + '</span>' : '') + '<span class="pts">+' + fmt(g.points[wp.seat] || 0) + '</span></div>'; }
       h += '</div>';
     }
   } else if (g.id === 'ca-ngua') {
@@ -5007,7 +5016,7 @@ function tryJoin(code, name, attempt) {
 // navigation) keep the plain click path, as do clicks with no press
 // before them (keyboard / assistive tech).
 // ---------------------------------------------------------------------
-var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1 };
+var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1 };
 var cmdGuard = {};
 function findCmdNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-cmd')) return node; node = node.parentNode; }
@@ -5234,6 +5243,14 @@ function runCmd(node) {
   } else if (cmd === 'tlClear') {
     S.tlSel = [];
     sfxTap(); S.sig = ''; render();
+  } else if (cmd === 'lkChatSend') {
+    var lcs = +node.getAttribute('data-seat');
+    var linp = document.querySelector('.lkchat[data-seat="' + lcs + '"]');
+    var ltxt = linp ? linp.value.trim() : '';
+    if (!ltxt) { toast('Nhập lời nhắn trước đã.'); return; }
+    if (linp) linp.value = '';
+    sfxTap();
+    localAct(lcs, { action: 'chat', text: ltxt });
   } else if (cmd === 'myAnswer' || cmd === 'myVote' || cmd === 'myWolf' || cmd === 'myWitchSave' || cmd === 'myWitchDone' || cmd === 'myWitchClear'
     || cmd === 'myRoll' || cmd === 'myMove' || cmd === 'mySymbol' || cmd === 'myChoose' || cmd === 'myChatSend'
     || cmd === 'myTlCard' || cmd === 'myTlPlay' || cmd === 'myTlPass' || cmd === 'myTlClear') {
@@ -5878,7 +5895,7 @@ function lkPanelBody(v, seat) {
     var mh = '';
     if (lv.myRole) {
       if (st.peek) {
-        mh += '<div class="lpsecret">Vai của bạn: <b>' + (WOLF_ROLE_NAMES[lv.myRole] || '') + '</b>';
+        mh += '<div class="lpsecret">Vai của bạn: <b>' + (WOLF_ROLE_NAMES[lv.myRole] || '') + '</b>' + (WOLF_ART[lv.myRole] ? '<img class="wolfportrait sm" alt="" src="' + ART + WOLF_ART[lv.myRole] + '.webp" onerror="this.remove()">' : '');
         if (lv.myRole === 'soi' && lv.wolfTeam) mh += '<div>Bầy sói: ' + lv.wolfTeam.map(function (s2) { return esc(lkPlayerName(v, s2)); }).join(', ') + '</div>';
         if (lv.myRole === 'tien-tri' && lv.mySeerNotes && lv.mySeerNotes.length) mh += '<div>Sổ tay: ' + lv.mySeerNotes.map(function (n2) { return esc(lkPlayerName(v, n2.seat)) + (n2.wolf ? ' 🐺' : ' ✅'); }).join(' · ') + '</div>';
         mh += '</div>';
@@ -5899,7 +5916,7 @@ function lkPanelBody(v, seat) {
       if (g.voted && g.voted[seat]) mh += '<div class="lpline">✅ Đã bỏ phiếu! Đợi kết quả…</div>';
       else mh += '<div class="lpline">⚖️ Treo cổ ai? Chọn người bạn nghi là sói:</div>' + lkPickHTML(v, seat);
     } else if (g.phase === 'discuss') {
-      mh += '<div class="lpline">🗣️ Bàn luận trực tiếp: ai là sói?</div>';
+      mh += '<div class="lpline">🗣️ Bàn luận: ai là sói? Gõ ngay tại đây:</div><div class="lkchatrow"><input type="text" class="lkchat" data-seat="' + seat + '" maxlength="60" placeholder="Nói gì đó…"><button class="btn small blue" data-cmd="lkChatSend" data-seat="' + seat + '">Gửi</button></div>';
     }
     return mh;
   }
@@ -5985,7 +6002,7 @@ function lkLocalizeKeys(html, scheme) {
 function lkPanelHTML(v, loc, idx) {
   var p = playerOf(v, loc.seat);
   var sc = LK_SCHEMES[loc.scheme || 0] || LK_SCHEMES[0];
-  var h = '<div class="lpanel lp' + idx + '">';
+  var h = '<div class="lpanel lp' + idx + (lkOptions(v, loc.seat) ? ' needpick' : '') + '">';
   h += '<div class="lphead"><span class="lpdot" style="background:' + (COLORS[p ? p.color : 'blue'] || '#888888') + '"></span><b>' + esc(p ? p.name : '') + '</b><span class="lpscheme">' + esc(sc.name) + '</span></div>';
   h += lkLocalizeKeys(lkPanelBody(v, loc.seat), loc.scheme);
   return h + '</div>';
@@ -6018,7 +6035,14 @@ function renderLocalPanels() {
   for (var i = 0; i < v.locals.length && i < 4; i++) h += lkPanelHTML(v, v.locals[i], i);
   // Compare against the stored string, not box.innerHTML: reading
   // innerHTML back serializes the subtree on every 150 ms tick.
-  if (S._panelH !== h) { S._panelH = h; box.innerHTML = h; }
+  if (S._panelH !== h) {
+    var savedChat = {};
+    var oldChats = box.querySelectorAll('.lkchat');
+    for (var oc = 0; oc < oldChats.length; oc++) savedChat[oldChats[oc].getAttribute('data-seat')] = { val: oldChats[oc].value, foc: document.activeElement === oldChats[oc] };
+    S._panelH = h; box.innerHTML = h;
+    var newChats = box.querySelectorAll('.lkchat');
+    for (var nc = 0; nc < newChats.length; nc++) { var sv = savedChat[newChats[nc].getAttribute('data-seat')]; if (sv) { newChats[nc].value = sv.val; if (sv.foc) newChats[nc].focus(); } }
+  }
 }
 function lkTranslate(seat, bit) {
   var v = S.view; var g = v.game; if (!g) return;
