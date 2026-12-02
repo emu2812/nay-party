@@ -788,9 +788,16 @@ function simulateTick(room) {
     if (g.dashCd[p.seat] > 0) g.dashCd[p.seat] -= 1;
     if ((g.dashBoost[p.seat] || 0) > 0) g.dashBoost[p.seat] -= 1;
     let stepMul = 1;
-    if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
+    // A dash pressed while standing still still goes somewhere:
+    // toward the last direction this blob moved (its facing). A
+    // stationary dash press used to do literally nothing, which is
+    // exactly what players reported as "the button doesn't work".
+    let mx = mv.x, my = mv.y;
+    if (mv.dash && !mx && !my && (b.dirX || b.dirY)) { mx = b.dirX || 0; my = b.dirY || 0; }
+    if (mv.dash && (mx || my) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
-    b.x += mv.x * STEP_X * stepMul; b.y += mv.y * STEP_Y * stepMul;
+    b.x += mx * STEP_X * stepMul; b.y += my * STEP_Y * stepMul;
+    if (mx || my) { b.dirX = mx; b.dirY = my; }
   });
   const alive = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive && !g.blobs[p.seat].out);
   for (let i = 0; i < alive.length; i++) {
@@ -825,6 +832,15 @@ function simulateTick(room) {
     });
     let lx = mv.x, ly = mv.y;
     if (foe && foeD > 0.01 && foeD <= SHOVE_RANGE + 1.2) { lx = (foe.x - b.x) / foeD; ly = (foe.y - b.y) / foeD; }
+    // Standing still with no foe in reach: the guide promises a
+    // whiffed shove still lunges you FORWARD — forward is the last
+    // direction moved (facing), or toward the ring centre before
+    // the first move. Without this, a stationary shove press spent
+    // the cooldown and moved nothing: the press looked dead.
+    if (!lx && !ly) {
+      if (b.dirX || b.dirY) { lx = b.dirX || 0; ly = b.dirY || 0; }
+      else { lx = -b.x; ly = -b.y; }
+    }
     const ll = Math.hypot(lx, ly);
     if (ll > 0.01) { b.x += (lx / ll) * 0.9 * (4 / 3); b.y += (ly / ll) * 0.9 * (3 / 4); }
     if (foe && foeD <= SHOVE_RANGE && foeD > 0.01) {

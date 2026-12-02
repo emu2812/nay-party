@@ -198,6 +198,12 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .bigcircle.go { background: #3ED97E; color: #fff; animation: pop .3s ease; }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .optgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+/* Quiz stage fills the same footprint as a field stage: the card
+   used to end right under the answers and leave the bottom half of
+   the TV empty beige page (user's all-games interface audit). */
+.stage.g-do-vui { display: flex; flex-direction: column; min-height: calc(100dvh - 178px); }
+.stage.g-do-vui .optgrid { flex: 1; grid-auto-rows: 1fr; }
+.stage.g-do-vui .optgrid .qopt { height: 100%; box-sizing: border-box; }
 .opt { border: none; border-radius: 20px; padding: 18px; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 24px; cursor: pointer;
   background: rgba(255,255,255,.92); color: #4A3226; box-shadow: 0 4px 0 rgba(0,0,0,.18); text-align: left; }
 .opt:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
@@ -349,7 +355,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .boomflash { position: absolute; border-radius: 50%; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); background: rgba(255,180,80,.8); width: 13%; padding-top: 13%; opacity: .85; animation: boomPop .5s ease-out; }
 @keyframes boomPop { from { width: 4%; padding-top: 4%; opacity: 1; } to { width: 19%; padding-top: 19%; opacity: 0; } }
 .aframe { position: absolute; border: 3px solid #78DCFF; border-radius: 14px; pointer-events: none; }
-.ablock { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #5B6470; border: 2px solid #2E3440; border-top: 6px solid #8A94A6; }
+.ablock { position: absolute; z-index: 1; pointer-events: none; border-radius: 9px; background: linear-gradient(to bottom, #D9B77C 0, #C8A35F 45%, #B08D4C 100%); border: 2px solid #7A5C28; border-top: 6px solid #EBD09A; }
 .ablock.soft { background: #8A5A33; border-color: #5B3A1E; border-top-color: #C98F4E; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 12px); }
 .ablock.hedge { background: #1E5631; border-color: #0E3520; border-top: 6px solid #3E7C4F; }
 .orbwrap { position: relative; display: inline-block; }
@@ -574,7 +580,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .mydirs .dirarrow { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px;
   background: #FFB03A; color: #4A2503; font-size: 28px; box-shadow: 0 3px 0 rgba(120,70,0,.55); }
 .water { position: relative; height: min(48vh, 540px); border-radius: 18px; margin: 14px 0; overflow: hidden;
-  background: rgba(2,80,130,.4); }
+  background: linear-gradient(rgba(4,50,80,.30), rgba(4,50,80,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: cover; background-position: center; }
 .aboat { position: absolute; bottom: 84px; font-size: 118px; line-height: 1; transform: translateX(-50%); transition: left .4s ease; }
 .buoy { position: absolute; right: 6px; bottom: 22px; font-size: 44px; line-height: 1; }
 .beating { position: absolute; left: 50%; top: 44%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; pointer-events: none;
@@ -1723,8 +1729,8 @@ var GUIDE = {
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
   'cheo-thuyen': { t: '~60 giây', goal: 'Cả đội chèo đúng nhịp đưa thuyền đi xa nhất', kb: 'A: bấm đúng nhịp trống để chèo', phone: 'Nút CHÈO!: bấm đúng nhịp trống để chèo', tips: ['Hai người chèo cùng một nhịp gần như cùng lúc = ĐỒNG BỘ ×1.5', 'Đoạn cuối (NƯỚC RÚT): cửa sổ nhịp rộng hơn — cứ mạnh dạn chèo'] },
-  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Chuột: ngắm · Click: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm X để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
-  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: '◀ ▶: di chuyển · ↑ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh/bắn · X: đòn mạnh · B: lướt', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm X để NÉM cả khẩu súng vào đối thủ'] },
+  'thu-thanh': { t: '~90 giây · 6 đợt', goal: 'Giữ pha lê qua 6 đợt slime — hạ slime kiếm xu, xây tháp giữ nhà', kb: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', phone: 'D-Pad: di chuyển · A: bắn · B: lướt · X: xây/nâng tháp trên ô xây · Y + hướng: ngắm tại chỗ', mouse: 'Chuột: ngắm · Click: bắn · Click phải: lướt', tips: ['Xu là của CHUNG cả đội: đứng lên ô xây, bấm nút XÂY để dựng tháp súng/pháo/băng (30 xu, nâng cấp 50)', 'Slime ma chỉ trúng đạn khi đang hiện hình · Slime giáp chạm pha lê trừ 2 ❤ · BOSS chạm pha lê là vỡ ngay'] },
+  'nguoi-que': { t: '~105 giây', goal: 'Đánh văng hết đối thủ khỏi sàn', kb: '◀ ▶: di chuyển · ↑ hoặc Y: nhảy (nhấn 2 lần = nhảy đôi) · A: đánh/bắn · X: đòn mạnh · B: lướt', phone: 'Hai nút ◀ ▶: di chuyển · A: đánh · X: mạnh · B: lướt · Y: nhảy', mouse: 'Click vào sân: đánh/bắn · Click phải: lướt', tips: ['Vũ khí rơi từ trời liên tục: kiếm, súng lục, súng phun, súng nặng, lựu đạn', 'Súng hết đạn đừng vứt — bấm nút ĐÒN MẠNH để NÉM cả khẩu súng vào đối thủ'] },
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt · giữ ▲ khi sút = bổng, giữ ▼ = sệt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: 'Hai nút ◀ ▶: đi · A: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Mỗi phòng có 1 ruồi VÀNG to phát sáng: ăn vào được +1 tim cho cả đội. Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
@@ -2367,7 +2373,7 @@ function hostStage(v) {
     }
   } else if (g.id === 'ne-dan') {
     if (g.phase === 'dodge') {
-      h += '<div class="baloo" style="font-size:25px">Né laze! Tia ĐỎ thấp: bấm A để NHẢY qua · Tia TÍM cao: đứng yên dưới đất</div>';
+      h += '<div class="baloo" style="font-size:25px">Né laze! Tia ĐỎ thấp: NHẢY qua · Tia TÍM cao: đứng yên dưới đất</div>';
       h += '<div class="afield" id="afield"><div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + (g.arenaR * 25 / 300) + ')"></div>' + (g.pillar ? '<div class="apillar" style="width:14.4%"></div>' : '') + '<div class="stormchip" id="stormChip" style="display:none">🌩️ BÃO LAZE!</div><div class="adodgestar" id="adodgestar" style="display:none">⭐</div>' + '<div class="ko-banner" id="kobanner"><div class="ko-txt">K.O.!</div><div><span class="ko-sub" id="kosub"></span></div></div>';
       for (var dI = 0; dI < v.players.length; dI++) { var dp = v.players[dI]; h += '<div class="ablob" id="ablob-' + dp.seat + '" style="left:50%;top:50%;color:' + COLORS[dp.color] + '">' + blobArt(dp.color, 62) + '<div class="aname">' + esc(dp.name) + '</div><div class="alives" id="alives-' + dp.seat + '"></div></div>'; }
       h += '</div>';
@@ -2521,7 +2527,7 @@ function hostStage(v) {
     if (g.phase === 'night') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 45000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<p class="center">Sói đang săn mồi · Bảo Vệ đang canh giữ · Tiên Tri đang soi · Phù Thủy đang cân nhắc hai lọ thuốc — tất cả đều bí mật!</p>';
-      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px">⌨️ Ghế bàn phím: giữ phím Y xem vai · chọn người trong panel góc (↑↓ + A). Panel viền vàng = chờ bạn chọn.</p>';
+      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px">⌨️ Ghế bàn phím: xem vai và chọn người ngay trong panel ở góc của bạn (phím nào đã ghi sẵn trong panel). Panel viền vàng = chờ bạn chọn.</p>';
     } else if (g.phase === 'dawn') {
       if (g.dawnDeaths && g.dawnDeaths.length) {
         h += '<div class="baloo center" style="font-size:24px">Đêm qua, làng đã mất:</div><div class="rows">';
@@ -2546,7 +2552,7 @@ function hostStage(v) {
       h += '<div class="scorebar">';
       for (var vI4 = 0; vI4 < v.players.length; vI4++) { var vp5 = v.players[vI4]; var isDead = g.aliveMap && !g.aliveMap[vp5.seat]; h += '<span class="scorechip">' + blobSVG(vp5.color, vp5.mood, 28) + ' ' + esc(vp5.name) + ' ' + (isDead ? '💀' : (g.voted && g.voted[vp5.seat] ? 'đã bỏ phiếu ✓' : 'đang nghĩ…')) + '</span>'; }
       h += '</div>';
-      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px;margin-top:6px">⌨️ Ghế bàn phím: bỏ phiếu trong panel góc của mình (↑↓ + A). Panel viền vàng = chờ bạn chọn.</p>';
+      if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px;margin-top:6px">⌨️ Ghế bàn phím: bỏ phiếu trong panel góc của mình (phím nào đã ghi sẵn trong panel). Panel viền vàng = chờ bạn chọn.</p>';
     } else if (g.phase === 'execute' || g.phase === 'wolfEnd') {
       if (g.exec) {
         if (g.exec.seat) { var ep2 = playerOf(v, g.exec.seat); h += '<div class="center baloo" style="font-size:26px">Làng đã treo cổ ' + (WOLF_ART[g.exec.role] ? '<img class="rrowport" alt="" src="' + ART + WOLF_ART[g.exec.role] + '.webp" onerror="this.remove()"> ' : '') + esc(ep2 ? ep2.name : '') + ' — đó là ' + (WOLF_ROLE_NAMES[g.exec.role] || '') + '!</div>'; }
@@ -5802,7 +5808,7 @@ var LK_SCHEMES = [
   { name: 'Numpad', u: 'Numpad8', d: 'Numpad5', l: 'Numpad4', r: 'Numpad6', a: 'Numpad0', b: 'NumpadEnter', x: 'Numpad7', y: 'Numpad9' },
   { name: 'IJKL', u: 'KeyI', d: 'KeyK', l: 'KeyJ', r: 'KeyL', a: 'KeyO', b: 'KeyP', x: 'KeyU', y: 'Semicolon' }
 ];
-var LK_SCHEME_SUMMARY = ['WASD · A=F B=G X=Q Y=E', 'Mũi tên (tay phải) · A=X B=Z X=C Y=V (tay trái)', 'Numpad · A=0 B=Enter X=7 Y=9', 'IJKL · A=O B=P X=U Y=;'];
+var LK_SCHEME_SUMMARY = ['WASD: di chuyển · F G Q E: các nút hành động', 'Mũi tên: di chuyển · X Z C V: các nút hành động', 'Numpad 8/5/4/6: di chuyển · 0 Enter 7 9: các nút hành động', 'IJKL: di chuyển · O P U ;: các nút hành động'];
 // Physical key labels per scheme, for speaking to a seat in its OWN
 // keys. The GUIDE kb strings are written in pad language (D-Pad /
 // A / B / X / Y / arrows); lkTranslateKb rewrites them for one seat's
@@ -5950,7 +5956,7 @@ function lkPickHTML(v, seat) {
   var st = lkState(seat);
   var h = '<div class="lplist">';
   for (var i = 0; i < got.options.length; i++) h += '<div class="lprow' + (i === st.cur ? ' cur' : '') + '">' + got.options[i].label + '</div>';
-  h += '</div><div class="lpfoot">Phím lên/xuống: chọn · A: xác nhận</div>';
+  h += '</div><div class="lpfoot">Phím lên/xuống: chọn · phím A: xác nhận</div>';
   return h;
 }
 // Tiến Lên local panel state: the seat's card selection + cursor,
