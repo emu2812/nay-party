@@ -46,7 +46,7 @@ export default {
         // (one machine, keyboard seats) or 'online' (everyone on
         // their own device). Every screen keys off view.mode so
         // the three setups never share a page by accident.
-        if (cbody && (cbody.mode === 'kb' || cbody.mode === 'online' || cbody.mode === 'tv')) room.mode = cbody.mode;
+        if (cbody && (cbody.mode === 'kb' || cbody.mode === 'online' || cbody.mode === 'tv' || cbody.mode === 'mix')) room.mode = cbody.mode;
         else if (room.screen === 'none') room.mode = 'online';
         await saveRoom(env, room);
         return json({ ok: true, code, hostToken: room.hostToken });
@@ -73,7 +73,7 @@ export default {
         if (room.players.length >= MAX_SEATS) return fail('Phòng đã đủ ' + MAX_SEATS + ' người.');
         let seat = 1;
         while (playerAt(room, seat)) seat += 1;
-        const player = { seat, type: 'human', name, token: makeToken(), score: 0 };
+        const player = { seat, type: 'human', name, token: makeToken(), score: 0, pref: (body.pref === 'own' || body.pref === 'ctrl') ? body.pref : undefined };
         room.players.push(player);
         room.players.sort((x, y) => x.seat - y.seat);
         advance(room);

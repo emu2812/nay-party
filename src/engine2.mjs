@@ -6067,6 +6067,7 @@ function buildView(room, role, seat) {
     local: p.local ? true : undefined,
     scheme: p.local ? p.scheme : undefined,
     hostSeat: p.hostSeat ? true : undefined,
+    pref: p.pref || undefined,
   }));
   let gap = null;
   if (st.length >= 2) {
@@ -6108,6 +6109,20 @@ function buildView(room, role, seat) {
       // ONLY — no other player's private view is ever attached here.
       const hs = room.players.find((p) => p.hostSeat);
       if (hs) view.myView = gameView(room, 'player', hs.seat, t);
+    }
+  }
+  // Round 70 (hybrid rooms): the screen a PLAYER plays on is the
+  // player's own choice, not the room's — in a shared-screen or
+  // mix room a player may watch the common screen (controller
+  // only, screen stays 'tv') or play on their own device (their
+  // view's screen becomes 'none', and every page gate that keys
+  // off it follows). Online rooms force 'none' for everyone.
+  if (role !== 'host' && seat) {
+    const meP = room.players.find((p) => p.seat === seat);
+    if (meP && meP.type === 'human' && !meP.local && !meP.hostSeat) {
+      const own = room.mode === 'online' || meP.pref === 'own';
+      view.screen = own ? 'none' : 'tv';
+      view.as = own ? 'own' : 'ctrl';
     }
   }
   return view;
@@ -6485,6 +6500,9 @@ function padNudge(room, seat, prev, np, t) {
   // ring-out verdict belongs to the next regular tick.
 }
 function playerAction(room, player, body) {
+  // Round 70: a player's own display choice in hybrid rooms —
+  // settable in any phase, takes effect on their next view.
+  if (body.action === 'setPref') { player.pref = body.pref === 'own' ? 'own' : 'ctrl'; return null; }
   const g = room.game;
   if (room.phase !== 'playing' || !g) return 'Chưa vào game.';
   const seat = player.seat; const t = now(); const a = body.action;

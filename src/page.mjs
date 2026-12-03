@@ -1425,7 +1425,7 @@ function localMirror() {
   // online (phoneMode) room has no TV even when the match runs
   // locally, and every screen keys off view.mode / view.screen.
   room.screen = S.phoneMode ? 'none' : 'tv';
-  room.mode = S.phoneMode ? 'online' : (S.kbRoom ? 'kb' : 'tv');
+  room.mode = S.phoneMode ? 'online' : (S.kbRoom ? 'kb' : (S.mixRoom ? 'mix' : 'tv'));
   room.phase = v.phase;
   room.lastGame = v.lastGame || null;
   room.players = [];
@@ -2371,6 +2371,9 @@ function hostHTML(v) {
     } else if (S.kbRoom) {
       h += '<p class="center tagline">⌨️ Phòng chơi chung một máy — thêm người ở các thẻ ghế phía dưới, mỗi người một bộ phím riêng. Mã phòng (chỉ cần nếu có bạn muốn vào bằng điện thoại):</p>';
       h += '<div class="codeboxes mini">';
+    } else if (S.mixRoom) {
+      h += '<p class="center tagline">🔀 Phòng giao thoa — màn hình này là sân chung; thêm người bằng phím ở các thẻ ghế, bạn bè nhập mã trên điện thoại làm tay cầm, hoặc mở link dưới đây để chơi trên máy của họ:</p>';
+      h += '<div class="codeboxes">';
     } else {
       h += '<p class="center tagline">Mở Nảy Party trên điện thoại, nhập mã phòng:</p>';
       h += '<div class="codeboxes">';
@@ -2409,7 +2412,7 @@ function hostHTML(v) {
     h += '</div>';
     var humans = 0; for (var j = 0; j < v.players.length; j++) if (v.players[j].type === 'human') humans++;
     h += '<p class="center" style="margin-top:14px">';
-    if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)') + '</span>';
+    if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : (S.mixRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở thẻ ghế, hoặc bạn bè vào bằng mã/link ở trên' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)')) + '</span>';
     else if (v.players.length < 2) h += '<span class="chip hot">Thêm Máy hoặc rủ thêm bạn để đủ 2 người</span>';
     else h += '<span class="chip cool">Sẵn sàng! Chọn một game bên dưới để bắt đầu</span>';
     h += '</p>';
@@ -4848,19 +4851,24 @@ function homeHTML() {
   h += '<p class="muted" style="margin:4px 0">Ở xa nhau cũng chơi được: tạo phòng rồi gửi link — bạn bè mở link trên máy hoặc điện thoại của họ, thấy sân chơi ngay trên máy của mình.</p>';
   h += '<p><input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center"></p>';
   h += '<p><button class="btn green" data-cmd="createPhone" style="font-size:22px">Tạo phòng online</button></p></div>';
+  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">🔀 Giao thoa cả 3 cách</h2>';
+  h += '<p class="muted" style="margin:4px 0">Một phòng trộn mọi cách chơi: có màn hình chung, có người chơi bằng phím ngay trên máy này, có người ở xa chơi trên máy của họ — ai vào phòng cũng tự chọn cách chơi của mình.</p>';
+  h += '<p><button class="btn purple" data-cmd="createMix" style="font-size:22px">Tạo phòng giao thoa</button></p></div>';
   var rec = npRecents();
   if (rec.length) {
     h += '<div class="card center" style="margin-top:16px"><h3 style="margin:0 0 8px">Phòng gần đây của máy này</h3><p style="margin:0">';
     for (var ri = 0; ri < rec.length; ri++) h += '<button class="chip cool recentchip" data-cmd="recent" data-i="' + ri + '">Vào lại phòng ' + esc(rec[ri].code) + (rec[ri].name ? ' · ' + esc(rec[ri].name) : '') + '</button> ';
     h += '</p></div>';
   }
-  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">Vào bằng điện thoại (tay cầm)</h2>';
+  h += '<div class="card center" id="joinCard" style="margin-top:16px"><h2 style="margin:0 0 8px">🚪 Vào phòng có sẵn</h2>';
+  h += '<p class="muted" style="margin:4px 0">Nhập mã phòng 6 số, rồi chọn cách BẠN chơi:</p>';
   h += '<div class="digits">';
   for (var i = 0; i < 6; i++) h += '<input class="digit" id="d' + i + '" type="tel" maxlength="1" inputmode="numeric">';
   h += '</div>';
   h += '<p><input type="text" id="joinName" maxlength="14" placeholder="Tên của bạn" style="text-align:center"></p>';
   h += '<p id="idNote" class="small" style="display:none;margin:2px 0 0"></p>';
-  h += '<p><button class="btn pink" data-cmd="join" style="font-size:22px">Vào phòng</button></p></div>';
+  h += '<p><button class="btn pink" data-cmd="joinOwn" style="font-size:22px">🖥️ Vào và chơi ngay trên máy này</button></p>';
+  h += '<p style="margin-top:0"><button class="btn ghost" data-cmd="join" style="font-size:19px">🎮 Vào làm tay cầm — xem màn hình chung</button></p></div>';
   h += '<p class="center muted small" style="margin-top:14px">21 game — 15 đấu · 6 hợp tác · phòng tới 12 người</p>';
   return h;
 }
@@ -4873,7 +4881,15 @@ function playerHTML(v) {
     h += '<h2 style="margin:6px 0">' + esc(me ? me.name : '') + ' đã vào phòng!</h2>';
     h += '<p class="muted">' + (noTV(v) ? 'Đợi chủ phòng chọn game…' : 'Đợi màn hình lớn chọn game…') + ' Trong phòng đang có:</p><p>';
     for (var i = 0; i < v.players.length; i++) { var p = v.players[i]; h += '<span class="chip' + (p.type === 'bot' ? ' hot' : ' cool') + '">' + esc(p.name) + (p.type === 'bot' ? ' (Máy)' : '') + '</span>'; }
-    h += '</p></div>';
+    h += '</p>';
+    // Round 70: in a shared-screen or hybrid room the player
+    // chooses where their game shows — switchable right here.
+    if (v.mode !== 'online') {
+      h += '<p style="margin:10px 0 2px">Cách chơi của bạn:</p><p style="margin:0">'
+        + '<button class="btn ' + (v.as === 'own' ? 'green' : 'ghost') + '" data-cmd="setPref" data-pref="own">🖥️ Hiện sân trên máy này</button> '
+        + '<button class="btn ' + (v.as === 'own' ? 'ghost' : 'green') + '" data-cmd="setPref" data-pref="ctrl">🎮 Chỉ tay cầm — xem màn hình chung</button></p>';
+    }
+    h += '</div>';
     return h;
   }
   if (v.phase === 'playing' && v.game) return h + playerGame(v);
@@ -5425,16 +5441,16 @@ function fillHomeDefaults() {
   if (qi >= 0) {
     var cd = qs.slice(qi + 5, qi + 11); var cdOk = cd.length === 6;
     for (var ci = 0; ci < cd.length; ci++) if ('0123456789'.indexOf(cd.charAt(ci)) < 0) cdOk = false;
-    if (cdOk) { for (var i = 0; i < 6; i++) { var d = el('d' + i); if (d) d.value = cd.charAt(i); } }
+    if (cdOk) { for (var i = 0; i < 6; i++) { var d = el('d' + i); if (d) d.value = cd.charAt(i); } var jc = el('joinCard'); if (jc && jc.scrollIntoView) setTimeout(function () { jc.scrollIntoView({ block: 'center' }); }, 60); }
   }
 }
 function saveSession() {
-  try { sessionStorage.setItem('np_session', JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined, kbRoom: S.kbRoom ? true : undefined })); } catch (e) {}
+  try { sessionStorage.setItem('np_session', JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined, kbRoom: S.kbRoom ? true : undefined, mixRoom: S.mixRoom ? true : undefined })); } catch (e) {}
 }
 function clearSession() {
   wsDrop();
   try { sessionStorage.removeItem('np_session'); } catch (e) {}
-  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; render();
+  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; S.mixRoom = false; render();
 }
 // A room created seconds ago may briefly be invisible to a phone whose
 // request lands somewhere the fresh room has not reached yet, and the
@@ -5442,13 +5458,13 @@ function clearSession() {
 // for ~20s before bothering the user; every other error (room playing,
 // room full, name problems) surfaces immediately.
 var JOIN_RETRY_MS = 2000, JOIN_RETRY_MAX = 10;
-function tryJoin(code, name, attempt) {
-  api('/api/rooms/' + code + '/join', { name: name }, function (v) {
+function tryJoin(code, name, attempt, pref) {
+  api('/api/rooms/' + code + '/join', { name: name, pref: pref }, function (v) {
     if (v && v.ok) { S.role = 'player'; S.code = code; S.token = v.playerToken; S.seat = v.seat; npSaveIdentity(name); npSaveRecent({ code: code, role: 'player', name: name, token: v.playerToken, seat: v.seat }); noteOk(); saveSession(); S.sig = ''; poll(); return; }
     var err = v && v.error ? v.error : '';
     if (err.indexOf('Không thấy phòng này') >= 0 && attempt < JOIN_RETRY_MAX) {
       toast('Đang tìm phòng…');
-      setTimeout(function () { tryJoin(code, name, attempt + 1); }, JOIN_RETRY_MS);
+      setTimeout(function () { tryJoin(code, name, attempt + 1, pref); }, JOIN_RETRY_MS);
       return;
     }
     toast(err || 'Không vào được phòng.');
@@ -5496,14 +5512,14 @@ function runCmd(node) {
   var cmd = node.getAttribute('data-cmd');
   if (cmd === 'create') {
     api('/api/rooms', { mode: 'tv' }, function (v) {
-      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; S.kbRoom = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
+      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; S.kbRoom = false; S.mixRoom = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'createKb') {
     // Same big-screen create, plus the host sits down at a keyboard
     // seat the moment the lobby lands (hostKbAutoSeat, on poll).
     api('/api/rooms', { mode: 'kb' }, function (v) {
-      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = true; S.kbRoom = true; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
+      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = true; S.kbRoom = true; S.mixRoom = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'createPhone') {
@@ -5515,7 +5531,7 @@ function runCmd(node) {
     var pmEl = el('pmName'); var pmName = pmEl ? pmEl.value.trim() : '';
     api('/api/rooms', { screen: 'none', mode: 'online' }, function (v) {
       if (!(v && v.ok)) { toast(v && v.error ? v.error : 'Không tạo được phòng.'); return; }
-      S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true; S.kbRoom = false; S.hostKb = false;
+      S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true; S.kbRoom = false; S.hostKb = false; S.mixRoom = false;
       api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hostJoin', name: pmName }, function (v2) {
         if (v2 && v2.ok) { S.view = v2; noteServerTime(v2.serverNow); }
         else if (v2 && v2.error) toast(v2.error);
@@ -5523,6 +5539,16 @@ function runCmd(node) {
         npSaveRecent({ code: S.code, role: 'host', name: pmName, token: S.token, seat: null, phone: true });
         noteOk(); saveSession(); S.sig = ''; poll(); render();
       });
+    });
+  } else if (cmd === 'createMix') {
+    // Round 70: the hybrid room — a common screen on this
+    // machine, keyboard seats beside it, phone controllers,
+    // and remote players on their own screens, all in one
+    // room. Creation is the TV create; the mix flag only
+    // changes how the lobby presents the room.
+    api('/api/rooms', { mode: 'mix' }, function (v) {
+      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; S.kbRoom = false; S.mixRoom = true; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
+      else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'recent') {
     // One-tap rejoin from the home screen: probe the saved session —
@@ -5554,13 +5580,19 @@ function runCmd(node) {
     act({ action: 'hostJoin', name: idn2 ? idn2.name : '' });
   } else if (cmd === 'hostLeave') {
     act({ action: 'hostLeave' });
-  } else if (cmd === 'join') {
+  } else if (cmd === 'join' || cmd === 'joinOwn') {
     var code = '';
     for (var i = 0; i < 6; i++) { var d = el('d' + i); code += d ? d.value.trim() : ''; }
     var nameEl = el('joinName'); var name = nameEl ? nameEl.value.trim() : '';
     if (code.length !== 6) { toast('Nhập đủ mã phòng 6 số nhé.'); return; }
     if (!name) { toast('Nhập tên của bạn trước nhé.'); return; }
-    tryJoin(code, name, 0);
+    // Round 70: HOW this player plays is their own choice —
+    // 'own' puts the stage on this device, 'ctrl' makes this
+    // device a controller for the room's common screen.
+    tryJoin(code, name, 0, cmd === 'joinOwn' ? 'own' : 'ctrl');
+  } else if (cmd === 'setPref') {
+    sfxTap();
+    act({ action: 'setPref', pref: node.getAttribute('data-pref') === 'own' ? 'own' : 'ctrl' });
   } else if (cmd === 'sound') {
     S.muted = !S.muted;
     try { localStorage.setItem('np_muted', S.muted ? '1' : '0'); } catch (e) {}
@@ -5883,7 +5915,10 @@ document.addEventListener('input', function (ev) {
       // Last digit in and the name is already filled (it is
       // remembered between visits): join right away, no extra tap.
       var jn2 = el('joinName');
-      if (jn2 && jn2.value.trim()) { var jb = document.querySelector('[data-cmd="join"]'); if (jb) jb.click(); }
+      // Round 70: the auto-join picks the play style that fits
+      // this device — a wide screen plays on its own screen, a
+      // phone becomes a controller (changeable in the lobby).
+      if (jn2 && jn2.value.trim()) { var jb = document.querySelector(window.innerWidth >= 1100 ? '[data-cmd="joinOwn"]' : '[data-cmd="join"]'); if (jb) jb.click(); }
     }
   }
 });
@@ -6780,7 +6815,7 @@ window.addEventListener('blur', function () {
 (function init() {
   try {
     var raw = sessionStorage.getItem('np_session');
-    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.kbRoom = !!s.kbRoom; S.lastOkAt = Date.now(); } }
+    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.kbRoom = !!s.kbRoom; S.mixRoom = !!s.mixRoom; S.lastOkAt = Date.now(); } }
   } catch (e) {}
   wsEnsure();
   render();
