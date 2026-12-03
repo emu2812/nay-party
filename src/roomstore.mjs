@@ -125,8 +125,21 @@ export class RoomStore {
         // is ~50x cheaper per drive. If no client has driven for
         // 250 ms (old page build, frozen host tab), the alarm resumes
         // the full tick metronome — the game never depends on the pump.
-        const driven = this._lastDrive && (Date.now() - this._lastDrive) < 250;
-        let target = (base || Date.now()) + (driven ? 1000 : TICK_MS);
+        // Round 73: a single recent contact no longer counts as
+        // "driven" — a stray poll or one pad message used to demote
+        // the alarm to the 1 s backstop, and when the real pump then
+        // faltered (background tab, stale socket, phone host), the
+        // game advanced in one-second lumps. Demotion now requires
+        // FREQUENT driving: the last two contacts less than 160 ms
+        // apart and the latest less than 250 ms old.
+        const driven = this._lastDrive && (Date.now() - this._lastDrive) < 250
+          && this._drivePrev && (this._lastDrive - this._drivePrev) < 160;
+        // Round 73: the driven backstop drops 1000 -> 250 ms. A
+        // one-second hole whenever the pump hiccuped (tab jank, a
+        // GC pause, a brief socket stall) froze every remote
+        // player mid-game; 250 ms bounds the hole while the alarm
+        // still costs ~7x less than the full metronome.
+        let target = (base || Date.now()) + (driven ? 250 : TICK_MS);
         const nowMs = Date.now();
         if (target <= nowMs) target = nowMs + 5;
         this._alarmFor = target;
@@ -196,6 +209,7 @@ export class RoomStore {
         player = room.players.find((p) => p.type === 'human' && !p.local && !p.hostSeat && p.seat === att.seat && p.token === att.token) || null;
         if (!player) { this._bye(ws); return; }
       }
+      this._drivePrev = this._lastDrive;
       this._lastDrive = Date.now();
       // Tick-pump rate gate: the host page drives the loop with
       // 'tick' messages every ~30 ms while playing; anything faster

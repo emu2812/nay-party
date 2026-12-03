@@ -678,7 +678,8 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 @keyframes mascotbob { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-13px) scale(.97, 1.03); } 55% { transform: translateY(0) scale(1.04, .94); } 70% { transform: translateY(-5px) scale(1, 1); } }
 .lobbybanner { height: 168px; border-radius: 24px; margin-top: 18px; background-size: cover; background-position: center; }
 .modegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-@media (max-width: 560px) { .modegrid { grid-template-columns: 1fr; } }
+.modetile.wide { grid-column: span 2; }
+@media (max-width: 560px) { .modegrid { grid-template-columns: 1fr; } .modetile.wide { grid-column: span 1; } }
 .modetile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 10px 13px; border-radius: 20px; border: 3px solid #EBD9BE; background: #FFF9EF; cursor: pointer; font-family: inherit; text-align: center; width: 100%; }
 .modetile:active { transform: scale(.98); }
 .modetile .mt-ic { font-size: 32px; line-height: 1; }
@@ -740,8 +741,8 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .disc .seg { fill: rgba(140,180,255,.10); }
 .disc .segarr { fill: #8FB4E8; }
 .disc .hub { fill: #1B2740; stroke: rgba(140,180,255,.45); stroke-width: 1.2; }
-.disc[data-u="1"] .seg-u, .disc[data-d="1"] .seg-d, .disc[data-l="1"] .seg-l, .disc[data-r="1"] .seg-r { fill: rgba(120,190,255,.55); }
-.disc[data-u="1"] .arr-u, .disc[data-d="1"] .arr-d, .disc[data-l="1"] .arr-l, .disc[data-r="1"] .arr-r { fill: #FFFFFF; }
+.disc[data-dir="0"] .seg0, .disc[data-dir="1"] .seg1, .disc[data-dir="2"] .seg2, .disc[data-dir="3"] .seg3, .disc[data-dir="4"] .seg4, .disc[data-dir="5"] .seg5, .disc[data-dir="6"] .seg6, .disc[data-dir="7"] .seg7 { fill: rgba(120,190,255,.55); }
+.disc .knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #40619A, #22345A); border: 2px solid rgba(160,200,255,.65); box-shadow: 0 4px 10px rgba(0,0,0,.5); transform: translate(-50%,-50%); pointer-events: none; }
 .abtns.dia { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 2px; }
 .abtns.dia .abtn { width: 64px; height: 64px; font-size: 20px; }
 .lrbtns { display: flex; gap: 12px; flex: none; }
@@ -4253,7 +4254,12 @@ function rafLoop(ts) {
     // clean channel (p90 <= 85 ms) the delay stays zero.
     var gapHist = (S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH;
     var gapP90 = pctOf(gapHist, 0.9) || medOf(gapHist) || 63;
-    var rDelayT = gapP90 <= 85 ? 0 : Math.min(240, Math.max(40, (gapP90 - 15) * 0.9));
+    // Round 73: the delay cap drops 240 -> 160 ms. On a lumpy
+    // channel (the remote-play complaint) a 240 ms buffer made
+    // every other mover feel a quarter-second late all the time;
+    // a 160 cap trades rare short extrapolation over a hole for
+    // a world that answers noticeably sooner.
+    var rDelayT = gapP90 <= 85 ? 0 : Math.min(160, Math.max(40, (gapP90 - 15) * 0.9));
     // Round 52: a hard floor of 75 ms on the render delay for
     // non-ballistic movers, on EVERY channel. Measured cause (real
     // play, trajectory logs of all 15 mover games): at delay 0 the
@@ -4737,7 +4743,7 @@ function tick() {
   // advance and broadcast inside its message handler, which has
   // never shown the alarm path's multi-second stalls. Costs nothing
   // while pushes are healthy (the branch simply never fires).
-  if (g && v.phase === 'playing' && !S.localActive && S.lastWsAt && Date.now() - S.lastWsAt > 250 && wsOpen() && !wsStale()) {
+  if (g && v.phase === 'playing' && !S.localActive && S.lastWsAt && Date.now() - S.lastWsAt > 130 && wsOpen() && !wsStale()) {
     try { wsConn.send(JSON.stringify({ action: 'tick' })); } catch (e) {}
   }
   // On-screen meter while playing: real numbers from THIS device —
@@ -4846,14 +4852,15 @@ function homeHTML() {
   h += '<div class="card center" style="margin-top:14px">';
   h += '<img class="mascot" alt="" src="' + ART + 'mascot-nay-party.webp" onerror="this.remove()">';
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
-  h += '<p class="tagline">Tạo phòng mới — chạm vào 1 trong 4 cách chơi:</p>';
+  h += '<p class="tagline">Tạo phòng mới — chạm vào 1 trong 5 cách chơi:</p>';
   h += '<div class="modegrid">';
   h += '<button class="modetile" data-cmd="create"><span class="mt-ic">📺</span><span class="mt-t">Màn hình chung</span><span class="mt-d">Máy này làm sân chơi, điện thoại của mỗi người làm tay cầm</span></button>';
   if (!('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches)) {
     h += '<button class="modetile" data-cmd="createKb"><span class="mt-ic">⌨️</span><span class="mt-t">Chung một máy</span><span class="mt-d">Tất cả quanh máy này, mỗi người một bộ phím (tối đa 4)</span></button>';
   }
-  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">🌐</span><span class="mt-t">Mỗi người một máy</span><span class="mt-d">Gửi link — bạn bè chơi ngay trên máy của họ</span></button>';
-  h += '<button class="modetile" data-cmd="createMix"><span class="mt-ic">🔀</span><span class="mt-t">Giao thoa</span><span class="mt-d">Trộn cả 3 cách — ai vào phòng cũng tự chọn cách của mình</span></button>';
+  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">🌐</span><span class="mt-t">Mỗi người một máy tính</span><span class="mt-d">Gửi link — bạn bè chơi ngay trên máy tính của họ</span></button>';
+  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">📱</span><span class="mt-t">Mỗi người một điện thoại</span><span class="mt-d">Không cần màn hình chung — ai cũng chơi trên điện thoại của mình</span></button>';
+  h += '<button class="modetile wide" data-cmd="createMix"><span class="mt-ic">🔀</span><span class="mt-t">Giao thoa</span><span class="mt-d">Trộn mọi cách ở trên — ai vào phòng cũng tự chọn cách của mình</span></button>';
   h += '</div>';
   h += '<p style="margin:12px 0 0"><span class="small muted">Tên của bạn (khi tạo phòng online):</span> <input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center;width:min(300px,80%)"></p>';
   h += '</div>';
@@ -5957,33 +5964,34 @@ function abtnsHTML(gid, aLabel, bLabel) {
   }
   return h + '</div>';
 }
-// The circular direction disc that replaces the 3x3 D-pad grid: one
-// round target; the thumb's offset from centre picks the directions
-// (axis thresholds, so sliding diagonally gives a real diagonal) and
-// the active segments light up through data-u/d/l/r attributes.
+// Round 72 (user order): the phone direction control is a true
+// 360-degree disc — the thumb's ANGLE around the centre picks one
+// of 8 equal 45-degree sectors (diagonals are first-class
+// directions, not a side effect of two axis thresholds), a knob
+// follows the thumb inside the rim, and the pointed sector lights
+// up through data-dir. Every movement game uses it now, including
+// the side-view games that used to get two left/right buttons.
 function discHTML() {
-  return '<div class="disc" data-disc="1" data-u="0" data-d="0" data-l="0" data-r="0"><svg viewBox="0 0 100 100">'
-    + '<path class="seg seg-u" d="M50 50 L16.8 16.8 A47 47 0 0 1 83.2 16.8 Z"/>'
-    + '<path class="seg seg-r" d="M50 50 L83.2 16.8 A47 47 0 0 1 83.2 83.2 Z"/>'
-    + '<path class="seg seg-d" d="M50 50 L83.2 83.2 A47 47 0 0 1 16.8 83.2 Z"/>'
-    + '<path class="seg seg-l" d="M50 50 L16.8 83.2 A47 47 0 0 1 16.8 16.8 Z"/>'
-    + '<polygon class="segarr arr-u" points="50,13 42.5,25 57.5,25"/>'
-    + '<polygon class="segarr arr-r" points="87,50 75,42.5 75,57.5"/>'
-    + '<polygon class="segarr arr-d" points="50,87 42.5,75 57.5,75"/>'
-    + '<polygon class="segarr arr-l" points="13,50 25,42.5 25,57.5"/>'
+  return '<div class="disc" data-disc="1" data-dir=""><svg viewBox="0 0 100 100">'
+    + '<path class="seg seg0" d="M50 50 L93.4 32 A47 47 0 0 1 93.4 68 Z"/>'
+    + '<path class="seg seg1" d="M50 50 L93.4 68 A47 47 0 0 1 68 93.4 Z"/>'
+    + '<path class="seg seg2" d="M50 50 L68 93.4 A47 47 0 0 1 32 93.4 Z"/>'
+    + '<path class="seg seg3" d="M50 50 L32 93.4 A47 47 0 0 1 6.6 68 Z"/>'
+    + '<path class="seg seg4" d="M50 50 L6.6 68 A47 47 0 0 1 6.6 32 Z"/>'
+    + '<path class="seg seg5" d="M50 50 L6.6 32 A47 47 0 0 1 32 6.6 Z"/>'
+    + '<path class="seg seg6" d="M50 50 L32 6.6 A47 47 0 0 1 68 6.6 Z"/>'
+    + '<path class="seg seg7" d="M50 50 L68 6.6 A47 47 0 0 1 93.4 32 Z"/>'
+    + '<polygon class="segarr" points="50,13 42.5,25 57.5,25"/>'
+    + '<polygon class="segarr" points="87,50 75,42.5 75,57.5"/>'
+    + '<polygon class="segarr" points="50,87 42.5,75 57.5,75"/>'
+    + '<polygon class="segarr" points="13,50 25,42.5 25,57.5"/>'
+    + '<circle class="segarr" cx="75.5" cy="75.5" r="2.4"/><circle class="segarr" cx="24.5" cy="75.5" r="2.4"/>'
+    + '<circle class="segarr" cx="24.5" cy="24.5" r="2.4"/><circle class="segarr" cx="75.5" cy="24.5" r="2.4"/>'
     + '<circle class="hub" cx="50" cy="50" r="14"/>'
-    + '</svg></div>';
-}
-// Side-view games (platformers, soccer, stick fights) move on ONE
-// axis: two big left/right buttons beat the round disc there — no
-// accidental up/down, and the thumb can rock between them. PAD_SPEC
-// flags those games with move:'lr'; everything else keeps the disc.
-function lrHTML() {
-  return '<div class="lrbtns"><button class="lrbtn" data-pad="l">◀</button><button class="lrbtn" data-pad="r">▶</button></div>';
+    + '</svg><div class="knob"></div></div>';
 }
 function moveHTML(gid) {
-  var spec = PAD_SPEC[gid];
-  return (spec && spec.move === 'lr') ? lrHTML() : discHTML();
+  return discHTML();
 }
 function findDiscNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-disc')) return node; node = node.parentNode; }
@@ -5994,11 +6002,22 @@ function discBits(node, cx, cy) {
   var r = node.getBoundingClientRect();
   var R = r.width / 2; if (!R) return '';
   var dx = cx - (r.left + R), dy = cy - (r.top + R);
-  if (Math.sqrt(dx * dx + dy * dy) <= R * 0.18) return '';
-  var th = R * 0.25, bits = '';
-  if (dx > th) bits += 'r'; else if (dx < -th) bits += 'l';
-  if (dy > th) bits += 'd'; else if (dy < -th) bits += 'u';
-  return bits;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var ang = Math.atan2(dy, dx);
+  // The knob rides the thumb, clamped inside the rim.
+  var kb = node.querySelector('.knob');
+  if (kb) {
+    var k = Math.min(dist, R * 0.52);
+    kb.style.transform = 'translate(-50%,-50%) translate(' + (Math.cos(ang) * k).toFixed(1) + 'px,' + (Math.sin(ang) * k).toFixed(1) + 'px)';
+  }
+  if (dist <= R * 0.18) return '';
+  var deg = ang * 180 / Math.PI; if (deg < 0) deg += 360;
+  var sec = Math.round(deg / 45) % 8;
+  return ['r', 'rd', 'd', 'ld', 'l', 'lu', 'u', 'ru'][sec];
+}
+function discKnobReset(node) {
+  var kb = node.querySelector('.knob');
+  if (kb) kb.style.transform = 'translate(-50%,-50%)';
 }
 // A disc pointer drives up to two pad bits at once; each bit rides
 // the ordinary padSet machinery under its own synthetic pointer id
@@ -6023,17 +6042,19 @@ function discDown(pid, node, cx, cy) {
 }
 function discUp(pid) {
   if (!S.discPointers[pid]) return;
+  discKnobReset(S.discPointers[pid].node);
   discApply(pid, '');
   delete S.discPointers[pid];
   paintDiscs();
 }
 function paintDiscs() {
   var ds = document.querySelectorAll('.disc');
+  var hb = S.padState.r ? 'r' : (S.padState.l ? 'l' : '');
+  var vb = S.padState.d ? 'd' : (S.padState.u ? 'u' : '');
+  var key = hb + vb;
+  var dirMap = { r: '0', rd: '1', d: '2', ld: '3', l: '4', lu: '5', u: '6', ru: '7' };
   for (var i = 0; i < ds.length; i++) {
-    ds[i].setAttribute('data-u', S.padState.u ? '1' : '0');
-    ds[i].setAttribute('data-d', S.padState.d ? '1' : '0');
-    ds[i].setAttribute('data-l', S.padState.l ? '1' : '0');
-    ds[i].setAttribute('data-r', S.padState.r ? '1' : '0');
+    ds[i].setAttribute('data-dir', key ? dirMap[key] : '');
   }
 }
 S.padState = { u: false, d: false, l: false, r: false, a: false, b: false, x: false, y: false };
