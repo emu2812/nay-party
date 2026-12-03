@@ -3644,6 +3644,30 @@ function poseTick(e) {
 // exactly as before. Scope is deliberately narrow: positional
 // movers only (no gravity games, no shared blob, no soccer).
 var PRED_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1, 'xe-tank': 1, 'thu-thanh': 1, 'dat-bom': 1 };
+// Round 60: the player's OWN movers render almost live (12 ms
+// delay) in every game that has no full prediction. In the 14
+// non-predicted games the local player's own character used to ride
+// the same 75 ms interpolation buffer as bots and remote players:
+// every press answered ~75-140 ms late and every start, stop and
+// turn was smeared across the buffer — the standing "keys feel
+// insensitive, transmission feels broken" complaint, on both the
+// keyboard and the phone, in all three press patterns, while every
+// engine-side test passed. Own movers now sit at the newest anchor
+// and extrapolate its true velocity (the views carry vx/vy), so a
+// press moves the character within a tick; the arrival spring in
+// moveEl (measured at this same delay, see rtN there) absorbs the
+// corrections. Everyone else keeps the 75 ms buffer untouched.
+var OWN_DELAY_MS = 12;
+function ownMover(id) {
+  if (id === 'sharedblob') return true;
+  var m = /^(ablob|aplane|achar|afrog)-([0-9]+)$/.exec(id);
+  if (!m) return false;
+  var seat = +m[2];
+  if (S.role === 'player') return seat === S.seat;
+  var v = S.view;
+  if (S.role === 'host' && v && v.locals) { for (var i = 0; i < v.locals.length; i++) if (v.locals[i].seat === seat) return true; }
+  return false;
+}
 function predPadFor(id) {
   if (!id || id.indexOf('ablob-') !== 0) return null;
   var v = S.view;
@@ -3773,7 +3797,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     // not wall-clock now: rafLoop draws at rt, so an offset measured
     // against "now" is wrong by vx * delay and the render jumps by
     // exactly that error whenever the delay is engaged.
-    var rtN = serverNow() - (e.bal ? Math.min(S._rDelayCur || 0, 25) : (S._rDelayCur || 0)); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix); Round 52: measure the gap on the same clock the render uses for this mover (ballistic cap included) or the offset is wrong by the delay difference
+    var rtN = serverNow() - (e.bal ? Math.min(S._rDelayCur || 0, 25) : (ownMover(node.id) ? OWN_DELAY_MS : (S._rDelayCur || 0))); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix); Round 52: measure the gap on the same clock the render uses for this mover (ballistic cap included) or the offset is wrong by the delay difference; Round 60: own movers measure at their own near-zero delay for the same reason
     // Round 35: measure the gap against the new segment EVALUATED
     // at the render instant — interpolate inside the window,
     // extrapolate only past the newest anchor. The old formula
@@ -4018,7 +4042,7 @@ function rafLoop(ts) {
     if (S._rDelayCur === undefined || S.localActive) S._rDelayCur = rDelayT;
     else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
     else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
-    var rt = nowS - (e.bal ? Math.min(S._rDelayCur, 25) : S._rDelayCur); // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32); Round 52: ballistic movers cap the delay at 25 ms (see the floor note above)
+    var rt = nowS - (e.bal ? Math.min(S._rDelayCur, 25) : (ownMover(id) ? OWN_DELAY_MS : S._rDelayCur)); // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32); Round 52: ballistic movers cap the delay at 25 ms (see the floor note above); Round 60: own movers render at OWN_DELAY_MS (see ownMover)
     var gx, gy;
     if (e.atS == null || e.atP == null || e.atS <= e.atP || rt >= e.atS) {
       // Past the newest anchor: extrapolate the velocity.
