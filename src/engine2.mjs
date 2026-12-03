@@ -6439,6 +6439,17 @@ function playerAction(room, player, body) {
     if (np.b && !prev.b) pe.b = 1;
     if (np.x && !prev.x) pe.x = 1;
     if (np.y && !prev.y) pe.y = 1;
+    // Round 58: direction bits are latched too. They used to be
+    // level-only, so a tap shorter than one tick (press + release
+    // between two ticks) moved the blob by only the padNudge
+    // fraction — as little as ~0.02u when the press landed just
+    // after a tick: the key felt dead ("phím không nhạy"). With the
+    // latch, padEdgeApply raises the bit for the first tick after
+    // the tap, so any tap, however quick, yields one full tick of
+    // movement; a held key is unaffected (phys state wins).
+    if (np.l && !prev.l) pe.l = 1;
+    if (np.r && !prev.r) pe.r = 1;
+    if (np.d && !prev.d) pe.d = 1;
     padNudge(room, seat, prev, np, t);
     return null;
   }
