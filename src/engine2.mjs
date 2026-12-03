@@ -57,7 +57,7 @@ function createGame(room, gameId) {
     id: gameId, round: 1, totalRounds: meta.rounds, phase: 'countdown', endsAt: now() + 3000,
     points: {}, streaks: {}, inputs: {}, botPlan: {}, reveal: null, lastRound: null, rankMoves: {},
     order: null, current: null, seq: null, greenAt: 0, qStart: 0, raceStart: 0, inputStart: 0,
-    pad: {}, padPrev: {}, padEdge: {}, padPhys: {}, blobs: null, arenaR: 0, tickCount: 0, nextTickAt: 0, elimOrder: [], botIntent: {}, dashCd: {}, dashBoost: {}, shoveCd: {},
+    pad: {}, padPrev: {}, padEdge: {}, padPhys: {}, pressBuf: {}, blobs: null, arenaR: 0, tickCount: 0, nextTickAt: 0, elimOrder: [], botIntent: {}, dashCd: {}, dashBoost: {}, shoveCd: {},
     balls: null, spawnIn: 0, invuln: {}, elimTick: {},
     presses: {}, knot: 0, teams: null, winnerTeam: null,
     pair: null, chat: {},
@@ -574,6 +574,15 @@ function padEdgeConsume(room) {
     delete g.padEdge[seat];
   }
 }
+// Round 61: the input buffer (see the pressBuf stamp in
+// playerAction). bufHit asks whether a press of this bit is still
+// remembered; bufTake clears the stamp when the action fires, so
+// one physical press can never produce two actions. The buffer
+// widens WHEN a press may arrive (up to 4 ticks early), never how
+// often the action itself repeats — every cooldown and state gate
+// keeps pacing exactly as before.
+function bufHit(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; return !!(pb && pb[bit] > 0); }
+function bufTake(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; if (pb) pb[bit] = 0; }
 function advance(room) {
   playlistAutoStart(room);
   let guard = 0, stepped = 0;
@@ -775,7 +784,7 @@ function simulateTick(room) {
       mv.x = (pad.r ? 1 : 0) - (pad.l ? 1 : 0);
       mv.y = (pad.d ? 1 : 0) - (pad.u ? 1 : 0);
       mv.shove = !!pad.a;
-      mv.dash = !!pad.b && !(g.padPrev[p.seat] || {}).b;
+      mv.dash = (!!pad.b && !(g.padPrev[p.seat] || {}).b) || bufHit(g, p.seat, 'b');
     } else {
       const intent = botBrain(room, p);
       mv.x = intent.x; mv.y = intent.y; mv.shove = intent.shove;
@@ -1008,8 +1017,12 @@ function simulateDodgeTick(room) {
       const pad = g.pad[p.seat] || {};
       mv.x = (pad.r ? 1 : 0) - (pad.l ? 1 : 0);
       mv.y = (pad.d ? 1 : 0) - (pad.u ? 1 : 0);
-      mv.dash = !!pad.b && !(g.padPrev[p.seat] || {}).b;
-      mv.jump = !!pad.a && !(g.padPrev[p.seat] || {}).a;
+      mv.dash = (!!pad.b && !(g.padPrev[p.seat] || {}).b) || bufHit(g, p.seat, 'b');
+      // Round 61: jump accepts the held button and the buffered
+      // press, not just the raw edge — the air/cooldown gates below
+      // still pace it, so holding A hops again on landing and a
+      // press a few ticks before landing is honoured.
+      mv.jump = !!pad.a || bufHit(g, p.seat, 'a');
     } else {
       const intent = botBrainDodge(room, p);
       mv.x = intent.x; mv.y = intent.y; mv.jump = !!intent.jump;
@@ -1022,10 +1035,10 @@ function simulateDodgeTick(room) {
     if (g.dashCd[p.seat] > 0) g.dashCd[p.seat] -= 1;
     if (g.jumpCd[p.seat] > 0) g.jumpCd[p.seat] -= 1;
     if ((b.air || 0) > 0) b.air -= 1;
-    if (mv.jump && (b.air || 0) <= 0 && g.jumpCd[p.seat] <= 0) { b.air = JUMP_TICKS; g.jumpCd[p.seat] = JUMP_CD_TICKS; }
+    if (mv.jump && (b.air || 0) <= 0 && g.jumpCd[p.seat] <= 0) { b.air = JUMP_TICKS; g.jumpCd[p.seat] = JUMP_CD_TICKS; bufTake(g, p.seat, 'a'); }
     if ((g.dashBoost[p.seat] || 0) > 0) g.dashBoost[p.seat] -= 1;
     let stepMul = 1;
-    if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
+    if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; bufTake(g, p.seat, 'b'); }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
     // Round 53: vertical escape uses STEP_X here, not STEP_Y. The
     // dodge game's core verb is escaping a telegraphed line in BOTH
@@ -1170,7 +1183,7 @@ function collectMoves(room, brain) {
       mv.y = (pad.d ? 1 : 0) - (pad.u ? 1 : 0);
       mv.shove = !!pad.a;
       mv.burst = !!pad.a && !(g.padPrev[p.seat] || {}).a;
-      mv.dash = !!pad.b && !(g.padPrev[p.seat] || {}).b;
+      mv.dash = (!!pad.b && !(g.padPrev[p.seat] || {}).b) || bufHit(g, p.seat, 'b');
     } else {
       const intent = brain(room, p);
       mv.x = intent.x; mv.y = intent.y; mv.shove = !!intent.shove;
@@ -1253,6 +1266,10 @@ function snapshotPad(room) {
   const snap = {};
   room.players.forEach((p) => { if (p.type === 'human') snap[p.seat] = Object.assign({}, g.pad[p.seat] || {}); });
   g.padPrev = snap;
+  // Round 61: age the input buffer once per simulated tick (this
+  // runs at the end of every simulate*Tick, inner catch-up loops
+  // included, so the 3-tick window is 3 real ticks everywhere).
+  if (g.pressBuf) for (const s2 in g.pressBuf) { const pb2 = g.pressBuf[s2]; for (const k2 in pb2) { pb2[k2] -= 1; if (pb2[k2] <= 0) delete pb2[k2]; } }
 }
 // Single-match ranking shared by the three games: most of `values` wins;
 // ties go to the earlier seat (stated rule, applied consistently).
@@ -4160,10 +4177,16 @@ function fightIntent(room, p) {
     const prev = g.padPrev[p.seat] || {};
     return {
       x: (pad.r ? 1 : 0) - (pad.l ? 1 : 0),
-      jump: (!!pad.u && !prev.u) || (!!pad.y && !prev.y),
-      atk: !!pad.a && !prev.a,
-      hvy: !!pad.x && !prev.x,
-      dash: !!pad.b && !prev.b,
+      // Round 61: every fight verb also accepts its buffered press
+      // (stamped up to 3 ticks ago) — a swing pressed during the
+      // previous swing's recovery, or a jump pressed just before
+      // landing, now lands instead of vanishing. The fire sites
+      // below take the stamp, and their cooldowns still pace the
+      // actions themselves.
+      jump: (!!pad.u && !prev.u) || (!!pad.y && !prev.y) || bufHit(g, p.seat, 'u') || bufHit(g, p.seat, 'y'),
+      atk: (!!pad.a && !prev.a) || bufHit(g, p.seat, 'a'),
+      hvy: (!!pad.x && !prev.x) || bufHit(g, p.seat, 'x'),
+      dash: (!!pad.b && !prev.b) || bufHit(g, p.seat, 'b'),
     };
   }
   return botBrainFight(room, p);
@@ -4323,6 +4346,7 @@ function simulateFightTick(room) {
       g.dashDir[seat] = it.x !== 0 ? it.x : (g.face[seat] || 1);
       g.dashT[seat] = FIGHT_DASH_TICKS;
       g.dashCd[seat] = FIGHT_DASH_CD;
+      bufTake(g, seat, 'b');
     }
     if ((g.dashT[seat] || 0) > 0) {
       g.dashT[seat] -= 1;
@@ -4344,6 +4368,7 @@ function simulateFightTick(room) {
         b.vy = (g.jumps[seat] || 0) === 0 ? -FIGHT_JUMP : -FIGHT_DJUMP;
         g.jumps[seat] = (g.jumps[seat] || 0) + 1;
         b.ground = false;
+        bufTake(g, seat, 'u'); bufTake(g, seat, 'y');
       }
     }
     // Melee: a fresh A press swings at once. A fresh X press is the
@@ -4353,6 +4378,7 @@ function simulateFightTick(room) {
     const wpn = g.weapon[seat];
     const gunKind = wpn && wpn.kind !== 'sword';
     if (!stunned && it.hvy && (g.hvyCd[seat] || 0) <= 0) {
+      bufTake(g, seat, 'x');
       g.hvyT[seat] = FIGHT_HVY_ATK_T;
       if (gunKind && (wpn.ammo || 0) <= 0) {
         // THROW the empty gun (Stick Fight's desperation move): the
@@ -4365,6 +4391,7 @@ function simulateFightTick(room) {
       else if (gunKind) { g.hvyCd[seat] = GUN_HVY_CD; fightShoot(room, seat, true); }
       else { g.hvyCd[seat] = FIGHT_HVY_CD; fightSwing(room, seat, true, wpn && wpn.kind === 'sword' ? { range: 3.2, dmg: SWORD_HVY_DMG, kb: 1.15 } : null); }
     } else if (!stunned && it.atk && g.atkCd[seat] <= 0) {
+      bufTake(g, seat, 'a');
       g.atkT[seat] = 8;
       if (gunKind && (wpn.ammo || 0) > 0) { g.atkCd[seat] = (wpn.kind === 'heavy' || wpn.kind === 'grenade') ? GUN_HVY_CD : GUN_CD; fightShoot(room, seat, false); }
       else { g.atkCd[seat] = FIGHT_ATK_CD; fightSwing(room, seat, false, wpn && wpn.kind === 'sword' ? { range: 3.0, dmg: SWORD_DMG, kb: 1.25 } : null); }
@@ -4504,7 +4531,10 @@ function templeIntent(room, p) {
     const prev = g.padPrev[p.seat] || {};
     return {
       x: (pad.r ? 1 : 0) - (pad.l ? 1 : 0),
-      jump: (!!pad.u && !prev.u) || (!!pad.a && !prev.a) || (!!pad.y && !prev.y),
+      // Round 61: held level + buffered press join the raw edges;
+      // the consumer fires only while grounded, so holding hops on
+      // landing and an early press is remembered (see bufHit).
+      jump: !!pad.u || !!pad.a || !!pad.y || bufHit(g, p.seat, 'u') || bufHit(g, p.seat, 'a') || bufHit(g, p.seat, 'y'),
     };
   }
   return botBrainTemple(room, p);
@@ -4565,7 +4595,7 @@ function simulateTempleTick(room) {
     const c = g.chars[p.seat];
     if (!c) return;
     const it = templeIntent(room, p);
-    if (it.jump && c.ground) { c.vy = -TEMP_JUMP; c.ground = false; }
+    if (it.jump && c.ground) { c.vy = -TEMP_JUMP; c.ground = false; bufTake(g, p.seat, 'u'); bufTake(g, p.seat, 'a'); bufTake(g, p.seat, 'y'); }
     c.vx = it.x * TEMP_RUN;
     platStep(c, solids, TEMP_GRAV, PLAT_MAXFALL);
     // Pools: only the feet box counts, so jumping a pool is safe.
@@ -4732,9 +4762,11 @@ function soccerIntent(room, p) {
     const prev = g.padPrev[p.seat] || {};
     return {
       x: (pad.r ? 1 : 0) - (pad.l ? 1 : 0),
-      jump: (!!pad.u && !prev.u) || (!!pad.y && !prev.y),
-      kick: !!pad.a && !prev.a,
-      dash: !!pad.b && !prev.b,
+      // Round 61: buffered presses join the raw edges (jump also
+      // accepts the held level; its consumer is ground-gated).
+      jump: !!pad.u || !!pad.y || bufHit(g, p.seat, 'u') || bufHit(g, p.seat, 'y'),
+      kick: (!!pad.a && !prev.a) || bufHit(g, p.seat, 'a'),
+      dash: (!!pad.b && !prev.b) || bufHit(g, p.seat, 'b'),
     };
   }
   return botBrainSoccer(room, p);
@@ -4754,6 +4786,7 @@ function simulateSoccerTick(room) {
       g.dashDir[seat] = it.x !== 0 ? it.x : (g.face[seat] || 1);
       g.dashT[seat] = SOCCER_DASH_TICKS;
       g.dashCd[seat] = SOCCER_DASH_CD;
+      bufTake(g, seat, 'b');
     }
     if ((g.dashT[seat] || 0) > 0) {
       g.dashT[seat] -= 1;
@@ -4761,8 +4794,8 @@ function simulateSoccerTick(room) {
     } else {
       b.vx = it.x * SOCCER_RUN;
     }
-    if (it.jump && b.ground) { b.vy = -SOCCER_JUMP; b.ground = false; }
-    if (it.kick && g.kickCd[seat] <= 0) soccerKick(room, seat);
+    if (it.jump && b.ground) { b.vy = -SOCCER_JUMP; b.ground = false; bufTake(g, seat, 'u'); bufTake(g, seat, 'y'); }
+    if (it.kick && g.kickCd[seat] <= 0) { soccerKick(room, seat); bufTake(g, seat, 'a'); }
     platStep(b, SOCCER_SOLIDS, g.soccerVar === 3 ? SOCCER_GRAV * 0.45 : (g.soccerVar === 2 ? SOCCER_GRAV * 0.6 : SOCCER_GRAV), PLAT_MAXFALL); // Round 49: variant 3 'Siêu trăng' — even floatier // Round 47: variant 2 'Mặt trăng' — low gravity, floaty jumps
   });
   stepSoccerBall(room);
@@ -4987,8 +5020,11 @@ function frogIntent(room, p) {
     const prev = g.padPrev[p.seat] || {};
     return {
       x: (pad.r ? 1 : 0) - (pad.l ? 1 : 0),
-      jump: (!!pad.u && !prev.u) || (!!pad.a && !prev.a) || (!!pad.y && !prev.y),
-      gulp: (!!pad.b && !prev.b) || (!!pad.x && !prev.x),
+      // Round 61: held level + buffered press join the raw edges
+      // (jump is ground-gated at the consumer; gulp takes its stamp
+      // when it fires).
+      jump: !!pad.u || !!pad.a || !!pad.y || bufHit(g, p.seat, 'u') || bufHit(g, p.seat, 'a') || bufHit(g, p.seat, 'y'),
+      gulp: (!!pad.b && !prev.b) || (!!pad.x && !prev.x) || bufHit(g, p.seat, 'b') || bufHit(g, p.seat, 'x'),
     };
   }
   return botBrainFrog(room, p);
@@ -5054,6 +5090,7 @@ function simulateFrogTick(room) {
     const it = intents[seat];
     if (it.x !== 0) g.face[seat] = it.x;
     if (it.gulp) {
+      bufTake(g, seat, 'b'); bufTake(g, seat, 'x');
       if (f.belly != null) {
         const pas = g.frogs[f.belly];
         if (pas) {
@@ -5088,6 +5125,7 @@ function simulateFrogTick(room) {
     if (it.jump && f.ground) {
       f.vy = -(f.belly != null ? FROG_JUMP_CARRY : FROG_JUMP);
       f.ground = false;
+      bufTake(g, seat, 'u'); bufTake(g, seat, 'a'); bufTake(g, seat, 'y');
     }
     f.vx = it.x * FROG_RUN;
     platStep(f, solids, TEMP_GRAV, PLAT_MAXFALL);
@@ -6450,6 +6488,19 @@ function playerAction(room, player, body) {
     if (np.l && !prev.l) pe.l = 1;
     if (np.r && !prev.r) pe.r = 1;
     if (np.d && !prev.d) pe.d = 1;
+    // Round 61: stamp every rising edge of the action bits (and U,
+    // the jump bit in the platform games) into the input buffer.
+    // Intent builders consult the stamp next to the raw edge, so a
+    // press that lands a few ticks before the character can act
+    // (still airborne, mid-swing, cooldown running) is remembered
+    // instead of eaten by the one tick that saw it.
+    if (!g.pressBuf) g.pressBuf = {};
+    const pb = g.pressBuf[seat] || (g.pressBuf[seat] = {});
+    if (np.u && !prev.u) pb.u = 4;
+    if (np.a && !prev.a) pb.a = 4;
+    if (np.b && !prev.b) pb.b = 4;
+    if (np.x && !prev.x) pb.x = 4;
+    if (np.y && !prev.y) pb.y = 4;
     padNudge(room, seat, prev, np, t);
     return null;
   }
