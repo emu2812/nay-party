@@ -6007,6 +6007,35 @@ function gameView(room, role, seat, t) {
       vx: Math.round(g.shell.vx * 100) / 100, vy: Math.round(g.shell.vy * 100) / 100,
       trail: g.shell.trail || [],
     } : null;
+    // Round 62 (Gunny-style aim guide): the predicted flight of the
+    // CURRENT aim, integrated with the very constants and sub-step
+    // order simulateShellTick uses, so the dotted line the player
+    // reads is the line the shell will fly (terrain stop included).
+    // Public on purpose: the aim itself is already public in
+    // v.cannons — this only draws its consequence.
+    v.aimDots = null;
+    if (g.phase === 'aim' && g.turnSeat != null && g.cannons && g.cannons[g.turnSeat] && g.cannons[g.turnSeat].alive) {
+      const c62 = g.cannons[g.turnSeat];
+      const B62 = BALLISTICS;
+      const rad62 = (c62.angle * Math.PI) / 180;
+      const v62 = Math.max(4, c62.power) / 100 * B62.maxV;
+      let dx62 = c62.face * Math.cos(rad62), dy62 = -Math.sin(rad62);
+      let x62 = c62.x + dx62 * 1.0, y62 = c62.y - 0.4 + dy62 * 1.0, vx62 = dx62 * v62, vy62 = dy62 * v62;
+      const dt62 = 1 / B62.sub;
+      const dots62 = [];
+      for (let tk62 = 0; tk62 < 120; tk62++) {
+        for (let sb62 = 0; sb62 < B62.sub; sb62++) {
+          vy62 += B62.grav * dt62;
+          vx62 += (g.wind || 0) * B62.windK * dt62;
+          x62 += vx62 * dt62;
+          y62 += vy62 * dt62;
+        }
+        if (tk62 % 3 === 0) dots62.push({ x: Math.round(x62 * 100) / 100, y: Math.round(y62 * 100) / 100 });
+        if (x62 < -16.6 || x62 > 16.6 || y62 < -13) break;
+        if (y62 >= (g.heights || [])[cannonColAt(x62)]) break;
+      }
+      v.aimDots = dots62;
+    }
     v.boom = g.phase === 'boom' && g.boomFx ? { x: g.boomFx.x, y: g.boomFx.y, hits: g.boomFx.hits, at: g.boomFx.at } : null;
     v.turnNo = g.turnNo || 1;
     v.suddenDeath = (g.turnNo || 0) > 12;

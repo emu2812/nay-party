@@ -124,6 +124,16 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .tlp.red { color: #FF9DB0; }
 .tlp.sel { background: #FFC93D; color: #26314A; }
 .tlp.sel.red { color: #B3122F; }
+button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
+.lpanel .tlbtns { display: flex; gap: 6px; margin-top: 5px; pointer-events: auto; }
+.aimrow { display: flex; gap: 4px; align-items: center; margin-top: 4px; flex-wrap: wrap; pointer-events: auto; }
+.aimrow .alab { font-weight: 800; min-width: 30px; }
+.aimbtn { pointer-events: auto; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; border-radius: 8px; padding: 4px 9px; font-weight: 800; font-size: 14px; cursor: pointer; font-family: 'Baloo 2', cursive; line-height: 1.15; }
+.aimbtn.sel { background: #FFC93D; color: #26314A; border-color: #FFC93D; }
+.aimbtn.fire { background: #E0392B; border-color: #FF8A7A; font-size: 17px; padding: 7px 16px; }
+.aimbtn:disabled { opacity: .4; cursor: default; }
+.aimbtn.onlight { color: #26314A; border-color: rgba(38,49,74,.45); background: rgba(38,49,74,.08); }
+.aimbtn.onlight.sel { background: #FFC93D; color: #26314A; border-color: #E0A800; }
 .tlp.cur { outline: 2px solid #7BE0B8; }
 .wolfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
 .wolfcard { background: rgba(255,255,255,.92); color: #4A3226; border-radius: 18px; padding: 10px 6px; text-align: center; font-weight: 700; }
@@ -320,7 +330,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .afield.art { aspect-ratio: 16 / 9; width: min(100%, max(340px, calc((100vh - 190px) * 16 / 9))); width: min(100%, max(340px, calc((100dvh - 190px) * 16 / 9))); }
 .g-da-bong { background: #0B3D1E; }
 .g-ech-op { background: #2E1C07; }
-.g-can-goc { background: #0E2233; }
+.g-can-goc { background: #79BFE8; }
 .spitch { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #14532D; border: 2px solid #A0FFBE; }
 .spitch.wall { background: linear-gradient(to right, rgba(16,24,40,.18), rgba(16,24,40,.55) 55%, rgba(16,24,40,.18)); border-color: rgba(255,255,255,.55); }
 .sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px solid rgba(255,255,255,.9); border-radius: 4px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, rgba(255,255,255,.03) 6px 12px); }
@@ -1739,7 +1749,7 @@ var GUIDE = {
   'den-lua-nuoc': { t: '~3–5 phút', goal: 'Lửa và Nước cùng về đúng cửa của mình', kb: 'D-Pad: di chuyển · A hoặc ↑: nhảy', phone: 'Hai nút ◀ ▶: di chuyển · A: nhảy', tips: ['Lửa không được chạm nước, Nước không được chạm lửa', 'Đứng lên nút bấm để giữ cổng mở cho bạn mình qua — hoặc ĐẨY THÙNG lên nút ở tầng trên cùng để giữ cổng mở hẳn, rảnh cả hai tay'] },
   'da-bong': { t: '~2 phút', goal: 'Ghi nhiều bàn hơn đội bạn', kb: 'D-Pad: chạy · A: sút · ↑ hoặc Y: nhảy · B: lướt', phone: 'Hai nút ◀ ▶: chạy · A: sút · Y: nhảy · B: lướt · giữ ▲ khi sút = bổng, giữ ▼ = sệt', tips: ['25 giây cuối: mỗi bàn thắng tính ×2 — dồn lên tấn công!', 'Hoà khi hết giờ thì đá BÀN VÀNG: đội ghi bàn tiếp theo thắng ngay. Đánh đầu ghi bàn được hô danh ĐÁNH ĐẦU'] },
   'ech-op': { t: '~3–5 phút', goal: 'Cả đội ếch vượt hết các phòng tới cửa — đừng để hết tim', kb: '←/→: đi · A hoặc Y: nhảy · B: nuốt / nhả bạn', phone: 'Hai nút ◀ ▶: đi · A: nhảy · B: nuốt / nhả bạn', tips: ['Nuốt bạn vào bụng để vác qua chỗ cao và bãi gai', 'Mỗi phòng có 1 ruồi VÀNG to phát sáng: ăn vào được +1 tim cho cả đội. Chạm gai hoặc rơi xuống hố là cả đội mất 1 tim'] },
-  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Di chuột để ngắm (hướng + lực theo vị trí chuột) · Click: bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
+  'can-goc': { t: '~3–5 phút', goal: 'Bắn hạ hết pháo đối thủ bằng đạn pháo căn góc', kb: '↑↓: chỉnh góc · ←→: chỉnh lực · X: đổi hướng · Y: đổi loại đạn · A: bắn', phone: 'D-Pad: chỉnh góc và lực · X: đổi hướng · A: bắn · Chọn đạn bằng các nút đạn trên điện thoại', mouse: 'Kéo chuột trên sân để ngắm (hướng + lực theo đường kéo) · Click (không kéo): bắn', tips: ['Tay đạn có hạn: Chùm ×2 (nổ 3 điểm), Đào ×2 (hố sâu, ít sát thương), Đất ×1 (đắp đồi, chôn đường), KHỦNG ×1 (nổ lớn + hất văng xe)', 'Từ lượt 13: GIỜ TỬ THẦN — mỗi lượt mọi xe mất 5 HP. Xe rơi xuống hố sâu hơn 3 ô cũng mất máu'] }
 };
 function guideHTML(v, isHost) {
   var gid = v.guide;
@@ -1812,10 +1822,25 @@ function mousePad(bit, down) {
 document.addEventListener('pointerdown', function (ev) {
   if (S.role !== 'host' || !S.view || S.view.phase !== 'playing' || !S.view.game) return;
   if (!ev.target || !ev.target.closest || !ev.target.closest('.stage')) return;
+  // Cannon game (Round 62): a stage press STARTS an aim drag and
+  // never fires on the way down — drag to aim, release to stop, and
+  // only a press released without dragging counts as the fire
+  // click (handled in the pointerup listener). This holds for the
+  // mouse and for touch alike, so crossing the stage on the way to
+  // the panel buttons can no longer wreck a carefully set aim.
+  if (S.view.game.id === 'can-goc') {
+    if (ev.button === 0) MS.dragAim = { x: ev.clientX, y: ev.clientY, moved: false };
+    return;
+  }
   if (ev.button === 0) mousePad('a', true);
   else if (ev.button === 2) mousePad('b', true);
 });
 document.addEventListener('pointerup', function (ev) {
+  if (MS.dragAim) {
+    var wasDrag = MS.dragAim.moved; MS.dragAim = null;
+    if (!wasDrag && ev.button === 0) { mousePad('a', true); setTimeout(function () { mousePad('a', false); }, 90); }
+    return;
+  }
   if (ev.button === 0) mousePad('a', false);
   else if (ev.button === 2) mousePad('b', false);
 });
@@ -1824,8 +1849,16 @@ document.addEventListener('contextmenu', function (ev) {
 });
 document.addEventListener('pointermove', function (ev) {
   var v = S.view;
+  if (!MS.dragAim) return;
+  if (MS.dragAim.x != null && Math.hypot(ev.clientX - MS.dragAim.x, ev.clientY - MS.dragAim.y) > 6) MS.dragAim.moved = true;
+  if (!MS.dragAim.moved) return;
   if (S.role !== 'host' || !v || v.phase !== 'playing' || !v.game || v.game.id !== 'can-goc' || v.game.phase !== 'aim') return;
-  var seat = mouseSeat(); if (seat == null || v.game.turn !== seat) return;
+  // Aim for the seat whose turn it is when that seat is local to
+  // this screen; otherwise fall back to the first local seat.
+  var seat = null;
+  if (v.game.turn != null && v.locals) for (var li = 0; li < v.locals.length; li++) if (v.locals[li].seat === v.game.turn) seat = v.game.turn;
+  if (seat == null) seat = mouseSeat();
+  if (seat == null || v.game.turn !== seat) return;
   var c = v.game.cannons && v.game.cannons[seat]; if (!c) return;
   var fld = document.getElementById('afield') || document.querySelector('.stage'); if (!fld) return;
   var r = fld.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -2724,14 +2757,40 @@ function hostStage(v) {
     h += '</div>';
     if (g.phase === 'aim') h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     h += '<div class="afield art" id="afield"><div class="artwrap"><svg viewBox="0 0 320 180" preserveAspectRatio="none">';
-    var pts = '0,180 ';
-    for (var cI = 0; cI < (g.heights || []).length; cI++) { var hy = Math.round(((g.heights[cI] + 9) * 10) * 10) / 10; pts += (cI * 2) + ',' + hy + ' ' + ((cI + 1) * 2) + ',' + hy + ' '; }
-    pts += '320,180';
-    h += '<polygon points="' + pts + '" fill="#3E6B35" stroke="#7AC74F" stroke-width="1.6"/>';
+    // Round 62: Gunny-style scene (user: the cannon game must look
+    // like Gunny) — bright sky, sun, clouds, layered hills, a dirt
+    // body with a grass rim, and little gunner tanks with faces
+    // instead of the old flat green slab + lollipop circles.
+    h += '<defs>'
+      + '<linearGradient id="cgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB6F2"/><stop offset=".62" stop-color="#AEE3FB"/><stop offset="1" stop-color="#E3F7FF"/></linearGradient>'
+      + '<linearGradient id="cgDirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C68A4B"/><stop offset=".25" stop-color="#B57A3E"/><stop offset="1" stop-color="#8A5A28"/></linearGradient>'
+      + '<linearGradient id="cgGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93D967"/><stop offset="1" stop-color="#57A83B"/></linearGradient>'
+      + '</defs>';
+    h += '<rect x="0" y="0" width="320" height="180" fill="url(#cgSky)"/>';
+    h += '<circle cx="284" cy="24" r="14" fill="#FFE066" opacity=".35"/><circle cx="284" cy="24" r="9.5" fill="#FFE873"/>';
+    var cloud62 = function (ccx, ccy, cs, cop) { return '<g fill="#FFFFFF" opacity="' + cop + '"><ellipse cx="' + ccx + '" cy="' + ccy + '" rx="' + (13 * cs) + '" ry="' + (5.2 * cs) + '"/><ellipse cx="' + (ccx - 7 * cs) + '" cy="' + (ccy + 1.4 * cs) + '" rx="' + (8 * cs) + '" ry="' + (3.8 * cs) + '"/><ellipse cx="' + (ccx + 7.5 * cs) + '" cy="' + (ccy + 1.2 * cs) + '" rx="' + (9 * cs) + '" ry="' + (4.2 * cs) + '"/></g>'; };
+    h += cloud62(52, 24, 1, .95) + cloud62(150, 14, .75, .9) + cloud62(228, 36, .9, .85) + cloud62(96, 44, .55, .65);
+    h += '<path d="M0 128 Q 52 104 108 122 T 224 118 T 320 126 L320 180 L0 180 Z" fill="#9ED07E" opacity=".5"/>';
+    h += '<path d="M0 146 Q 64 124 132 140 T 262 138 T 320 144 L320 180 L0 180 Z" fill="#79BE57" opacity=".5"/>';
+    // Terrain as corner-point ramps (smooth Gunny hills) instead of
+    // per-column steps; tanks are placed from their engine y, so a
+    // ramp never floats one.
+    var tops = '';
+    var H62 = g.heights || [];
+    for (var cI = 0; cI < H62.length; cI++) { var hy = Math.round(((H62[cI] + 9) * 10) * 10) / 10; tops += (cI * 2) + ',' + hy + ' '; }
+    if (H62.length) tops += '320,' + Math.round(((H62[H62.length - 1] + 9) * 10) * 10) / 10 + ' ';
+    h += '<polygon points="0,180 ' + tops + '320,180" fill="url(#cgDirt)"/>';
+    h += '<polyline points="' + tops + '" fill="none" stroke="rgba(96,54,16,.4)" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 1.7)"/>';
+    h += '<polyline points="' + tops + '" fill="none" stroke="url(#cgGrass)" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>';
     if (g.shell && g.shell.trail && g.shell.trail.length > 1) {
       var tp9 = '';
       for (var tI9 = 0; tI9 < g.shell.trail.length; tI9++) tp9 += Math.round((g.shell.trail[tI9].x + 16) * 10) + ',' + Math.round((g.shell.trail[tI9].y + 9) * 10) + ' ';
       h += '<polyline points="' + tp9 + '" fill="none" stroke="rgba(255,240,190,.75)" stroke-width="1.6" stroke-dasharray="3 3"/>';
+    }
+    if (g.phase === 'aim' && g.aimDots && g.aimDots.length > 1) {
+      var dp9 = '';
+      for (var dI = 0; dI < g.aimDots.length; dI++) dp9 += Math.round((g.aimDots[dI].x + 16) * 10) + ',' + Math.round((g.aimDots[dI].y + 9) * 10) + ' ';
+      h += '<polyline id="aimdots" points="' + dp9 + '" fill="none" stroke="#FFF3A0" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 5"/>';
     }
     for (var nI = 0; nI < v.players.length; nI++) {
       var np9 = v.players[nI]; var cn = g.cannons ? g.cannons[np9.seat] : null;
@@ -2739,16 +2798,34 @@ function hostStage(v) {
       var cx9 = Math.round((cn.x + 16) * 10), cy9 = Math.round((cn.y + 9) * 10);
       var colr = COLORS[np9.color] || '#fff';
       if (!cn.alive) {
-        h += '<g opacity=".55"><circle cx="' + cx9 + '" cy="' + (cy9 - 4) + '" r="6" fill="#5A6472"/><path d="M' + (cx9 - 4) + ' ' + (cy9 - 8) + ' l8 8 M' + (cx9 + 4) + ' ' + (cy9 - 8) + ' l-8 8" stroke="#FF8A7A" stroke-width="2"/></g>';
+        h += '<g opacity=".6"><rect x="' + (cx9 - 9.5) + '" y="' + (cy9 - 3.4) + '" width="19" height="3.4" rx="1.7" fill="#5A6472"/><path d="M' + (cx9 - 8.5) + ' ' + (cy9 - 3.4) + ' L' + (cx9 + 8.5) + ' ' + (cy9 - 3.4) + ' L' + (cx9 + 6) + ' ' + (cy9 - 6.4) + ' L' + (cx9 - 6) + ' ' + (cy9 - 6.4) + ' Z" fill="#6B7684"/><path d="M' + (cx9 - 3.4) + ' ' + (cy9 - 10.6) + ' l6.8 6.8 M' + (cx9 + 3.4) + ' ' + (cy9 - 10.6) + ' l-6.8 6.8" stroke="#FF8A7A" stroke-width="1.8"/></g>';
         continue;
       }
       var rad9 = cn.angle * Math.PI / 180;
-      var bx9 = Math.round(cx9 + cn.face * Math.cos(rad9) * 15), by9 = Math.round((cy9 - 4) - Math.sin(rad9) * 15);
-      if (g.turn === np9.seat && g.phase !== 'boom') h += '<circle cx="' + cx9 + '" cy="' + (cy9 - 4) + '" r="12" fill="none" stroke="#FFE066" stroke-width="2" stroke-dasharray="4 3"/>';
-      h += '<line id="barrel-' + np9.seat + '" x1="' + cx9 + '" y1="' + (cy9 - 4) + '" x2="' + bx9 + '" y2="' + by9 + '" stroke="#2B3442" stroke-width="4.4" stroke-linecap="round"/>';
-      h += '<circle cx="' + cx9 + '" cy="' + (cy9 - 4) + '" r="7" fill="' + colr + '" stroke="rgba(0,0,0,.4)" stroke-width="1.6"/>';
-      h += '<rect x="' + (cx9 - 10) + '" y="' + (cy9 - 20) + '" width="20" height="3.6" fill="rgba(0,0,0,.45)"/><rect x="' + (cx9 - 10) + '" y="' + (cy9 - 20) + '" width="' + Math.round(20 * Math.max(0, cn.hp) / 100) + '" height="3.6" fill="' + (cn.hp > 40 ? '#58C472' : '#FF5A3C') + '"/>';
-      h += '<text x="' + cx9 + '" y="' + (cy9 + 13) + '" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" style="text-shadow:0 1px 2px #000">' + esc(np9.name) + '</text>';
+      var pvY = cy9 - 6;
+      var bx9 = Math.round(cx9 + cn.face * Math.cos(rad9) * 15), by9 = Math.round(pvY - Math.sin(rad9) * 15);
+      if (g.turn === np9.seat && g.phase !== 'boom') {
+        // Gunny aim furniture for the active tank: ground ring, a
+        // ticked angle gauge on the facing side with a dot riding
+        // at the current angle, and the turn arrow overhead.
+        h += '<ellipse cx="' + cx9 + '" cy="' + (cy9 - 1) + '" rx="13.5" ry="4.2" fill="none" stroke="#FFE066" stroke-width="1.8" stroke-dasharray="4 3"/>';
+        var gp9 = '';
+        for (var ga9 = 5; ga9 <= 85; ga9 += 5) { var gr9 = ga9 * Math.PI / 180; gp9 += Math.round(cx9 + cn.face * Math.cos(gr9) * 17) + ',' + Math.round(pvY - Math.sin(gr9) * 17) + ' '; }
+        h += '<polyline points="' + gp9 + '" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.1"/>';
+        for (var gt9 = 15; gt9 <= 75; gt9 += 15) { var gtr = gt9 * Math.PI / 180; h += '<line x1="' + Math.round(cx9 + cn.face * Math.cos(gtr) * 15.2) + '" y1="' + Math.round(pvY - Math.sin(gtr) * 15.2) + '" x2="' + Math.round(cx9 + cn.face * Math.cos(gtr) * 18.8) + '" y2="' + Math.round(pvY - Math.sin(gtr) * 18.8) + '" stroke="rgba(255,255,255,.85)" stroke-width="1"/>'; }
+        h += '<circle id="aimdot-' + np9.seat + '" cx="' + Math.round(cx9 + cn.face * Math.cos(rad9) * 17) + '" cy="' + Math.round(pvY - Math.sin(rad9) * 17) + '" r="2" fill="#FFE066" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>';
+        h += '<path d="M' + (cx9 - 3.4) + ' ' + (cy9 - 33) + ' L' + (cx9 + 3.4) + ' ' + (cy9 - 33) + ' L' + cx9 + ' ' + (cy9 - 28.5) + ' Z" fill="#FFE066" stroke="rgba(0,0,0,.3)" stroke-width=".7"/>';
+      }
+      h += '<line id="barrel-' + np9.seat + '" x1="' + cx9 + '" y1="' + pvY + '" x2="' + bx9 + '" y2="' + by9 + '" stroke="#33404E" stroke-width="3.6" stroke-linecap="round"/>';
+      h += '<circle id="muzzle-' + np9.seat + '" cx="' + bx9 + '" cy="' + by9 + '" r="2.1" fill="#33404E"/>';
+      h += '<rect x="' + (cx9 - 9.5) + '" y="' + (cy9 - 3.4) + '" width="19" height="3.4" rx="1.7" fill="#2E3B47"/>';
+      h += '<circle cx="' + (cx9 - 5.5) + '" cy="' + (cy9 - 1.7) + '" r="1.15" fill="#5B7186"/><circle cx="' + cx9 + '" cy="' + (cy9 - 1.7) + '" r="1.15" fill="#5B7186"/><circle cx="' + (cx9 + 5.5) + '" cy="' + (cy9 - 1.7) + '" r="1.15" fill="#5B7186"/>';
+      h += '<path d="M' + (cx9 - 8.5) + ' ' + (cy9 - 3.4) + ' L' + (cx9 + 8.5) + ' ' + (cy9 - 3.4) + ' L' + (cx9 + 6) + ' ' + (cy9 - 6.4) + ' L' + (cx9 - 6) + ' ' + (cy9 - 6.4) + ' Z" fill="' + colr + '" stroke="rgba(0,0,0,.32)" stroke-width="1"/>';
+      h += '<path d="M' + (cx9 - 4.8) + ' ' + (cy9 - 6.4) + ' A4.8 4.8 0 0 1 ' + (cx9 + 4.8) + ' ' + (cy9 - 6.4) + ' Z" fill="' + colr + '" stroke="rgba(0,0,0,.32)" stroke-width="1"/>';
+      var ex9 = cn.face * 1.1;
+      h += '<circle cx="' + (cx9 + ex9 - 1.9) + '" cy="' + (cy9 - 4.9) + '" r="1.05" fill="#fff"/><circle cx="' + (cx9 + ex9 + 1.9) + '" cy="' + (cy9 - 4.9) + '" r="1.05" fill="#fff"/><circle cx="' + (cx9 + ex9 - 1.9 + cn.face * .35) + '" cy="' + (cy9 - 4.9) + '" r=".55" fill="#26314A"/><circle cx="' + (cx9 + ex9 + 1.9 + cn.face * .35) + '" cy="' + (cy9 - 4.9) + '" r=".55" fill="#26314A"/>';
+      h += '<rect x="' + (cx9 - 10) + '" y="' + (cy9 - 26.5) + '" width="20" height="3.4" fill="rgba(0,0,0,.45)"/><rect x="' + (cx9 - 10) + '" y="' + (cy9 - 26.5) + '" width="' + Math.round(20 * Math.max(0, cn.hp) / 100) + '" height="3.4" fill="' + (cn.hp > 40 ? '#58C472' : '#FF5A3C') + '"/>';
+      h += '<text x="' + cx9 + '" y="' + (cy9 + 10.5) + '" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" style="text-shadow:0 1px 2px #000">' + esc(np9.name) + '</text>';
     }
     h += '</svg></div>';
     if (g.shell) h += '<div class="ashell" id="shellpt" style="left:' + PX(g.shell.x) + '%;top:' + PY(g.shell.y) + '%"></div>';
@@ -4333,9 +4410,21 @@ function patchPositions(v) {
       var cn9 = g.cannons[cs2]; if (!cn9 || !cn9.alive) continue;
       var bl9 = el('barrel-' + cs2); if (!bl9) continue;
       var rd9 = cn9.angle * Math.PI / 180;
-      var bx9b = Math.round((cn9.x + 16) * 10 + cn9.face * Math.cos(rd9) * 15);
-      var by9b = Math.round((cn9.y + 9) * 10 - 4 - Math.sin(rd9) * 15);
-      if (bl9._bx !== bx9b || bl9._by !== by9b) { bl9._bx = bx9b; bl9._by = by9b; bl9.setAttribute('x2', bx9b); bl9.setAttribute('y2', by9b); }
+      var cx9b = Math.round((cn9.x + 16) * 10), pv9b = Math.round((cn9.y + 9) * 10) - 6;
+      var bx9b = Math.round(cx9b + cn9.face * Math.cos(rd9) * 15);
+      var by9b = Math.round(pv9b - Math.sin(rd9) * 15);
+      if (bl9._bx !== bx9b || bl9._by !== by9b) {
+        bl9._bx = bx9b; bl9._by = by9b; bl9.setAttribute('x2', bx9b); bl9.setAttribute('y2', by9b);
+        var mz9 = el('muzzle-' + cs2); if (mz9) { mz9.setAttribute('cx', bx9b); mz9.setAttribute('cy', by9b); }
+        var ad9 = el('aimdot-' + cs2);
+        if (ad9) { ad9.setAttribute('cx', Math.round(cx9b + cn9.face * Math.cos(rd9) * 17)); ad9.setAttribute('cy', Math.round(pv9b - Math.sin(rd9) * 17)); }
+      }
+    }
+    var adp = el('aimdots');
+    if (adp) {
+      var dpts = '';
+      if (g.aimDots && g.aimDots.length > 1) for (var dI2 = 0; dI2 < g.aimDots.length; dI2++) dpts += Math.round((g.aimDots[dI2].x + 16) * 10) + ',' + Math.round((g.aimDots[dI2].y + 9) * 10) + ' ';
+      if (adp._p !== dpts) { adp._p = dpts; adp.setAttribute('points', dpts); }
     }
     arenaFX(v, g);
   }
@@ -5028,6 +5117,11 @@ function playerGame(v) {
     } else if (g.phase === 'aim' && g.myTurn) {
       h += '<div class="center baloo" style="font-size:24px">🎯 LƯỢT CỦA BẠN! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
       h += '<div class="center baloo" style="font-size:27px">Góc: <span id="aimangle">' + mc.angle + '</span>° · Lực: <span id="aimpower">' + mc.power + '</span> · Hướng: ' + (mc.face > 0 ? '▶' : '◀') + '</div>';
+      h += '<div class="aimrow" style="justify-content:center"><span class="alab">Góc</span>'
+        + '<button class="aimbtn onlight" data-cmd="aimStep" data-da="-5">−5</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="-1">−1</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="1">+1</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="5">+5</button>'
+        + '<span class="alab">Lực</span>'
+        + '<button class="aimbtn onlight" data-cmd="aimStep" data-dp="-5">−5</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="-1">−1</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="1">+1</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="5">+5</button>'
+        + '<button class="aimbtn onlight" data-cmd="aimFace">⇋ Hướng</button></div>';
       var WLAB = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
       var wsel = g.myWeapon || 'std'; var wammo = g.myAmmo || {};
       h += '<div class="optgrid">';
@@ -5142,7 +5236,7 @@ function tryJoin(code, name, attempt) {
 // navigation) keep the plain click path, as do clicks with no press
 // before them (keyboard / assistive tech).
 // ---------------------------------------------------------------------
-var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1 };
+var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1, lkTlCard: 1, lkTlPlay: 1, lkTlPass: 1, lkTlClear: 1, lkAim: 1, lkFace: 1, lkWeapon: 1, lkFire: 1, aimStep: 1, aimFace: 1 };
 var cmdGuard = {};
 function findCmdNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-cmd')) return node; node = node.parentNode; }
@@ -5369,6 +5463,67 @@ function runCmd(node) {
   } else if (cmd === 'tlClear') {
     S.tlSel = [];
     sfxTap(); S.sig = ''; render();
+  } else if (cmd === 'lkTlCard') {
+    // Round 62: mouse/touch card pick in a local seat's panel — the
+    // click toggles the same st.tlSel the keyboard cursor drives,
+    // and moves the cursor onto the clicked card so both input
+    // methods share one focus.
+    var lts = +node.getAttribute('data-seat');
+    var ltc = +node.getAttribute('data-i');
+    var lst = lkState(lts);
+    if (!lst.tlSel) lst.tlSel = [];
+    var lix = lst.tlSel.indexOf(ltc);
+    if (lix >= 0) lst.tlSel.splice(lix, 1); else lst.tlSel.push(ltc);
+    var lvv = (S.view && S.view.localViews || {})[lts];
+    var lhand = (lvv && lvv.myHand) || [];
+    var lci = lhand.indexOf(ltc); if (lci >= 0) lst.tlCur = lci;
+    sfxTap();
+    renderLocalPanels();
+  } else if (cmd === 'lkTlPlay') {
+    var lps = +node.getAttribute('data-seat');
+    var lpst = lkState(lps);
+    if (!lpst.tlSel || !lpst.tlSel.length) { toast('Chọn ít nhất một lá bài trước đã.'); return; }
+    sfxTap();
+    localAct(lps, { action: 'play', cards: lpst.tlSel.slice() });
+  } else if (cmd === 'lkTlPass') {
+    sfxTap();
+    localAct(+node.getAttribute('data-seat'), { action: 'pass' });
+  } else if (cmd === 'lkTlClear') {
+    lkState(+node.getAttribute('data-seat')).tlSel = [];
+    sfxTap();
+    renderLocalPanels();
+  } else if (cmd === 'lkAim') {
+    var las = +node.getAttribute('data-seat');
+    var lav = (S.view && S.view.localViews || {})[las];
+    var lmc = lav && lav.myCannon; if (!lmc) return;
+    sfxTap();
+    localAct(las, { action: 'setAim', angle: Math.max(5, Math.min(85, Math.round(lmc.angle) + (+node.getAttribute('data-da') || 0))), power: Math.max(0, Math.min(100, Math.round(lmc.power) + (+node.getAttribute('data-dp') || 0))), face: lmc.face });
+  } else if (cmd === 'lkFace') {
+    var lfs = +node.getAttribute('data-seat');
+    var lfv = (S.view && S.view.localViews || {})[lfs];
+    var lfc = lfv && lfv.myCannon; if (!lfc) return;
+    sfxTap();
+    localAct(lfs, { action: 'setAim', face: -lfc.face });
+  } else if (cmd === 'lkWeapon') {
+    sfxTap();
+    localAct(+node.getAttribute('data-seat'), { action: 'setWeapon', weapon: node.getAttribute('data-w') });
+  } else if (cmd === 'lkFire') {
+    // Fire rides the pad channel as a short A pulse: the engine's
+    // edge latch plus the cannon stepper's own prev-tracking turn
+    // it into exactly one shot, on the mirror and the server alike.
+    var lfr = +node.getAttribute('data-seat');
+    var lst9 = lkState(lfr);
+    sfxTap();
+    lst9.pad.a = true; sendLocalPad(lfr);
+    setTimeout(function () { lst9.pad.a = false; sendLocalPad(lfr); }, 110);
+  } else if (cmd === 'aimStep') {
+    var pg62 = S.view && S.view.game; var pmc = pg62 && pg62.myCannon; if (!pmc) return;
+    sfxTap();
+    act({ action: 'setAim', angle: Math.max(5, Math.min(85, Math.round(pmc.angle) + (+node.getAttribute('data-da') || 0))), power: Math.max(0, Math.min(100, Math.round(pmc.power) + (+node.getAttribute('data-dp') || 0))), face: pmc.face });
+  } else if (cmd === 'aimFace') {
+    var pg63 = S.view && S.view.game; var pmc3 = pg63 && pg63.myCannon; if (!pmc3) return;
+    sfxTap();
+    act({ action: 'setAim', face: -pmc3.face });
   } else if (cmd === 'lkChatSend') {
     var lcs = +node.getAttribute('data-seat');
     var linp = document.querySelector('.lkchat[data-seat="' + lcs + '"]');
@@ -6150,22 +6305,68 @@ function lkPanelBody(v, seat) {
     var handL = lkTlSync(seat, lv);
     var stl = lkState(seat);
     var th = '';
+    // Round 62 (user: "cho nút chuột bấm cho dễ"): the hand chips are
+    // real buttons — a mouse click (or a tap, on a touch screen)
+    // toggles the same st.tlSel the keyboard cursor drives, and the
+    // action row below plays/passes with the mouse too. Keyboard
+    // play (cursor + A/B/X) keeps working alongside.
     th += '<div class="lpline">';
     for (var tci = 0; tci < handL.length; tci++) {
       var tcd = handL[tci];
-      th += '<span class="tlp' + (tlCardRed(tcd) ? ' red' : '') + (stl.tlSel.indexOf(tcd) >= 0 ? ' sel' : '') + (tci === stl.tlCur ? ' cur' : '') + '">' + tlCardLabel(tcd) + '</span>';
+      th += '<button class="tlp' + (tlCardRed(tcd) ? ' red' : '') + (stl.tlSel.indexOf(tcd) >= 0 ? ' sel' : '') + (tci === stl.tlCur ? ' cur' : '') + '" data-cmd="lkTlCard" data-seat="' + seat + '" data-i="' + tcd + '">' + tlCardLabel(tcd) + '</button>';
     }
     th += '</div>';
     if (lv.myTurn) {
       th += '<div class="lpline">' + (g.table ? '⚔️ Lượt của bạn — đã chọn ' + stl.tlSel.length + ' lá để chặn' : '👑 Bạn cầm cái — đã chọn ' + stl.tlSel.length + ' lá') + (lv.mustInclude3 ? ' · <b>phải có lá 3♠!</b>' : '') + '</div>';
+      th += '<div class="tlbtns"><button class="btn small green" data-cmd="lkTlPlay" data-seat="' + seat + '"' + (stl.tlSel.length ? '' : ' disabled style="opacity:.45"') + '>Đánh (' + stl.tlSel.length + ')</button>'
+        + (g.table && !lv.myPassed ? '<button class="btn small orange" data-cmd="lkTlPass" data-seat="' + seat + '">Bỏ lượt</button>' : '')
+        + (stl.tlSel.length ? '<button class="btn small ghost" data-cmd="lkTlClear" data-seat="' + seat + '">Bỏ chọn</button>' : '')
+        + '</div>';
     } else if (lv.myPassed) {
       th += '<div class="lpline">✋ Bạn đã bỏ lượt vòng này — đợi vòng mới…</div>';
     } else {
       var tnL = g.turn ? playerOf(v, g.turn) : null;
       th += '<div class="lpline">Đợi lượt… (đang là lượt của ' + esc(tnL ? tnL.name : '') + ')</div>';
     }
-    th += '<div class="lpfoot">◀▶ chọn lá · phím A lật chọn · phím B đánh · phím X bỏ lượt</div>';
+    th += '<div class="lpfoot">Chạm/click lá để chọn · hoặc ◀▶ + phím A · B đánh · X bỏ lượt</div>';
     return th;
+  }
+  if (g.id === 'can-goc') {
+    var mc62 = lv.myCannon;
+    if (!mc62 || !mc62.alive) return '<div class="lpline">💥 Pháo của bạn đã bị phá huỷ — xem TV đợi kết quả…</div>';
+    if (g.phase === 'shell' || g.phase === 'boom') return '<div class="lpline">💥 Đạn đang bay…</div>';
+    if (g.phase !== 'aim') return '';
+    if (!lv.myTurn) {
+      var tnC = g.turn ? playerOf(v, g.turn) : null;
+      return '<div class="lpline">Đợi lượt… (đang là lượt của ' + esc(tnC ? tnC.name : '') + ')</div><div class="lpline">Pháo của bạn: ❤️ ' + mc62.hp + '/100 · Góc ' + mc62.angle + '° · Lực ' + mc62.power + '</div>';
+    }
+    // My turn (Round 62, Gunny-style direct controls): steppers for
+    // angle and power (±1 and ±5), weapon chips, a flip button and
+    // a big fire button — all clickable/tappable in the seat's own
+    // panel. The keyboard sweep and mouse aim keep working.
+    var W62 = { std: '🔘 Thường', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+    var wsel62 = lv.myWeapon || 'std'; var wammo62 = lv.myAmmo || {};
+    var ch62 = '<div class="lpline">🎯 Lượt của bạn! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
+    ch62 += '<div class="lpline" style="font-size:19px">Góc <b>' + mc62.angle + '°</b> · Lực <b>' + mc62.power + '</b> · Hướng ' + (mc62.face > 0 ? '▶' : '◀') + '</div>';
+    ch62 += '<div class="aimrow"><span class="alab">Góc</span>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-da="-5">−5</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-da="-1">−1</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-da="1">+1</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-da="5">+5</button></div>';
+    ch62 += '<div class="aimrow"><span class="alab">Lực</span>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-dp="-5">−5</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-dp="-1">−1</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-dp="1">+1</button>'
+      + '<button class="aimbtn" data-cmd="lkAim" data-seat="' + seat + '" data-dp="5">+5</button></div>';
+    ch62 += '<div class="aimrow">';
+    ['std', 'cluster', 'dig', 'dirt', 'mega'].forEach(function (wk) {
+      var left62 = wk === 'std' ? '∞' : (wammo62[wk] || 0);
+      ch62 += '<button class="aimbtn' + (wsel62 === wk ? ' sel' : '') + '" data-cmd="lkWeapon" data-seat="' + seat + '" data-w="' + wk + '"' + (left62 === 0 ? ' disabled' : '') + '>' + W62[wk] + (wk === 'std' ? '' : ' ×' + left62) + '</button>';
+    });
+    ch62 += '</div>';
+    ch62 += '<div class="aimrow"><button class="aimbtn" data-cmd="lkFace" data-seat="' + seat + '">⇋ Đổi hướng</button><button class="aimbtn fire" data-cmd="lkFire" data-seat="' + seat + '">🔥 BẮN</button></div>';
+    ch62 += '<div class="lpfoot">Kéo chuột trên sân để ngắm · đường chấm vàng là đường đạn</div>';
+    return ch62;
   }
   if (g.id === 'do-vui') {
     if (g.phase === 'question') return '<div class="lpline">' + (lv.mine != null ? '✅ Đã trả lời — đợi kết quả…' : '⌨️ A/B/X/Y = chọn đáp án 1–4') + '</div>';
