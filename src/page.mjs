@@ -1832,17 +1832,24 @@ function guideHTML(v, isHost) {
   // with screenshots (2026-12-02). The generic line remains only when
   // the room has no keyboard seats at all.
   var localsGd = (v.players || []).filter(function (gp) { return gp.local; });
-  if (gd.kb && localsGd.length) {
+  // Round 69: a PLAYER reading the guide gets the line for the
+  // device in their own hands — desktop players are not told
+  // about phone controls, phone players are not told about
+  // keyboard keys. The host keeps every audience's lines.
+  var deskSelf = isHost || window.innerWidth >= 1100;
+  if (gd.kb && localsGd.length && isHost) {
     localsGd.forEach(function (gp) {
       h += '<p style="margin:6px 0">⌨️ <b>' + esc(gp.name) + '</b> (' + esc((LK_SCHEMES[gp.scheme || 0] || {}).name || '') + '): ' + esc(lkSeatKb(gid, gp.seat, v, gp.scheme || 0)) + '</p>';
     });
-  } else if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
+  } else if (gd.kb && deskSelf) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
   // Round 65: the phone line is guidance for phone players —
   // in a room where everyone present sits at this machine's
   // keyboards (and nobody plays from a phone) it is noise.
   var anyPhoneGd = (v.players || []).some(function (gp) { return gp.type === 'human' && !gp.local; });
-  if (gd.phone && (anyPhoneGd || !localsGd.length)) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
-  if (gd.mouse) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
+  if (gd.phone && (anyPhoneGd || !localsGd.length) && (isHost || !deskSelf)) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
+  // The mouse line names a host-screen seat ("ghế phím 1") — it
+  // is the big screen's guidance, never a player's.
+  if (gd.mouse && isHost) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
   if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
   h += '</div>';
   if (isHost) {
@@ -2310,7 +2317,10 @@ function seatCard(v, seat) {
     if (seat >= 2 && (v.phase === 'lobby' || v.phase === 'choosing')) {
       h += '<button class="btn small orange" data-cmd="addBot" data-seat="' + seat + '">+ Máy</button>';
       var nLoc0 = 0; for (var li0 = 0; li0 < v.players.length; li0++) if (v.players[li0].local) nLoc0++;
-      if (nLoc0 < 4) h += ' <button class="btn small blue" data-cmd="addLocal" data-seat="' + seat + '">+ Phím</button>';
+      // Round 69: an ONLINE room has no keyboard seats on the
+      // host's machine — that is the same-machine setup's
+      // furniture, and it stays out of this lobby.
+      if (nLoc0 < 4 && !noTV(v)) h += ' <button class="btn small blue" data-cmd="addLocal" data-seat="' + seat + '">+ Phím</button>';
     }
     return h + '</div>';
   }
@@ -2376,25 +2386,30 @@ function hostHTML(v) {
     // (online and same-machine say it in their taglines above;
     // the TV lobby keeps its line here).
     if (!S.phoneMode && !S.kbRoom) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">📺 Bạn bè ngồi cùng phòng: mở Nảy Party trên điện thoại, nhập mã 6 số ở trên là vào làm tay cầm.</p>';
-    h += '<div style="border:3px solid #58C472;border-radius:16px;padding:10px 12px;margin:12px 0 4px;background:rgba(88,196,114,.10)">';
-    h += '<div class="center baloo" style="font-size:19px;margin-bottom:8px">🎮 Chủ phòng cũng chơi — chọn cách chơi của bạn</div>';
-    h += '<p class="center" style="margin:0">';
-    if (kbFreeT && canKbT) h += '<button class="btn green" data-cmd="hostPlayKb" data-seat="' + kbFreeT + '">⌨️ Chơi bằng bàn phím máy này</button> ';
-    // Round 66: in a same-machine room the phone routes are a
-    // different setup's furniture — they leave the box.
-    if (!S.kbRoom) {
-      h += '<button class="btn blue" data-cmd="hostPhone">📱 Chơi bằng điện thoại</button> ';
-      if (!mySeatOf(v)) h += '<button class="btn ghost" data-cmd="hostJoinBtn">Ngồi vào ghế trên màn hình này</button>';
+    // Round 69: in an ONLINE room the creator already sits in a
+    // seat as a player — the "host also plays" box (a TV-room
+    // route into a seat) has no job here and leaves the lobby.
+    if (!S.phoneMode) {
+      h += '<div style="border:3px solid #58C472;border-radius:16px;padding:10px 12px;margin:12px 0 4px;background:rgba(88,196,114,.10)">';
+      h += '<div class="center baloo" style="font-size:19px;margin-bottom:8px">🎮 Chủ phòng cũng chơi — chọn cách chơi của bạn</div>';
+      h += '<p class="center" style="margin:0">';
+      if (kbFreeT && canKbT) h += '<button class="btn green" data-cmd="hostPlayKb" data-seat="' + kbFreeT + '">⌨️ Chơi bằng bàn phím máy này</button> ';
+      // Round 66: in a same-machine room the phone routes are a
+      // different setup's furniture — they leave the box.
+      if (!S.kbRoom) {
+        h += '<button class="btn blue" data-cmd="hostPhone">📱 Chơi bằng điện thoại</button> ';
+        if (!mySeatOf(v)) h += '<button class="btn ghost" data-cmd="hostJoinBtn">Ngồi vào ghế trên màn hình này</button>';
+      }
+      h += '</p>';
+      if (S.phoneHelp && !S.kbRoom) h += '<p class="center" style="margin:8px 0 0">Mở Nảy Party trên điện thoại của bạn, nhập mã phòng <b>' + esc(v.code) + '</b> hoặc quét mã QR phía trên — bạn vào như một người chơi bình thường.</p>';
+      h += '</div>';
     }
-    h += '</p>';
-    if (S.phoneHelp && !S.kbRoom) h += '<p class="center" style="margin:8px 0 0">Mở Nảy Party trên điện thoại của bạn, nhập mã phòng <b>' + esc(v.code) + '</b> hoặc quét mã QR phía trên — bạn vào như một người chơi bình thường.</p>';
-    h += '</div>';
     h += '<div class="seats">';
     for (var s = 1; s <= 12; s++) h += seatCard(v, s);
     h += '</div>';
     var humans = 0; for (var j = 0; j < v.players.length; j++) if (v.players[j].type === 'human') humans++;
     h += '<p class="center" style="margin-top:14px">';
-    if (humans < 1) h += '<span class="chip hot">Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)</span>';
+    if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)') + '</span>';
     else if (v.players.length < 2) h += '<span class="chip hot">Thêm Máy hoặc rủ thêm bạn để đủ 2 người</span>';
     else h += '<span class="chip cool">Sẵn sàng! Chọn một game bên dưới để bắt đầu</span>';
     h += '</p>';
