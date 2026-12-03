@@ -1421,6 +1421,10 @@ function localMirror() {
   // into each mirror by reference (picks mutate them in place).
   if (!S._laySeed) S._laySeed = {};
   room._lay = S._laySeed;
+  // Round 67: the mirror must keep the room's setup — an online
+  // (phoneMode) room has no TV even when the match runs locally,
+  // and guidance/fields gate on view.screen.
+  room.screen = S.phoneMode ? 'none' : 'tv';
   room.phase = v.phase;
   room.lastGame = v.lastGame || null;
   room.players = [];
@@ -2244,6 +2248,47 @@ function mySeatInner(v) {
     } else if (g.phase === 'reveal' && g.reveal) {
       var okA = g.mine != null && g.mine === g.reveal.correct;
       h += '<p class="center baloo" style="font-size:19px">' + (okA ? 'ĐÚNG RỒI!' : 'Chưa đúng!') + ' Đáp án đúng: ' + LETTERS[g.reveal.correct] + '. ' + esc(g.options[g.reveal.correct]) + ' · +' + fmt(g.reveal.points[seat] || 0) + ' điểm</p>';
+    }
+    return h;
+  }
+  if (g.id === 'can-goc') {
+    // Round 67: Đại Bác is turn-based and a full player UI for it
+    // exists (the phone player's) — but this panel fell through
+    // to the action-game refusal below, so a host sitting in
+    // their own seat (online creator, or "Ngồi vào ghế" on the
+    // big screen) had NO aim controls, NO fire button and dead
+    // keys while the game waited on their turn. The seat now
+    // gets the same controls as a phone player, wired through
+    // localAct for this seat.
+    var mc = g.myCannon;
+    if (!mc) { h += '<p class="center">Đang tải pháo…</p>'; return h; }
+    if (!mc.alive) {
+      h += '<div class="center"><div class="ko-big">💥</div><div class="baloo" style="font-size:22px">Pháo của bạn đã bị phá huỷ!</div><p>' + (noTV(v) ? 'Đợi kết quả ngay tại đây nhé…' : 'Xem mọi người căn góc trên TV, đợi kết quả nhé…') + '</p></div>';
+    } else if (g.phase === 'aim' && g.myTurn) {
+      h += '<div class="center baloo" style="font-size:21px">🎯 LƯỢT CỦA BẠN! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
+      h += '<div class="center baloo" style="font-size:24px">Góc: ' + mc.angle + '° · Lực: ' + mc.power + ' · Hướng: ' + (mc.face > 0 ? '▶' : '◀') + '</div>';
+      if (noTV(v)) h += cgFieldHTML(v, g);
+      h += '<div class="aimrow" style="justify-content:center"><span class="alab">Góc</span>'
+        + '<button class="aimbtn onlight" data-cmd="myAimStep" data-da="-5">−5</button><button class="aimbtn onlight" data-cmd="myAimStep" data-da="-1">−1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-da="1">+1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-da="5">+5</button>'
+        + '<span class="alab">Lực</span>'
+        + '<button class="aimbtn onlight" data-cmd="myAimStep" data-dp="-5">−5</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="-1">−1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="1">+1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="5">+5</button>'
+        + '<button class="aimbtn onlight" data-cmd="myAimFace">⇋ Hướng</button></div>';
+      var WLAB2 = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+      var wsel2 = g.myWeapon || 'std'; var wammo2 = g.myAmmo || {};
+      h += '<div class="optgrid">';
+      ['std', 'cluster', 'dig', 'dirt', 'mega'].forEach(function (wk) {
+        var left2 = wk === 'std' ? '∞' : (wammo2[wk] || 0);
+        h += '<button class="opt' + (wsel2 === wk ? ' sel' : '') + '" data-cmd="myWeapon" data-w="' + wk + '"' + (left2 === 0 ? ' disabled style="opacity:.4"' : '') + '>' + WLAB2[wk] + (wk === 'std' ? '' : ' ×' + left2) + '</button>';
+      });
+      h += '</div>';
+      h += '<p class="center" style="margin:8px 0 2px"><button class="aimbtn" data-cmd="myFire" style="background:#E63946;color:#fff;font-size:21px;padding:12px 42px;border-radius:14px">🔥 BẮN</button></p>';
+      h += '<p class="center small">Chỉnh góc/lực bằng các nút trên, chọn đạn, rồi bấm BẮN. Đạn bay theo vòng cung và bị gió đẩy — căn cho khéo.</p>';
+      h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+    } else {
+      var turnPM = g.turn ? playerOf(v, g.turn) : null;
+      h += '<div class="center baloo" style="font-size:20px">' + (g.phase === 'shell' || g.phase === 'boom' ? '💥 Đạn đang bay… / Vừa nổ!' : 'Lượt của ' + esc(turnPM ? turnPM.name : '') + ' — đợi tới lượt bạn') + '</div>';
+      if (noTV(v)) { h += '<p class="center">Pháo của bạn: ❤️ ' + mc.hp + '/100 · 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</p>'; h += cgFieldHTML(v, g); }
+      else h += '<p class="center">Pháo của bạn: ❤️ ' + mc.hp + '/100 · Xem địa hình và gió trên TV để tính trước phát bắn của mình.</p>';
     }
     return h;
   }
@@ -5374,7 +5419,7 @@ function tryJoin(code, name, attempt) {
 // navigation) keep the plain click path, as do clicks with no press
 // before them (keyboard / assistive tech).
 // ---------------------------------------------------------------------
-var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1, lkTlCard: 1, lkTlPlay: 1, lkTlPass: 1, lkTlClear: 1, lkAim: 1, lkFace: 1, lkWeapon: 1, lkFire: 1, aimStep: 1, aimFace: 1 };
+var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1, lkTlCard: 1, lkTlPlay: 1, lkTlPass: 1, lkTlClear: 1, lkAim: 1, lkFace: 1, lkWeapon: 1, lkFire: 1, aimStep: 1, aimFace: 1, myAimStep: 1, myAimFace: 1, myWeapon: 1, myFire: 1 };
 var cmdGuard = {};
 function findCmdNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-cmd')) return node; node = node.parentNode; }
@@ -5719,6 +5764,23 @@ function runCmd(node) {
   } else if (cmd === 'weapon') {
     sfxTap();
     act({ action: 'setWeapon', weapon: node.getAttribute('data-w') });
+  } else if (cmd === 'myAimStep' || cmd === 'myAimFace' || cmd === 'myWeapon' || cmd === 'myFire') {
+    // Round 67: the host seat's own cannon controls (see the
+    // can-goc branch of mySeatInner) — same actions a phone
+    // player sends, relayed for this seat via localAct.
+    var mcg = S.view && S.view.myView; var mmc2 = mcg && mcg.myCannon; var mseat67 = S.view ? mySeatOf(S.view) : null;
+    if (mseat67 == null) return;
+    sfxTap();
+    if (cmd === 'myWeapon') localAct(mseat67, { action: 'setWeapon', weapon: node.getAttribute('data-w') });
+    else if (cmd === 'myFire') {
+      var padOff67 = { u: 0, d: 0, l: 0, r: 0, a: 0, b: 0, x: 0, y: 0 };
+      var padOn67 = { u: 0, d: 0, l: 0, r: 0, a: 1, b: 0, x: 0, y: 0 };
+      localAct(mseat67, { action: 'pad', pad: padOn67 });
+      setTimeout(function () { localAct(mseat67, { action: 'pad', pad: padOff67 }); }, 140);
+    } else if (mmc2) {
+      if (cmd === 'myAimFace') localAct(mseat67, { action: 'setAim', face: -mmc2.face });
+      else localAct(mseat67, { action: 'setAim', angle: Math.max(5, Math.min(85, Math.round(mmc2.angle) + (+node.getAttribute('data-da') || 0))), power: Math.max(0, Math.min(100, Math.round(mmc2.power) + (+node.getAttribute('data-dp') || 0))), face: mmc2.face });
+    }
   } else if (cmd === 'wolfPick') {
     sfxTap();
     var wk = node.getAttribute('data-kind');
