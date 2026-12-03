@@ -5574,6 +5574,56 @@ function paintDiscs() {
 }
 S.padState = { u: false, d: false, l: false, r: false, a: false, b: false, x: false, y: false };
 S.padPointers = {};
+// Round 59: HTTP pad sends are serialized per sender with edge
+// preservation. Firing one fetch per pad change lets slow-network
+// posts land out of order (a release overtaking its press leaves a
+// bit stuck on; a press overtaken by its release vanishes), and
+// latest-wins coalescing eats rapid taps whole — the two failure
+// shapes behind "rapid presses / holds / combos feel unsmooth" on
+// the fallback path. The queue keeps one post in flight; snapshots
+// that arrive meanwhile collapse into a pending slot that remembers
+// every bit seen high, and the drain sends the merged press state
+// first and the true final state right after it, so the server's
+// edge latch always sees the press. The WS path is an ordered
+// stream and needs none of this; when it carries a send, any
+// pending HTTP state is dropped as stale.
+var PADQ = {};
+function padHttpSend(key, url, base, pad) {
+  var q = PADQ[key];
+  if (!q) q = PADQ[key] = { busy: false, latest: null, edge: null, url: url, base: base };
+  q.url = url; q.base = base;
+  if (q.busy) {
+    q.latest = pad;
+    if (!q.edge) q.edge = {};
+    for (var k in pad) if (pad[k]) q.edge[k] = true;
+    return;
+  }
+  padHttpDrain(key, pad, null);
+}
+function padHttpDrain(key, padToSend, finalAfter) {
+  var q = PADQ[key]; if (!q) return;
+  q.busy = true;
+  var body = {}; for (var b in q.base) body[b] = q.base[b];
+  body.pad = padToSend;
+  api(q.url, body, function () {
+    q.busy = false;
+    if (q.latest) {
+      var nxt = q.latest, ed = q.edge || {};
+      q.latest = null; q.edge = null;
+      var merged = {}; for (var m in nxt) merged[m] = nxt[m];
+      var extra = false;
+      for (var e2 in ed) if (ed[e2] && !merged[e2]) { merged[e2] = true; extra = true; }
+      if (extra) padHttpDrain(key, merged, nxt);
+      else padHttpDrain(key, nxt, null);
+      return;
+    }
+    if (finalAfter) padHttpDrain(key, finalAfter, null);
+  });
+}
+function padHttpDrop(key) {
+  var q = PADQ[key]; if (!q) return;
+  q.latest = null; q.edge = null;
+}
 function sendPad() {
   if (!S.code || S.role !== 'player') return;
   paintDiscs();
@@ -5581,9 +5631,9 @@ function sendPad() {
   // press; the HTTP send (tiny-ack path) remains the exact fallback
   // whenever the socket is down, stale (SMOOTH5), or a send throws.
   if (wsOpen() && !wsStale()) {
-    try { wsConn.send(JSON.stringify({ action: 'pad', pad: S.padState })); return; } catch (e) {}
+    try { wsConn.send(JSON.stringify({ action: 'pad', pad: S.padState })); padHttpDrop('me'); return; } catch (e) {}
   }
-  api('/api/rooms/' + S.code + '/action', { role: 'player', token: S.token, action: 'pad', pad: S.padState }, function () {});
+  padHttpSend('me', '/api/rooms/' + S.code + '/action', { role: 'player', token: S.token, action: 'pad' }, S.padState);
 }
 function padBitHeld(bit) {
   for (var k in S.padPointers) if (S.padPointers[k] === bit) return true;
@@ -5905,8 +5955,8 @@ function sendLocalPad(seat) {
     for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'pad', pad: st.pad }); } catch (e) {} break; } }
     return;
   }
-  if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: seat, pad: st.pad })); return; } catch (e) {} }
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'pad', forSeat: seat, pad: st.pad }, function () {});
+  if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: seat, pad: st.pad })); padHttpDrop('L' + seat); return; } catch (e) {} }
+  padHttpSend('L' + seat, '/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'pad', forSeat: seat }, st.pad);
 }
 function localAct(seat, body) {
   // act() for a local seat: stamps host credentials + forSeat and
