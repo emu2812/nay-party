@@ -553,6 +553,29 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 #app.deskplay .pfield .astar.gold { font-size: 36px; }
 #app.deskplay .pfield .acrown svg { width: 44px; height: 44px; }
 #app.deskplay .pfield .tgem { font-size: 20px; }
+/* Round 66: the ONLINE player's field is their whole screen
+   (onstage) — movers scale up from phone-controller size so the
+   game reads as a stage, not a thumbnail. Desktop online players
+   additionally match the deskplay table above. */
+.pfield.onstage .ablob svg { width: 36px; height: 36px; }
+.pfield.onstage .mascotimg { width: 38px; height: 38px; }
+.pfield.onstage .afrog svg { width: 38px; height: 38px; }
+.pfield.onstage .achar svg { width: 33px; height: 33px; }
+.pfield.onstage .aname { font-size: 11px; padding: 1px 7px; }
+.pfield.onstage .alives { font-size: 10.5px; }
+.pfield.onstage .aball { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.pfield.onstage .ashell { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.pfield.onstage .aslime { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+.pfield.onstage .aslime.big { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+.pfield.onstage .abomb { font-size: 19px; }
+.pfield.onstage .astar { font-size: 20px; }
+.pfield.onstage .astar.gold { font-size: 28px; }
+.pfield.onstage .acrown svg { width: 34px; height: 34px; }
+.pfield.onstage .tgem { font-size: 16px; }
+/* Round 66: mini code boxes for the lobbies where the code is
+   not the main event (online: the link is; keyboard: the seats
+   are). */
+.codeboxes.mini .codebox { width: 46px; height: 58px; font-size: 32px; border-radius: 12px; }
 .aring.danger { border-color: #FF4757; border-width: 5px; }
 .apillar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #4A3220; border: 4px solid #2A1A10; aspect-ratio: 1; z-index: 1; pointer-events: none; }
 /* FLAT: ringPulse removed — danger ring is a thicker solid border now. */
@@ -2273,27 +2296,48 @@ function hostHTML(v) {
   if ((v.phase === 'lobby' || v.phase === 'choosing') && v.guide) return h + guideHTML(v, true);
   if (v.phase === 'lobby' || v.phase === 'choosing') {
     h += '<div class="card"><div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 54) + blobSVG('pink', 'cuoi', 54) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
-    h += '<p class="center tagline">' + (S.phoneMode ? 'Mã phòng của bạn — bạn bè nhập mã này trên máy của họ, hoặc mở link ở dưới:' : 'Mở Nảy Party trên điện thoại, nhập mã phòng:') + '</p>';
-    h += '<div class="codeboxes">';
+    // Round 66: each setup's lobby leads with ITS OWN main
+    // event. Online: the invite LINK is the way in, so it comes
+    // first and the code shrinks to a footnote. Same-machine:
+    // the code and link are side doors — small code, no link
+    // row, the seats below are the lobby. TV: the giant code
+    // IS the lobby, unchanged.
+    var shareRow66 = '<p class="center" style="margin:10px 0 0">🔗 Link mời bạn bè: <input class="shareurl" id="shareLink" readonly value="' + esc((location.origin || (location.protocol + '//' + location.host)) + '/?code=' + v.code) + '"> <button class="btn small blue" data-cmd="copyLink">Sao chép link</button></p>';
+    if (S.phoneMode) {
+      h += '<p class="center tagline">🌐 Phòng online của bạn đã sẵn sàng — gửi link này cho bạn bè, họ mở trên máy của họ là vào chơi:</p>';
+      h += shareRow66;
+      h += '<p class="center" style="margin:12px 0 0">hoặc nhập mã phòng:</p>';
+      h += '<div class="codeboxes mini">';
+    } else if (S.kbRoom) {
+      h += '<p class="center tagline">⌨️ Phòng chơi chung một máy — thêm người ở các thẻ ghế phía dưới, mỗi người một bộ phím riêng. Mã phòng (chỉ cần nếu có bạn muốn vào bằng điện thoại):</p>';
+      h += '<div class="codeboxes mini">';
+    } else {
+      h += '<p class="center tagline">Mở Nảy Party trên điện thoại, nhập mã phòng:</p>';
+      h += '<div class="codeboxes">';
+    }
     for (var i = 0; i < v.code.length; i++) h += '<div class="codebox">' + esc(v.code[i]) + '</div>';
     h += '</div>';
-    h += '<p class="center" style="margin:10px 0 0">🔗 Link mời bạn bè: <input class="shareurl" id="shareLink" readonly value="' + esc((location.origin || (location.protocol + '//' + location.host)) + '/?code=' + v.code) + '"> <button class="btn small blue" data-cmd="copyLink">Sao chép link</button></p>';
+    if (!S.phoneMode && !S.kbRoom) h += shareRow66;
     var kbFreeT = 0, kbLocT = 0;
     for (var liT = 0; liT < v.players.length; liT++) if (v.players[liT].local) kbLocT++;
     if (kbLocT < 4) for (var fsT = 2; fsT <= 12; fsT++) if (!playerOf(v, fsT)) { kbFreeT = fsT; break; }
     var canKbT = !('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches);
-    // Round 64: the lobby tells each setup its own next step.
-    if (S.phoneMode) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">🌐 Phòng online: gửi link ở trên cho bạn bè — họ mở link trên máy của họ là thấy sân chơi và chơi ngay, ở đâu cũng được.</p>';
-    else if (S.hostKb) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">⌨️ Chơi chung một máy: thêm người ở các thẻ ghế phía dưới — mỗi người một bộ phím riêng.</p>';
-    else h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">📺 Bạn bè ngồi cùng phòng: mở Nảy Party trên điện thoại, nhập mã 6 số ở trên là vào làm tay cầm.</p>';
+    // Round 64/66: the lobby tells each setup its own next step
+    // (online and same-machine say it in their taglines above;
+    // the TV lobby keeps its line here).
+    if (!S.phoneMode && !S.kbRoom) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">📺 Bạn bè ngồi cùng phòng: mở Nảy Party trên điện thoại, nhập mã 6 số ở trên là vào làm tay cầm.</p>';
     h += '<div style="border:3px solid #58C472;border-radius:16px;padding:10px 12px;margin:12px 0 4px;background:rgba(88,196,114,.10)">';
     h += '<div class="center baloo" style="font-size:19px;margin-bottom:8px">🎮 Chủ phòng cũng chơi — chọn cách chơi của bạn</div>';
     h += '<p class="center" style="margin:0">';
     if (kbFreeT && canKbT) h += '<button class="btn green" data-cmd="hostPlayKb" data-seat="' + kbFreeT + '">⌨️ Chơi bằng bàn phím máy này</button> ';
-    h += '<button class="btn blue" data-cmd="hostPhone">📱 Chơi bằng điện thoại</button> ';
-    if (!mySeatOf(v)) h += '<button class="btn ghost" data-cmd="hostJoinBtn">Ngồi vào ghế trên màn hình này</button>';
+    // Round 66: in a same-machine room the phone routes are a
+    // different setup's furniture — they leave the box.
+    if (!S.kbRoom) {
+      h += '<button class="btn blue" data-cmd="hostPhone">📱 Chơi bằng điện thoại</button> ';
+      if (!mySeatOf(v)) h += '<button class="btn ghost" data-cmd="hostJoinBtn">Ngồi vào ghế trên màn hình này</button>';
+    }
     h += '</p>';
-    if (S.phoneHelp) h += '<p class="center" style="margin:8px 0 0">Mở Nảy Party trên điện thoại của bạn, nhập mã phòng <b>' + esc(v.code) + '</b> hoặc quét mã QR phía trên — bạn vào như một người chơi bình thường.</p>';
+    if (S.phoneHelp && !S.kbRoom) h += '<p class="center" style="margin:8px 0 0">Mở Nảy Party trên điện thoại của bạn, nhập mã phòng <b>' + esc(v.code) + '</b> hoặc quét mã QR phía trên — bạn vào như một người chơi bình thường.</p>';
     h += '</div>';
     h += '<div class="seats">';
     for (var s = 1; s <= 12; s++) h += seatCard(v, s);
@@ -4759,7 +4803,7 @@ function playerHTML(v) {
 var PFIELD_PHASES = { 'day-ra': 'arena', 'ne-dan': 'dodge', 'cuop-sao': 'steal', 'giu-vuong-mien': 'crown', 'xe-tank': 'tank', 'dat-bom': 'bomber', 'thu-thanh': 'defend', 'chung-mot-than': 'shared', 'day-hop': 'box', 'nguoi-que': 'fight', 'den-lua-nuoc': 'temple', 'ech-op': 'frog', 'da-bong': 'soccer', 'can-goc': 'shell', 'dua-may-bay': 'fly' };
 function pfieldHTML(v, g) {
   if (!g || PFIELD_PHASES[g.id] !== g.phase && !(g.id === 'da-bong' && g.phase === 'goal') && !(g.id === 'ech-op' && g.phase === 'frogClear') && !(g.id === 'can-goc' && g.phase === 'boom')) return '';
-  var h = '<div class="afield pfield' + (g.id === 'da-bong' ? ' wide' : '') + '" id="afield">';
+  var h = '<div class="afield pfield onstage' + (g.id === 'da-bong' ? ' wide' : '') + '" id="afield">';
   if (g.id === 'day-ra' || g.id === 'ne-dan') h += '<div class="aring dynring" id="aring" style="transform:translate(-50%,-50%) scale(' + ((g.arenaR || 12) * 25 / 300) + ')"></div>';
   if (g.id === 'day-ra' && g.pillar) h += '<div class="apillar" style="width:14.4%"></div>';
   else h += '<div class="aring" id="aring"></div>';
@@ -4864,7 +4908,12 @@ function playerGame(v) {
   var h = '<div class="stage pstage g-' + g.id + (isActionGame(g.id) ? ' neon-stage' : '') + '">';
   if (g.phase === 'countdown') { h += '<div class="center baloo" style="font-size:26px">' + esc(g.name) + '</div>' + countdownHTML(g) + '</div>'; return h; }
   h += '<h2>' + esc(g.name) + (g.id === 'ma-soi' ? ' · Đêm ' + (g.night || g.round) : (g.id === 'ca-ngua' || g.id === 'tien-len') ? '' : ' · Vòng ' + g.round + '/' + g.totalRounds + (g.finalRound && !noX2(g.id) ? ' · ×2' : '')) + '</h2>';
-  h += pfieldHTML(v, g);
+  // Round 66: the setups get different player screens, not one
+  // shared page. TV room: the phone is a CONTROLLER — the game
+  // lives on the TV, so no field is rendered here at all.
+  // Online room: this device IS the screen, so the field
+  // renders in full onstage form (see pfieldHTML).
+  if (noTV(v)) h += pfieldHTML(v, g);
   if (g.id === 'do-vui') {
     if (g.phase === 'question') {
       h += '<div class="baloo" style="font-size:22px">' + esc(g.question) + '</div>';
@@ -5289,12 +5338,12 @@ function fillHomeDefaults() {
   }
 }
 function saveSession() {
-  try { sessionStorage.setItem('np_session', JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined })); } catch (e) {}
+  try { sessionStorage.setItem('np_session', JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined, kbRoom: S.kbRoom ? true : undefined })); } catch (e) {}
 }
 function clearSession() {
   wsDrop();
   try { sessionStorage.removeItem('np_session'); } catch (e) {}
-  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; render();
+  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; render();
 }
 // A room created seconds ago may briefly be invisible to a phone whose
 // request lands somewhere the fresh room has not reached yet, and the
@@ -5356,14 +5405,14 @@ function runCmd(node) {
   var cmd = node.getAttribute('data-cmd');
   if (cmd === 'create') {
     api('/api/rooms', {}, function (v) {
-      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
+      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; S.kbRoom = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'createKb') {
     // Same big-screen create, plus the host sits down at a keyboard
     // seat the moment the lobby lands (hostKbAutoSeat, on poll).
     api('/api/rooms', {}, function (v) {
-      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = true; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
+      if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = true; S.kbRoom = true; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'createPhone') {
@@ -5375,7 +5424,7 @@ function runCmd(node) {
     var pmEl = el('pmName'); var pmName = pmEl ? pmEl.value.trim() : '';
     api('/api/rooms', { screen: 'none' }, function (v) {
       if (!(v && v.ok)) { toast(v && v.error ? v.error : 'Không tạo được phòng.'); return; }
-      S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true;
+      S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true; S.kbRoom = false; S.hostKb = false;
       api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hostJoin', name: pmName }, function (v2) {
         if (v2 && v2.ok) { S.view = v2; noteServerTime(v2.serverNow); }
         else if (v2 && v2.error) toast(v2.error);
@@ -6608,7 +6657,7 @@ window.addEventListener('blur', function () {
 (function init() {
   try {
     var raw = sessionStorage.getItem('np_session');
-    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.lastOkAt = Date.now(); } }
+    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.kbRoom = !!s.kbRoom; S.lastOkAt = Date.now(); } }
   } catch (e) {}
   wsEnsure();
   render();
