@@ -1588,12 +1588,17 @@ function wsEnsure() {
       // server-offset, watchdog stamp, render. The push-freshness stamp
       // is separate: only a real pushed state proves the socket lives.
       var gapNow = Date.now();
-      if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapH.push(gapNow - S.lastStateAt); if (S._gapH.length > 20) S._gapH.shift(); }
+      // Round 57: during local play the pushed states belong to the
+      // idle server room, not to the game on screen — recording their
+      // (multi-second) gaps poisons the render-delay history the
+      // local mirror is then judged by. The poll handler already
+      // gates on !S.localActive; the socket handler now does too.
+      if (!S.localActive && S.lastStateAt) { S._gapH = S._gapH || []; S._gapH.push(gapNow - S.lastStateAt); if (S._gapH.length > 20) S._gapH.shift(); }
       // WS-only gap history: the poll fallback (120 ms in play) also
       // feeds _gapH, so the mixed history cannot tell whether the
       // socket itself delivers at tick rate. The render buffer and
       // the meter read the socket's own cadence when it has samples.
-      if (S.lastWsAt) { S._gapWs = S._gapWs || []; S._gapWs.push(gapNow - S.lastWsAt); if (S._gapWs.length > 20) S._gapWs.shift(); }
+      if (!S.localActive && S.lastWsAt) { S._gapWs = S._gapWs || []; S._gapWs.push(gapNow - S.lastWsAt); if (S._gapWs.length > 20) S._gapWs.shift(); }
       S._lastSrc = 'ws';
       S.lastStateAt = gapNow;
       S.lastWsAt = gapNow;
@@ -3982,6 +3987,23 @@ function rafLoop(ts) {
     // Ballistic movers keep a short delay (capped where rt is
     // computed): their extrapolation is exact, so they stay current.
     if (rDelayT < 75) rDelayT = 75;
+    // Round 57: LOCAL play must never read the network gap history.
+    // The mirror's snapshots arrive on the local tick (62.5 ms,
+    // metronomic), but the history is written by the server room's
+    // channel: slow lobby polls before the match, and — on the live
+    // site — rare WS pushes of an idle server room during the match
+    // (the WS handler recorded gaps even while ignoring the view).
+    // A few multi-second "gaps" push the p90 target to the 240 ms
+    // cap; with the render clock 240 ms behind, rt falls three
+    // anchor windows into the past and every non-predicted mover
+    // HOLDS for 3 of 4 frames then jumps a full tick — motion in
+    // 16 Hz steps at a clean 60 fps (measured: xe-tank bot frozen
+    // 175/240 frames, every move a full-tick step; day-ra in the
+    // same session, history still short, rendered at delay 75 and
+    // moved 239/240 frames). Local delay is the floor, snapped not
+    // glided: the glide's 2 ms/frame would leave ~1.4 s of stepping
+    // at every match start.
+    if (S.localActive) rDelayT = 75;
     // Round 35 note: local play keeps this same gap-driven delay
     // (its history is empty, so the delay is 0 and movers render at
     // the newest anchor). A fixed one-tick local delay was tried
@@ -3993,7 +4015,7 @@ function rafLoop(ts) {
     // frame): the rolling median steps as samples enter and leave,
     // and a stepping delay makes the render clock wobble, which is
     // visible as judder all by itself.
-    if (S._rDelayCur === undefined) S._rDelayCur = rDelayT;
+    if (S._rDelayCur === undefined || S.localActive) S._rDelayCur = rDelayT;
     else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
     else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
     var rt = nowS - (e.bal ? Math.min(S._rDelayCur, 25) : S._rDelayCur); // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32); Round 52: ballistic movers cap the delay at 25 ms (see the floor note above)
