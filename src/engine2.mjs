@@ -1131,7 +1131,12 @@ function simulateDodgeTick(room) {
     const airborne = (b.air || 0) > 0;
     const hit = g.lasers.some((L) => {
       if (L.state !== 'fire') return false;
-      const inLine = L.axis === 'h' ? Math.abs(b.y - L.pos) < LASER_HIT : Math.abs(b.x - L.pos) < LASER_HIT;
+      // Round 63 (user: contact must match the picture): the hit
+      // band is the beam's half-thickness PLUS the blob's body
+      // radius — the same +0.45 the bot brain already respects at
+      // line ~959 — so a life is lost exactly when the light
+      // touches the character's picture, not its centre point.
+      const inLine = L.axis === 'h' ? Math.abs(b.y - L.pos) < LASER_HIT + 0.45 : Math.abs(b.x - L.pos) < LASER_HIT + 0.45;
       if (!inLine) return false;
       return L.kind === 'low' ? !airborne : airborne;
     });

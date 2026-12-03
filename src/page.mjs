@@ -126,6 +126,9 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 .tlp.sel.red { color: #B3122F; }
 button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .lpanel .tlbtns { display: flex; gap: 6px; margin-top: 5px; pointer-events: auto; }
+.lpanel.tlwide { width: 512px; max-width: 96vw; }
+.tlhand { display: flex; flex-wrap: nowrap; gap: 3px; margin: 3px 0; }
+.tlhand .tlp { flex: 1 1 0; min-width: 0; margin: 0; padding: 6px 0; text-align: center; font-size: 16.5px; white-space: nowrap; overflow: hidden; }
 .aimrow { display: flex; gap: 4px; align-items: center; margin-top: 4px; flex-wrap: wrap; pointer-events: auto; }
 .aimrow .alab { font-weight: 800; min-width: 30px; }
 .aimbtn { pointer-events: auto; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; border-radius: 8px; padding: 4px 9px; font-weight: 800; font-size: 14px; cursor: pointer; font-family: 'Baloo 2', cursive; line-height: 1.15; }
@@ -158,7 +161,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .chcoord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; }
 .chcoord.rk { left: 2px; top: 1px; } .chcoord.fl { right: 3px; bottom: 1px; }
 .chsq.lite .chcoord { color: #769656; } .chsq.dark .chcoord { color: #EEEED2; }
-.chside { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; }
+.chside { flex: 0 0 264px; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; }
 .chside h3 { margin: 0 0 8px; font-size: 17px; }
 .chcap { font-size: 25px; letter-spacing: 1px; min-height: 30px; }
 .chcap .chpc { font-size: 25px; }
@@ -361,6 +364,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .afrog.carry svg { filter: none; }
 .fcrate { position: absolute; width: 3.75%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; transition: left .18s linear, top .18s linear; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #8A5518; border: 3px solid #E8B96A; border-radius: 8px; }
 .artwrap { position: absolute; inset: 0; }
+.artwrap.cgbg { background: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-can-goc.webp") center / cover no-repeat; }
 .artwrap svg { width: 100%; height: 100%; display: block; }
 .boomflash { position: absolute; border-radius: 50%; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); background: rgba(255,180,80,.8); width: 13%; padding-top: 13%; opacity: .85; animation: boomPop .5s ease-out; }
 @keyframes boomPop { from { width: 4%; padding-top: 4%; opacity: 1; } to { width: 19%; padding-top: 19%; opacity: 0; } }
@@ -438,8 +442,11 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .alaser.high.warn i { background: repeating-linear-gradient(45deg, #B565FF 0 10px, rgba(181,101,255,.25) 10px 20px); }
 .alaser.fire { opacity: 1; }
 @keyframes laserBlink { 50% { opacity: .12; } }
-.ablob.air svg { transform: scale(1.3) translateY(-7px); }
-.ablob.air::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 44px; height: 9px; transform: translateX(-50%); background: rgba(0,0,0,.4); border-radius: 50%; }
+.ablob.air.air svg, .ablob.air.air .mascotimg { transform: translateY(-26px) scale(1.1); }
+.ablob.air::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 48px; height: 10px; transform: translateX(-50%); background: rgba(0,0,0,.48); border-radius: 50%; }
+.alaser .alab { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 16px; padding: 3px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none; z-index: 3; }
+.alaser.low .alab { background: rgba(178, 24, 38, .92); }
+.alaser.high .alab { background: rgba(96, 32, 168, .92); }
 .rope { position: relative; height: 40px; border-radius: 999px; margin: 16px 0;
   background: linear-gradient(90deg, #4FA8E8 0 50%, #F77FB0 50% 100%); box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
 .rope .mid { position: absolute; left: 50%; top: -6px; bottom: -6px; width: 4px; background: #fff; transform: translateX(-50%); border-radius: 2px; }
@@ -527,6 +534,25 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .pfield .astar.gold { font-size: 22px; }
 .pfield .acrown svg { width: 27px; height: 27px; }
 .pfield .tgem { font-size: 13px; }
+/* Round 64 (user: a fitting mechanism for each setup — every
+   player on their OWN machine): a joined player on a wide screen
+   gets desktop-sized movers on their field instead of phone-sized
+   ones floating in a big arena. render() toggles #app.deskplay. */
+#app.deskplay .pfield .ablob svg { width: 46px; height: 46px; }
+#app.deskplay .pfield .mascotimg { width: 48px; height: 48px; }
+#app.deskplay .pfield .afrog svg { width: 48px; height: 48px; }
+#app.deskplay .pfield .achar svg { width: 42px; height: 42px; }
+#app.deskplay .pfield .aname { font-size: 13px; padding: 1px 8px; }
+#app.deskplay .pfield .alives { font-size: 12px; }
+#app.deskplay .pfield .aball { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+#app.deskplay .pfield .ashell { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
+#app.deskplay .pfield .aslime { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+#app.deskplay .pfield .aslime.big { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+#app.deskplay .pfield .abomb { font-size: 24px; }
+#app.deskplay .pfield .astar { font-size: 26px; }
+#app.deskplay .pfield .astar.gold { font-size: 36px; }
+#app.deskplay .pfield .acrown svg { width: 44px; height: 44px; }
+#app.deskplay .pfield .tgem { font-size: 20px; }
 .aring.danger { border-color: #FF4757; border-width: 5px; }
 .apillar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #4A3220; border: 4px solid #2A1A10; aspect-ratio: 1; z-index: 1; pointer-events: none; }
 /* FLAT: ringPulse removed — danger ring is a thicker solid border now. */
@@ -2248,6 +2274,10 @@ function hostHTML(v) {
     for (var liT = 0; liT < v.players.length; liT++) if (v.players[liT].local) kbLocT++;
     if (kbLocT < 4) for (var fsT = 2; fsT <= 12; fsT++) if (!playerOf(v, fsT)) { kbFreeT = fsT; break; }
     var canKbT = !('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches);
+    // Round 64: the lobby tells each setup its own next step.
+    if (S.phoneMode) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">🌐 Phòng online: gửi link ở trên cho bạn bè — họ mở link trên máy của họ là thấy sân chơi và chơi ngay, ở đâu cũng được.</p>';
+    else if (S.hostKb) h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">⌨️ Chơi chung một máy: thêm người ở các thẻ ghế phía dưới — mỗi người một bộ phím riêng.</p>';
+    else h += '<p class="center baloo" style="margin:12px 0 0;font-size:17px">📺 Bạn bè ngồi cùng phòng: mở Nảy Party trên điện thoại, nhập mã 6 số ở trên là vào làm tay cầm.</p>';
     h += '<div style="border:3px solid #58C472;border-radius:16px;padding:10px 12px;margin:12px 0 4px;background:rgba(88,196,114,.10)">';
     h += '<div class="center baloo" style="font-size:19px;margin-bottom:8px">🎮 Chủ phòng cũng chơi — chọn cách chơi của bạn</div>';
     h += '<p class="center" style="margin:0">';
@@ -2656,7 +2686,7 @@ function hostStage(v) {
         legalC = lvC.myLegal || [];
       }
     }
-    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,76vh,880px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
+    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,82vh,940px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
   } else if (g.id === 'tien-len') {
     if (g.phase === 'tlWin' && g.winner) {
       var winT = playerOf(v, g.winner);
@@ -2756,22 +2786,17 @@ function hostStage(v) {
     if (g.suddenDeath) h += '<span class="scorechip" style="background:#C0392B;color:#fff">☠️ GIỜ TỬ THẦN — mỗi lượt −5 HP!</span>';
     h += '</div>';
     if (g.phase === 'aim') h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
-    h += '<div class="afield art" id="afield"><div class="artwrap"><svg viewBox="0 0 320 180" preserveAspectRatio="none">';
+    h += '<div class="afield art" id="afield"><div class="artwrap cgbg"><svg viewBox="0 0 320 180" preserveAspectRatio="none">';
     // Round 62: Gunny-style scene (user: the cannon game must look
-    // like Gunny) — bright sky, sun, clouds, layered hills, a dirt
-    // body with a grass rim, and little gunner tanks with faces
-    // instead of the old flat green slab + lollipop circles.
+    // like Gunny) — a dirt body with a grass rim and little gunner
+    // tanks with faces instead of the old flat green slab +
+    // lollipop circles. Round 63: the scenery behind the dirt is
+    // the user's Canva Pro landscape (castle hill, lake, windmills)
+    // on .artwrap.cgbg — the SVG paints no sky of its own any more.
     h += '<defs>'
-      + '<linearGradient id="cgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB6F2"/><stop offset=".62" stop-color="#AEE3FB"/><stop offset="1" stop-color="#E3F7FF"/></linearGradient>'
       + '<linearGradient id="cgDirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C68A4B"/><stop offset=".25" stop-color="#B57A3E"/><stop offset="1" stop-color="#8A5A28"/></linearGradient>'
       + '<linearGradient id="cgGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93D967"/><stop offset="1" stop-color="#57A83B"/></linearGradient>'
       + '</defs>';
-    h += '<rect x="0" y="0" width="320" height="180" fill="url(#cgSky)"/>';
-    h += '<circle cx="284" cy="24" r="14" fill="#FFE066" opacity=".35"/><circle cx="284" cy="24" r="9.5" fill="#FFE873"/>';
-    var cloud62 = function (ccx, ccy, cs, cop) { return '<g fill="#FFFFFF" opacity="' + cop + '"><ellipse cx="' + ccx + '" cy="' + ccy + '" rx="' + (13 * cs) + '" ry="' + (5.2 * cs) + '"/><ellipse cx="' + (ccx - 7 * cs) + '" cy="' + (ccy + 1.4 * cs) + '" rx="' + (8 * cs) + '" ry="' + (3.8 * cs) + '"/><ellipse cx="' + (ccx + 7.5 * cs) + '" cy="' + (ccy + 1.2 * cs) + '" rx="' + (9 * cs) + '" ry="' + (4.2 * cs) + '"/></g>'; };
-    h += cloud62(52, 24, 1, .95) + cloud62(150, 14, .75, .9) + cloud62(228, 36, .9, .85) + cloud62(96, 44, .55, .65);
-    h += '<path d="M0 128 Q 52 104 108 122 T 224 118 T 320 126 L320 180 L0 180 Z" fill="#9ED07E" opacity=".5"/>';
-    h += '<path d="M0 146 Q 64 124 132 140 T 262 138 T 320 144 L320 180 L0 180 Z" fill="#79BE57" opacity=".5"/>';
     // Terrain as corner-point ramps (smooth Gunny hills) instead of
     // per-column steps; tanks are placed from their engine y, so a
     // ramp never floats one.
@@ -3170,6 +3195,7 @@ function render() {
   // (2026-11-27). playhud stays field-only: it is a layout mode for
   // the big arena, not an effects mode.
   if (app.classList) app.classList.toggle('perf', !!(v.phase === 'playing' && v.game));
+  if (app.classList) app.classList.toggle('deskplay', !!(S.role === 'player' && window.innerWidth >= 1100));
   var sig = viewSig(v);
   if (sig === S.sig) return;
   var transplant = null;
@@ -3570,8 +3596,13 @@ function syncLasers(lasers) {
     if (n._lk !== key) {
       n._lk = key;
       n.className = 'alaser ' + L.axis + ' ' + L.kind + ' ' + L.state + (L.track ? ' track' : '');
-      if (L.kind === 'high' && !n._kids) { n.innerHTML = '<i></i><i></i>'; n._kids = 1; }
-      if (L.kind === 'low' && n._kids) { n.innerHTML = ''; n._kids = 0; }
+      // Round 63 (user: cannot tell when to jump): during the warn
+      // window every beam carries its own instruction pill — the
+      // decision no longer depends on reading colour/shape alone.
+      var kids = L.kind === 'high' ? '<i></i><i></i>' : '';
+      if (L.state === 'warn') kids += '<span class="alab">' + (L.kind === 'low' ? '⬆ NHẢY!' : '⬇ ĐỨNG YÊN') + '</span>';
+      n.innerHTML = kids;
+      n._kids = L.kind === 'high' ? 1 : 0;
       n._thick = L.state === 'warn' ? 0.35 : 2.0; // fire thickness == the exact hit band (2 x LASER_HIT)
     }
     // Position writes run on EVERY apply, not only on class change:
@@ -4664,14 +4695,18 @@ function homeHTML() {
   h += '<div class="card center" style="margin-top:14px">';
   h += '<img class="mascot" alt="" src="' + ART + 'mascot-nay-party.webp" onerror="this.remove()">';
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
-  h += '<p class="tagline">Game tiệc trên màn hình lớn — điện thoại là tay cầm</p>';
-  h += '<p><button class="btn blue" data-cmd="create" style="font-size:23px">Mở trên màn hình lớn (TV)</button></p>';
-  if (!('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches)) h += '<p><button class="btn green" data-cmd="createKb" style="font-size:20px">⌨️ Mở màn hình lớn & chủ phòng chơi bằng bàn phím</button></p>';
+  h += '<p class="tagline">Chọn cách chơi hợp với nhóm của bạn:</p>';
+  h += '<p><button class="btn blue" data-cmd="create" style="font-size:23px">📺 Chung một màn hình — mỗi người một điện thoại</button></p>';
+  h += '<p class="muted" style="margin:2px 0 6px">Màn hình này là sân chơi, điện thoại của mỗi người là tay cầm — nhập mã 6 số trên điện thoại để vào.</p>';
+  if (!('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches)) {
+    h += '<p><button class="btn green" data-cmd="createKb" style="font-size:21px">⌨️ Chung một máy — mỗi người một bộ phím</button></p>';
+    h += '<p class="muted" style="margin:2px 0 0">Tất cả ngồi quanh máy này, tối đa 4 người chơi bằng bàn phím, thêm Máy cho đủ đội.</p>';
+  }
   h += '</div>';
-  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">📱 Tạo phòng chơi trên điện thoại</h2>';
-  h += '<p class="muted" style="margin:4px 0">Không cần TV — chơi ngay trên điện thoại, gửi link mời bạn bè.</p>';
+  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">🌐 Mỗi người một máy</h2>';
+  h += '<p class="muted" style="margin:4px 0">Ở xa nhau cũng chơi được: tạo phòng rồi gửi link — bạn bè mở link trên máy hoặc điện thoại của họ, thấy sân chơi ngay trên máy của mình.</p>';
   h += '<p><input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center"></p>';
-  h += '<p><button class="btn green" data-cmd="createPhone" style="font-size:22px">Tạo phòng điện thoại</button></p></div>';
+  h += '<p><button class="btn green" data-cmd="createPhone" style="font-size:22px">Tạo phòng online</button></p></div>';
   var rec = npRecents();
   if (rec.length) {
     h += '<div class="card center" style="margin-top:16px"><h3 style="margin:0 0 8px">Phòng gần đây của máy này</h3><p style="margin:0">';
@@ -6310,7 +6345,7 @@ function lkPanelBody(v, seat) {
     // toggles the same st.tlSel the keyboard cursor drives, and the
     // action row below plays/passes with the mouse too. Keyboard
     // play (cursor + A/B/X) keeps working alongside.
-    th += '<div class="lpline">';
+    th += '<div class="tlhand">';
     for (var tci = 0; tci < handL.length; tci++) {
       var tcd = handL[tci];
       th += '<button class="tlp' + (tlCardRed(tcd) ? ' red' : '') + (stl.tlSel.indexOf(tcd) >= 0 ? ' sel' : '') + (tci === stl.tlCur ? ' cur' : '') + '" data-cmd="lkTlCard" data-seat="' + seat + '" data-i="' + tcd + '">' + tlCardLabel(tcd) + '</button>';
@@ -6417,7 +6452,7 @@ function lkLocalizeKeys(html, scheme) {
 function lkPanelHTML(v, loc, idx) {
   var p = playerOf(v, loc.seat);
   var sc = LK_SCHEMES[loc.scheme || 0] || LK_SCHEMES[0];
-  var h = '<div class="lpanel lp' + idx + (lkOptions(v, loc.seat) ? ' needpick' : '') + '">';
+  var h = '<div class="lpanel lp' + idx + (lkOptions(v, loc.seat) ? ' needpick' : '') + (v.game && v.game.id === 'tien-len' ? ' tlwide' : '') + '">';
   h += '<div class="lphead"><span class="lpdot" style="background:' + (COLORS[p ? p.color : 'blue'] || '#888888') + '"></span><b>' + esc(p ? p.name : '') + '</b><span class="lpscheme">' + esc(sc.name) + '</span></div>';
   h += lkLocalizeKeys(lkPanelBody(v, loc.seat), loc.scheme);
   return h + '</div>';
