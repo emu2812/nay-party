@@ -677,6 +677,13 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .mascot { width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto 2px; animation: mascotbob 1.5s ease-in-out infinite; }
 @keyframes mascotbob { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-13px) scale(.97, 1.03); } 55% { transform: translateY(0) scale(1.04, .94); } 70% { transform: translateY(-5px) scale(1, 1); } }
 .lobbybanner { height: 168px; border-radius: 24px; margin-top: 18px; background-size: cover; background-position: center; }
+.modegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+@media (max-width: 560px) { .modegrid { grid-template-columns: 1fr; } }
+.modetile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 10px 13px; border-radius: 20px; border: 3px solid #EBD9BE; background: #FFF9EF; cursor: pointer; font-family: inherit; text-align: center; width: 100%; }
+.modetile:active { transform: scale(.98); }
+.modetile .mt-ic { font-size: 32px; line-height: 1; }
+.modetile .mt-t { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 19px; color: #4A3220; }
+.modetile .mt-d { font-size: 13px; color: #96795A; line-height: 1.35; }
 .wolfportrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid rgba(255,255,255,.7); background: #fff; display: block; margin: 8px auto 2px; }
 .wolfportrait.sm { width: 68px; height: 68px; }
 .wseatport { position: absolute; top: 32px; left: 50%; margin-left: 10px; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #FFF3DC; background: #fff; }
@@ -4839,21 +4846,17 @@ function homeHTML() {
   h += '<div class="card center" style="margin-top:14px">';
   h += '<img class="mascot" alt="" src="' + ART + 'mascot-nay-party.webp" onerror="this.remove()">';
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
-  h += '<p class="tagline">Chọn cách chơi hợp với nhóm của bạn:</p>';
-  h += '<p><button class="btn blue" data-cmd="create" style="font-size:23px">📺 Chung một màn hình — mỗi người một điện thoại</button></p>';
-  h += '<p class="muted" style="margin:2px 0 6px">Màn hình này là sân chơi, điện thoại của mỗi người là tay cầm — nhập mã 6 số trên điện thoại để vào.</p>';
+  h += '<p class="tagline">Tạo phòng mới — chạm vào 1 trong 4 cách chơi:</p>';
+  h += '<div class="modegrid">';
+  h += '<button class="modetile" data-cmd="create"><span class="mt-ic">📺</span><span class="mt-t">Màn hình chung</span><span class="mt-d">Máy này làm sân chơi, điện thoại của mỗi người làm tay cầm</span></button>';
   if (!('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches)) {
-    h += '<p><button class="btn green" data-cmd="createKb" style="font-size:21px">⌨️ Chung một máy — mỗi người một bộ phím</button></p>';
-    h += '<p class="muted" style="margin:2px 0 0">Tất cả ngồi quanh máy này, tối đa 4 người chơi bằng bàn phím, thêm Máy cho đủ đội.</p>';
+    h += '<button class="modetile" data-cmd="createKb"><span class="mt-ic">⌨️</span><span class="mt-t">Chung một máy</span><span class="mt-d">Tất cả quanh máy này, mỗi người một bộ phím (tối đa 4)</span></button>';
   }
+  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">🌐</span><span class="mt-t">Mỗi người một máy</span><span class="mt-d">Gửi link — bạn bè chơi ngay trên máy của họ</span></button>';
+  h += '<button class="modetile" data-cmd="createMix"><span class="mt-ic">🔀</span><span class="mt-t">Giao thoa</span><span class="mt-d">Trộn cả 3 cách — ai vào phòng cũng tự chọn cách của mình</span></button>';
   h += '</div>';
-  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">🌐 Mỗi người một máy</h2>';
-  h += '<p class="muted" style="margin:4px 0">Ở xa nhau cũng chơi được: tạo phòng rồi gửi link — bạn bè mở link trên máy hoặc điện thoại của họ, thấy sân chơi ngay trên máy của mình.</p>';
-  h += '<p><input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center"></p>';
-  h += '<p><button class="btn green" data-cmd="createPhone" style="font-size:22px">Tạo phòng online</button></p></div>';
-  h += '<div class="card center" style="margin-top:16px"><h2 style="margin:0 0 8px">🔀 Giao thoa cả 3 cách</h2>';
-  h += '<p class="muted" style="margin:4px 0">Một phòng trộn mọi cách chơi: có màn hình chung, có người chơi bằng phím ngay trên máy này, có người ở xa chơi trên máy của họ — ai vào phòng cũng tự chọn cách chơi của mình.</p>';
-  h += '<p><button class="btn purple" data-cmd="createMix" style="font-size:22px">Tạo phòng giao thoa</button></p></div>';
+  h += '<p style="margin:12px 0 0"><span class="small muted">Tên của bạn (khi tạo phòng online):</span> <input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center;width:min(300px,80%)"></p>';
+  h += '</div>';
   var rec = npRecents();
   if (rec.length) {
     h += '<div class="card center" style="margin-top:16px"><h3 style="margin:0 0 8px">Phòng gần đây của máy này</h3><p style="margin:0">';
@@ -4861,7 +4864,7 @@ function homeHTML() {
     h += '</p></div>';
   }
   h += '<div class="card center" id="joinCard" style="margin-top:16px"><h2 style="margin:0 0 8px">🚪 Vào phòng có sẵn</h2>';
-  h += '<p class="muted" style="margin:4px 0">Nhập mã phòng 6 số, rồi chọn cách BẠN chơi:</p>';
+  h += '<p class="muted" style="margin:4px 0">Nhập mã 6 số của phòng:</p>';
   h += '<div class="digits">';
   for (var i = 0; i < 6; i++) h += '<input class="digit" id="d' + i + '" type="tel" maxlength="1" inputmode="numeric">';
   h += '</div>';

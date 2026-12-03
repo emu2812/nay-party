@@ -3600,7 +3600,10 @@ async function main() {
     const pmHome = await call('GET', '/');
     // Round 64 relabelled the button "Tạo phòng online" when the
     // home screen became the 3-setup picker (user-ordered).
-    assert(pmHome.text.indexOf('data-cmd="createPhone"') >= 0 && pmHome.text.indexOf('Tạo phòng online') >= 0
+    // Round 71 (user-ordered home declutter): the create actions
+    // became mode tiles — the online tile is labelled
+    // "Mỗi người một máy" and still carries data-cmd="createPhone".
+    assert(pmHome.text.indexOf('data-cmd="createPhone"') >= 0 && pmHome.text.indexOf('Mỗi người một máy') >= 0
       && pmHome.text.indexOf('id="pmName"') >= 0,
       'phone mode: the served page ships the phone-room creation card');
     assert(pmHome.text.indexOf('function npSaveRecent(') >= 0 && pmHome.text.indexOf('data-cmd="recent"') >= 0
