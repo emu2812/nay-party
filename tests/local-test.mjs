@@ -3598,7 +3598,9 @@ async function main() {
   console.log('Audit Y: phone mode — hostSeat, myView, invite-link plumbing');
   {
     const pmHome = await call('GET', '/');
-    assert(pmHome.text.indexOf('data-cmd="createPhone"') >= 0 && pmHome.text.indexOf('Tạo phòng chơi trên điện thoại') >= 0
+    // Round 64 relabelled the button "Tạo phòng online" when the
+    // home screen became the 3-setup picker (user-ordered).
+    assert(pmHome.text.indexOf('data-cmd="createPhone"') >= 0 && pmHome.text.indexOf('Tạo phòng online') >= 0
       && pmHome.text.indexOf('id="pmName"') >= 0,
       'phone mode: the served page ships the phone-room creation card');
     assert(pmHome.text.indexOf('function npSaveRecent(') >= 0 && pmHome.text.indexOf('data-cmd="recent"') >= 0

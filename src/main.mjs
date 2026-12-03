@@ -34,6 +34,13 @@ export default {
         }
         if (!code) return fail('Không tạo được phòng, thử lại nhé.', 500);
         const room = newRoom(code, makeToken());
+        // Round 65: how the room is played — 'tv' (default: a big
+        // screen hosts, phones are controllers) or 'none' (online:
+        // everyone plays on their own device, there IS no TV).
+        // Player-facing guidance reads room.screen and never tells
+        // an online player to "watch the TV".
+        const cbody = await request.clone().json().catch(() => null);
+        if (cbody && cbody.screen === 'none') room.screen = 'none';
         await saveRoom(env, room);
         return json({ ok: true, code, hostToken: room.hostToken });
       }

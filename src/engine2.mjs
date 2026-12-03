@@ -6073,7 +6073,7 @@ function buildView(room, role, seat) {
     gap = { topSeat: st[0], secondSeat: st[1], diff: liveScore(room, playerAt(room, st[0])) - liveScore(room, playerAt(room, st[1])) };
   }
   const view = {
-    ok: true, serverNow: t, code: room.code, phase: room.phase, guide: room.guide || null, localPlay: room.localPlay ? true : undefined, players, standings: st, gap,
+    ok: true, serverNow: t, code: room.code, phase: room.phase, guide: room.guide || null, localPlay: room.localPlay ? true : undefined, screen: room.screen || 'tv', players, standings: st, gap,
     bubble: room.bubble && room.bubble.until > t ? { seat: room.bubble.seat, text: room.bubble.text } : null,
     // The 25-game catalog is chooser furniture (lobby/choosing and the
     // results/podium/final screens that lead back to it). During play

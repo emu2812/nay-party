@@ -958,6 +958,10 @@ function el(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
 function fmt(n) { var s = String(Math.round(Math.abs(n))); var out = ''; while (s.length > 3) { out = '.' + s.slice(-3) + out; s = s.slice(0, -3); } return (n < 0 ? '-' : '') + s + out; }
 function playerOf(v, seat) { for (var i = 0; i < v.players.length; i++) if (v.players[i].seat === seat) return v.players[i]; return null; }
+// Round 65: an online room (created from "Mỗi người một máy") has
+// no big screen at all — player-facing text must not send anyone
+// to "the TV" there. Rooms with a host screen keep the TV wording.
+function noTV(v) { return !!v && v.screen === 'none'; }
 function gameMeta(v, id) { if (!v || !v.games) return null; for (var i = 0; i < v.games.length; i++) if (v.games[i].id === id) return v.games[i]; return null; }
 function seatLocked(gm, n) { return !!gm && ((gm.min && n < gm.min) || (gm.max && n > gm.max)); }
 function toast(msg) { var t = el('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 3200); }
@@ -1801,7 +1805,11 @@ function guideHTML(v, isHost) {
       h += '<p style="margin:6px 0">⌨️ <b>' + esc(gp.name) + '</b> (' + esc((LK_SCHEMES[gp.scheme || 0] || {}).name || '') + '): ' + esc(lkSeatKb(gid, gp.seat, v, gp.scheme || 0)) + '</p>';
     });
   } else if (gd.kb) h += '<p style="margin:6px 0">⌨️ <b>Bàn phím:</b> ' + esc(gd.kb) + '</p>';
-  if (gd.phone) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
+  // Round 65: the phone line is guidance for phone players —
+  // in a room where everyone present sits at this machine's
+  // keyboards (and nobody plays from a phone) it is noise.
+  var anyPhoneGd = (v.players || []).some(function (gp) { return gp.type === 'human' && !gp.local; });
+  if (gd.phone && (anyPhoneGd || !localsGd.length)) h += '<p style="margin:6px 0">📱 <b>Điện thoại:</b> ' + esc(gd.phone) + '</p>';
   if (gd.mouse) h += '<p style="margin:6px 0">🖱️ <b>Chuột (ghế phím 1):</b> ' + esc(gd.mouse) + '</p>';
   if (gd.tips) for (var ti = 0; ti < gd.tips.length; ti++) h += '<p style="margin:6px 0">★ ' + esc(gd.tips[ti]) + '</p>';
   h += '</div>';
@@ -2265,7 +2273,7 @@ function hostHTML(v) {
   if ((v.phase === 'lobby' || v.phase === 'choosing') && v.guide) return h + guideHTML(v, true);
   if (v.phase === 'lobby' || v.phase === 'choosing') {
     h += '<div class="card"><div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 54) + blobSVG('pink', 'cuoi', 54) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
-    h += '<p class="center tagline">Mở Nảy Party trên điện thoại, nhập mã phòng:</p>';
+    h += '<p class="center tagline">' + (S.phoneMode ? 'Mã phòng của bạn — bạn bè nhập mã này trên máy của họ, hoặc mở link ở dưới:' : 'Mở Nảy Party trên điện thoại, nhập mã phòng:') + '</p>';
     h += '<div class="codeboxes">';
     for (var i = 0; i < v.code.length; i++) h += '<div class="codebox">' + esc(v.code[i]) + '</div>';
     h += '</div>';
@@ -3030,7 +3038,7 @@ function podiumHTML(v, isHost) {
   for (var j = 0; j < v.standings.length; j++) { var q = playerOf(v, v.standings[j]); h += '<div class="rrow"><b>' + (j + 1) + '</b>' + blobSVG(q.color, q.mood, 32) + ' ' + esc(q.name) + '<span class="pts">' + fmt(q.score) + '</span></div>'; }
   h += '</div>';
   if (isHost) h += '<p class="center" style="margin-top:14px"><button class="btn green" data-cmd="replay">Chơi lại game này</button> <button class="btn blue" data-cmd="toChoosing">Chọn game khác</button> <button class="btn pink" data-cmd="finish">Kết thúc</button></p>';
-  else h += '<p class="center muted">Đợi màn hình lớn…</p>';
+  else h += '<p class="center muted">' + (noTV(v) ? 'Đợi chủ phòng…' : 'Đợi màn hình lớn…') + '</p>';
   return h + '</div>';
 }
 function finalHTML(v, isHost) {
@@ -4730,7 +4738,7 @@ function playerHTML(v) {
   if (v.phase === 'lobby' || v.phase === 'choosing') {
     h += '<div class="card center"><span class="blobbob">' + blobSVG(me ? me.color : 'blue', 'reo', 120) + '</span>';
     h += '<h2 style="margin:6px 0">' + esc(me ? me.name : '') + ' đã vào phòng!</h2>';
-    h += '<p class="muted">Đợi màn hình lớn chọn game… Trong phòng đang có:</p><p>';
+    h += '<p class="muted">' + (noTV(v) ? 'Đợi chủ phòng chọn game…' : 'Đợi màn hình lớn chọn game…') + ' Trong phòng đang có:</p><p>';
     for (var i = 0; i < v.players.length; i++) { var p = v.players[i]; h += '<span class="chip' + (p.type === 'bot' ? ' hot' : ' cool') + '">' + esc(p.name) + (p.type === 'bot' ? ' (Máy)' : '') + '</span>'; }
     h += '</p></div>';
     return h;
@@ -4812,6 +4820,44 @@ function pfieldHTML(v, g) {
   h += '</div>';
   return h;
 }
+// Round 65: the online cannon player's own battlefield. In a
+// no-TV room the player view used to show only buttons and told
+// the player to read the terrain and wind "on the TV" — which
+// does not exist there, so they aimed blind. This compact field
+// (same geometry as the host stage: heights, cannon positions,
+// aim dots, wind) is shown to no-TV players on their turn and
+// while waiting.
+function cgFieldHTML(v, g) {
+  if (!g || !g.heights || !g.cannons) return '';
+  var tops = '';
+  for (var ci = 0; ci < g.heights.length; ci++) { var hy = Math.round(((g.heights[ci] + 9) * 10) * 10) / 10; tops += (ci * 2) + ',' + hy + ' '; }
+  if (g.heights.length) tops += '320,' + Math.round(((g.heights[g.heights.length - 1] + 9) * 10) * 10) / 10 + ' ';
+  var s = '<div style="border-radius:14px;overflow:hidden;border:3px solid #7A4A21;background:url(' + ART + 'bg-can-goc.webp) center/cover no-repeat;margin:8px auto;max-width:560px">';
+  s += '<svg viewBox="0 0 320 180" preserveAspectRatio="none" style="display:block;width:100%">';
+  s += '<polygon points="0,180 ' + tops + '320,180" fill="#B57A3E"/>';
+  s += '<polyline points="' + tops + '" fill="none" stroke="#57A83B" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (g.aimDots && g.aimDots.length > 1) {
+    var dp = '';
+    for (var di = 0; di < g.aimDots.length; di++) dp += Math.round((g.aimDots[di].x + 16) * 10) + ',' + Math.round((g.aimDots[di].y + 9) * 10) + ' ';
+    s += '<polyline points="' + dp + '" fill="none" stroke="#FFF3A0" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 5"/>';
+  }
+  for (var seat in g.cannons) {
+    var c = g.cannons[seat]; if (!c || !c.alive) continue;
+    var cp = playerOf(v, +seat);
+    var col = COLORS[cp ? cp.color : 'blue'] || '#4FA8E8';
+    var cx = (c.x + 16) * 10, cy = (c.y + 9) * 10;
+    var rad = (c.angle || 45) * Math.PI / 180;
+    var bx = cx + c.face * Math.cos(rad) * 11, by = (cy - 6) - Math.sin(rad) * 11;
+    if (+seat === g.turn) s += '<circle cx="' + cx + '" cy="' + (cy - 3) + '" r="11" fill="none" stroke="#FFD93B" stroke-width="1.8" stroke-dasharray="3 2.4"/>';
+    s += '<line x1="' + cx + '" y1="' + (cy - 6) + '" x2="' + bx + '" y2="' + by + '" stroke="#26314A" stroke-width="3" stroke-linecap="round"/>';
+    s += '<circle cx="' + cx + '" cy="' + (cy - 3) + '" r="5.6" fill="' + col + '" stroke="#26314A" stroke-width="1.4"/>';
+    s += '<rect x="' + (cx - 8) + '" y="' + (cy - 14) + '" width="16" height="2.8" fill="rgba(0,0,0,.45)"/><rect x="' + (cx - 8) + '" y="' + (cy - 14) + '" width="' + Math.max(0, Math.min(16, c.hp * 0.16)) + '" height="2.8" fill="#58C472"/>';
+  }
+  if (g.shell) s += '<circle cx="' + ((g.shell.x + 16) * 10) + '" cy="' + ((g.shell.y + 9) * 10) + '" r="2.2" fill="#26314A"/>';
+  s += '<text x="314" y="13" text-anchor="end" font-size="10" font-weight="bold" fill="#123A5C">Gió: ' + (!g.wind ? '—' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</text>';
+  s += '</svg></div>';
+  return s;
+}
 function playerGame(v) {
   var g = v.game;
   var me = playerOf(v, S.seat);
@@ -4856,7 +4902,7 @@ function playerGame(v) {
     var myB = g.blobs ? g.blobs[S.seat] : null;
     if (g.phase === 'arena' || g.phase === 'dodge') {
       if (myB && !myB.alive) {
-        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>Xem TV đợi kết quả nhé…</p></div>';
+        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>' + (noTV(v) ? 'Đợi kết quả ngay tại đây nhé…' : 'Xem TV đợi kết quả nhé…') + '</p></div>';
       } else {
         h += '<div class="center baloo" style="font-size:20px">Mạng của bạn: <span id="mylives" style="color:#FFD7DE">' + (myB ? '❤'.repeat(myB.lives) : '') + '</span></div>';
         h += '<div class="padwrap">' + moveHTML(g.id) + abtnsHTML(g.id, g.id === 'ne-dan' ? 'NHẢY' : 'ĐẨY', 'Lướt') + '</div>';
@@ -4916,7 +4962,7 @@ function playerGame(v) {
     var myB2 = g.blobs ? g.blobs[S.seat] : null;
     if (g.phase === 'tank' || g.phase === 'bomber' || g.phase === 'defend') {
       if (myB2 && !myB2.alive) {
-        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>Xem TV đợi kết quả nhé…</p></div>';
+        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>' + (noTV(v) ? 'Đợi kết quả ngay tại đây nhé…' : 'Xem TV đợi kết quả nhé…') + '</p></div>';
       } else {
         if (g.id === 'thu-thanh') h += '<div class="center baloo" style="font-size:20px">💎 Pha lê: <span id="crystalhp2">' + (g.crystal ? g.crystal.hp : 10) + '</span>/10 · Đã hạ: <span id="killn2">' + (g.kills || 0) + '</span> slime</div>';
         else h += '<div class="center baloo" style="font-size:20px">Mạng của bạn: <span id="mylives" style="color:#FFD7DE">' + (myB2 ? '❤'.repeat(myB2.lives) : '') + '</span></div>';
@@ -4928,7 +4974,7 @@ function playerGame(v) {
     var myF = g.blobs ? g.blobs[S.seat] : null;
     if (g.phase === 'fight') {
       if (myF && !myF.alive) {
-        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>Xem TV đợi kết quả nhé…</p></div>';
+        h += '<div class="center"><div class="ko-big">K.O.!</div>' + orbSVG(me.color, 110, true) + '<div class="baloo" style="font-size:27px">Bạn đã bị loại!</div><p>' + (noTV(v) ? 'Đợi kết quả ngay tại đây nhé…' : 'Xem TV đợi kết quả nhé…') + '</p></div>';
       } else {
         h += '<div class="center baloo" style="font-size:20px">Mạng: <span id="mylives" style="color:#FFD7DE">' + (myF ? '♥'.repeat(Math.max(0, myF.lives)) : '') + '</span> · Sát thương: <span id="mydmg">' + (g.myDmg || 0) + '%</span></div>';
         h += '<div class="center baloo" style="font-size:19px">Vũ khí: ' + (myF && myF.wpn === 'sword' ? '🗡️ GƯƠM — A chém xa & đau, X chém cực mạnh' : myF && myF.wpn === 'gun' ? '🔫 SÚNG LỤC — còn ' + (myF.ammo || 0) + ' viên · A bắn · X loạt 3 viên' : myF && myF.wpn === 'shotgun' ? '💥 SÚNG TÁN — còn ' + (myF.ammo || 0) + ' viên · A bắn 3 viên đạn chùm' : myF && myF.wpn === 'heavy' ? '🚀 ĐẠI BÁC — còn ' + (myF.ammo || 0) + ' viên · A bắn đạn cực mạnh, giật lùi' : myF && myF.wpn === 'grenade' ? '🍍 LỰU ĐẠN — còn ' + (myF.ammo || 0) + ' quả · A ném, nổ diện rộng (trúng cả mình!)' : '✋ Tay không — nhặt vũ khí rơi trên sàn!') + '</div>';
@@ -4959,7 +5005,7 @@ function playerGame(v) {
       } else { var hnp = g.hunterSeat ? playerOf(v, g.hunterSeat) : null; h += '<div class="center baloo" style="font-size:23px">🏹 ' + esc(hnp ? hnp.name : '') + ' là Thợ Săn — đang nhắm phát bắn cuối cùng…</div>'; }
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 20000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     } else if (!g.myAlive) {
-      h += '<div class="center"><div class="ko-big">💀</div><div class="baloo" style="font-size:26px">Bạn đã chết — theo dõi tiếp nhé!</div><p>Xem mọi người bàn luận và bỏ phiếu trên TV. Vai của bạn sẽ được công bố khi game kết thúc.</p></div>';
+      h += '<div class="center"><div class="ko-big">💀</div><div class="baloo" style="font-size:26px">Bạn đã chết — theo dõi tiếp nhé!</div><p>' + (noTV(v) ? 'Xem mọi người bàn luận và bỏ phiếu ngay tại đây.' : 'Xem mọi người bàn luận và bỏ phiếu trên TV.') + ' Vai của bạn sẽ được công bố khi game kết thúc.</p></div>';
     } else if (g.phase === 'night') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 45000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       if (g.myRole === 'soi') {
@@ -5008,7 +5054,7 @@ function playerGame(v) {
           h += '<p class="center"><button class="btn pink" data-cmd="witchDone" style="font-size:21px">Xác nhận — đi ngủ</button></p>';
         }
       } else {
-        h += '<div class="center"><span class="blobbob">' + blobSVG(me.color, 'ngu', 100) + '</span><div class="baloo" style="font-size:24px">Bạn là dân làng — ngủ ngon nhé…</div><p>Đợi trời sáng trên TV.</p></div>';
+        h += '<div class="center"><span class="blobbob">' + blobSVG(me.color, 'ngu', 100) + '</span><div class="baloo" style="font-size:24px">Bạn là dân làng — ngủ ngon nhé…</div><p>' + (noTV(v) ? 'Đợi trời sáng nhé.' : 'Đợi trời sáng trên TV.') + '</p></div>';
       }
     } else if (g.phase === 'dawn') {
       if (g.dawnDeaths && g.dawnDeaths.length) {
@@ -5044,7 +5090,7 @@ function playerGame(v) {
     var turnP2 = g.turn ? playerOf(v, g.turn) : null;
     if (g.phase === 'ngWin') {
       var winP2 = g.winner ? playerOf(v, g.winner) : null;
-      h += '<div class="center"><div class="baloo" style="font-size:27px">🏆 ' + esc(winP2 ? winP2.name : '') + ' thắng!</div><p>Bạn về hạng theo tiến độ — xem bảng điểm trên TV nhé.</p></div>';
+      h += '<div class="center"><div class="baloo" style="font-size:27px">🏆 ' + esc(winP2 ? winP2.name : '') + ' thắng!</div><p>Bạn về hạng theo tiến độ — ' + (noTV(v) ? 'xem bảng điểm ngay tại đây nhé.' : 'xem bảng điểm trên TV nhé.') + '</p></div>';
     } else if (g.myTurn && g.phase === 'roll') {
       h += '<div class="center baloo" style="font-size:25px">🎲 LƯỢT CỦA BẠN!</div>';
       h += '<p class="center"><button class="btn pink" data-cmd="roll" style="font-size:26px;padding:18px 34px">THẢY XÚC XẮC</button></p>';
@@ -5065,7 +5111,7 @@ function playerGame(v) {
       h += '<div class="rows">';
       for (var mh = 0; mh < myHs.length; mh++) h += '<div class="rrow">🐴 Ngựa ' + (mh + 1) + '<span class="muted">' + (myHs[mh] === 0 ? 'đang trong chuồng' : myHs[mh] === 58 ? 'ĐÃ VỀ ĐÍCH 🏆' : myHs[mh] >= 52 ? 'đường về chuồng ' + (myHs[mh] - 51) + '/6' : 'ô ' + myHs[mh] + '/51') + '</span></div>';
       h += '</div>';
-      h += '<p class="center">Xem bàn cờ trên TV nhé!</p>';
+      h += '<p class="center">' + (noTV(v) ? 'Xem bàn cờ ngay tại đây nhé!' : 'Xem bàn cờ trên TV nhé!') + '</p>';
     }
   } else if (g.id === 'co-vua') {
     if (g.phase === 'chessEnd' && g.result) {
@@ -5088,7 +5134,7 @@ function playerGame(v) {
       h += '<div class="center"><div class="baloo" style="font-size:27px">🏆 ' + esc(winP9 ? winP9.name : '') + ' thắng!</div>'
         + (g.instantWin ? '<p class="baloo" style="font-size:20px;color:#FFC93D">⚡ TỚI TRẮNG — ' + (TL_IW_NAMES[g.instantWin.kind] || '') + '!</p>' : '')
         + (g.myRank ? '<p>Bạn về hạng ' + g.myRank + ' · +' + fmt(g.points[S.seat] || 0) + ' điểm</p>' : '')
-        + '<p>Xem bảng điểm trên TV nhé.</p></div>';
+        + '<p>' + (noTV(v) ? 'Xem bảng điểm ngay tại đây nhé.' : 'Xem bảng điểm trên TV nhé.') + '</p></div>';
     } else if (g.phase === 'cards') {
       if (g.table) {
         var tabP9 = playerOf(v, g.table.seat);
@@ -5098,7 +5144,7 @@ function playerGame(v) {
         h += '<div class="center baloo" style="font-size:18px">🃏 Bàn trống</div>';
       }
       if (g.myRank) {
-        h += '<div class="center baloo" style="font-size:24px">🏆 Bạn đã hết bài — về hạng ' + g.myRank + '!</div><p class="center">Xem mọi người đánh tiếp trên TV nhé…</p>';
+        h += '<div class="center baloo" style="font-size:24px">🏆 Bạn đã hết bài — về hạng ' + g.myRank + '!</div><p class="center">' + (noTV(v) ? 'Xem mọi người đánh tiếp ngay tại đây nhé…' : 'Xem mọi người đánh tiếp trên TV nhé…') + '</p>';
       } else {
         if (g.myTurn) {
           h += '<div class="center baloo" style="font-size:22px">' + (g.table ? '⚔️ LƯỢT CỦA BẠN — chọn bài để CHẶN!' : '👑 LƯỢT CỦA BẠN — bạn cầm cái, chọn bài để đánh!') + '</div>';
@@ -5148,10 +5194,11 @@ function playerGame(v) {
   } else if (g.id === 'can-goc') {
     var mc = g.myCannon;
     if (!mc || !mc.alive) {
-      h += '<div class="center"><div class="ko-big">💥</div><div class="baloo" style="font-size:26px">Pháo của bạn đã bị phá huỷ!</div><p>Xem mọi người căn góc trên TV, đợi kết quả nhé…</p></div>';
+      h += '<div class="center"><div class="ko-big">💥</div><div class="baloo" style="font-size:26px">Pháo của bạn đã bị phá huỷ!</div><p>' + (noTV(v) ? 'Đợi kết quả ngay tại đây nhé…' : 'Xem mọi người căn góc trên TV, đợi kết quả nhé…') + '</p></div>';
     } else if (g.phase === 'aim' && g.myTurn) {
       h += '<div class="center baloo" style="font-size:24px">🎯 LƯỢT CỦA BẠN! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
       h += '<div class="center baloo" style="font-size:27px">Góc: <span id="aimangle">' + mc.angle + '</span>° · Lực: <span id="aimpower">' + mc.power + '</span> · Hướng: ' + (mc.face > 0 ? '▶' : '◀') + '</div>';
+      if (noTV(v)) h += cgFieldHTML(v, g);
       h += '<div class="aimrow" style="justify-content:center"><span class="alab">Góc</span>'
         + '<button class="aimbtn onlight" data-cmd="aimStep" data-da="-5">−5</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="-1">−1</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="1">+1</button><button class="aimbtn onlight" data-cmd="aimStep" data-da="5">+5</button>'
         + '<span class="alab">Lực</span>'
@@ -5171,9 +5218,16 @@ function playerGame(v) {
     } else {
       var turnP4 = g.turn ? playerOf(v, g.turn) : null;
       h += '<div class="center baloo" style="font-size:23px">' + (g.phase === 'shell' || g.phase === 'boom' ? '💥 Đạn đang bay… / Vừa nổ!' : 'Lượt của ' + esc(turnP4 ? turnP4.name : '') + ' — đợi tới lượt bạn') + '</div>';
-      h += '<p class="center">Pháo của bạn: ❤️ ' + mc.hp + '/100 · Xem địa hình và gió trên TV để tính trước phát bắn của mình.</p>';
+      if (noTV(v)) { h += '<p class="center">Pháo của bạn: ❤️ ' + mc.hp + '/100 · 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</p>'; h += cgFieldHTML(v, g); }
+      else h += '<p class="center">Pháo của bạn: ❤️ ' + mc.hp + '/100 · Xem địa hình và gió trên TV để tính trước phát bắn của mình.</p>';
     }
   }
+  // Round 65: a player on a wide screen is on a computer, where
+  // their real keyboard drives the pad (KB_MAP) — but every hint
+  // speaks phone language ("nút A"), and their physical A key
+  // moves LEFT. One mapping line, in their own keys, under the
+  // pad of every pad game.
+  if (h.indexOf('padwrap') >= 0 && typeof window !== 'undefined' && window.innerWidth >= 1100) h += '<p class="center small" style="margin-top:6px">⌨️ Bàn phím máy này cũng chơi được: WASD hoặc mũi tên: di chuyển · F = nút A · G = nút B · Q = nút X · E = nút Y</p>';
   return h + '</div>';
 }
 // ---------------------------------------------------------------------
@@ -5319,7 +5373,7 @@ function runCmd(node) {
     // (prefilled from the remembered identity); the server defaults
     // it to 'Chủ phòng' when empty.
     var pmEl = el('pmName'); var pmName = pmEl ? pmEl.value.trim() : '';
-    api('/api/rooms', {}, function (v) {
+    api('/api/rooms', { screen: 'none' }, function (v) {
       if (!(v && v.ok)) { toast(v && v.error ? v.error : 'Không tạo được phòng.'); return; }
       S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true;
       api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hostJoin', name: pmName }, function (v2) {
