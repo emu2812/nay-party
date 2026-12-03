@@ -984,7 +984,7 @@ function playerOf(v, seat) { for (var i = 0; i < v.players.length; i++) if (v.pl
 // Round 65: an online room (created from "Mỗi người một máy") has
 // no big screen at all — player-facing text must not send anyone
 // to "the TV" there. Rooms with a host screen keep the TV wording.
-function noTV(v) { return !!v && v.screen === 'none'; }
+function noTV(v) { return !!v && (v.mode === 'online' || v.screen === 'none'); }
 function gameMeta(v, id) { if (!v || !v.games) return null; for (var i = 0; i < v.games.length; i++) if (v.games[i].id === id) return v.games[i]; return null; }
 function seatLocked(gm, n) { return !!gm && ((gm.min && n < gm.min) || (gm.max && n > gm.max)); }
 function toast(msg) { var t = el('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 3200); }
@@ -1421,10 +1421,11 @@ function localMirror() {
   // into each mirror by reference (picks mutate them in place).
   if (!S._laySeed) S._laySeed = {};
   room._lay = S._laySeed;
-  // Round 67: the mirror must keep the room's setup — an online
-  // (phoneMode) room has no TV even when the match runs locally,
-  // and guidance/fields gate on view.screen.
+  // Round 67/68: the mirror must keep the room's setup — an
+  // online (phoneMode) room has no TV even when the match runs
+  // locally, and every screen keys off view.mode / view.screen.
   room.screen = S.phoneMode ? 'none' : 'tv';
+  room.mode = S.phoneMode ? 'online' : (S.kbRoom ? 'kb' : 'tv');
   room.phase = v.phase;
   room.lastGame = v.lastGame || null;
   room.players = [];
@@ -1537,7 +1538,11 @@ function localAbort() {
   localStop();
   toast('Chế độ chơi tại chỗ gặp lỗi — ván sau sẽ chạy qua máy chủ như cũ.');
 }
+var PLAYER_VERBS = { answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, setAim: 1, setWeapon: 1, tap: 1, chat: 1 };
 function act(body, cb) {
+  // Round 68: the online creator plays through the player page —
+  // their game verbs belong to their seat, not to the host.
+  if (S.hostPlayer && S.hSeat != null && PLAYER_VERBS[body.action]) { localAct(S.hSeat, body); if (cb) cb({ ok: true }); return; }
   if (S.localActive && body.action !== 'leave' && body.action !== 'closeRoom') {
     // Round 38: a start-type tap while the mirror sits at 'results'
     // with its score sync still outstanding must NOT create the
@@ -3286,24 +3291,45 @@ function render() {
   if (!S.role) { if (app.classList) { app.classList.remove('playhud'); app.classList.remove('perf'); } if (S.sig !== 'home') { S.sig = 'home'; S.ctrlKey = ''; app.innerHTML = homeHTML(); fillHomeDefaults(); } return; }
   var v = S.view;
   if (!v) { app.innerHTML = '<div class="card center"><h2>Đang nối phòng…</h2><p class="muted">Nếu chờ lâu vẫn không vào được, phòng có thể đã đóng hoặc hết hạn.</p><p><button class="btn ghost" data-cmd="reload">Về trang chính</button></p></div>'; return; }
-  if (app.classList) app.classList.toggle('playhud', !!(S.role === 'host' && v.phase === 'playing' && v.game && FIELD_GAMES[v.game.id]));
+  if (app.classList) app.classList.toggle('playhud', !!(S.role === 'host' && !S.phoneMode && v.phase === 'playing' && v.game && FIELD_GAMES[v.game.id]));
   // PERF (the Round 23 effect strip) covers EVERY game while playing
   // — the user ordered the strip for all games, not just field games
   // (2026-11-27). playhud stays field-only: it is a layout mode for
   // the big arena, not an effects mode.
   if (app.classList) app.classList.toggle('perf', !!(v.phase === 'playing' && v.game));
-  if (app.classList) app.classList.toggle('deskplay', !!(S.role === 'player' && window.innerWidth >= 1100));
+  // Round 68: in an ONLINE room the creator is a player like
+  // everyone else — during a match (and at results) their page
+  // IS the player page (their own stage + controls), not the TV
+  // host page with a panel bolted on. The lobby stays the host
+  // lobby (that is where the host powers live). hpSeat is the
+  // creator's seat; rv is the player-shaped view (game = myView).
+  var hpSeat = (S.role === 'host' && S.phoneMode && v.phase !== 'lobby' && v.phase !== 'choosing') ? mySeatOf(v) : null;
+  S.hostPlayer = hpSeat != null;
+  S.hSeat = hpSeat;
+  var rv = v;
+  if (hpSeat != null && v.myView) { rv = {}; for (var rk in v) rv[rk] = v[rk]; rv.game = v.myView; }
+  var usePlayer = S.role === 'player' || hpSeat != null;
+  if (app.classList) app.classList.toggle('deskplay', !!((S.role === 'player' || S.hostPlayer) && window.innerWidth >= 1100));
   var sig = viewSig(v);
+  // Round 68: the online creator's page renders from myView —
+  // a myView-only change (a witch toggle, a dealt hand) must
+  // repaint it even when the public signature stands still.
+  if (S.role === 'host' && S.phoneMode && v.myView) sig += '|mv' + JSON.stringify(v.myView);
   if (sig === S.sig) return;
   var transplant = null;
-  if (S.role === 'player' && v.phase === 'playing' && v.game) {
-    var key = playerCtrlKey(v);
+  if (usePlayer && rv.phase === 'playing' && rv.game) {
+    var savedSeatT = S.seat; if (S.hostPlayer) S.seat = hpSeat;
+    var key = playerCtrlKey(rv);
+    S.seat = savedSeatT;
     if (S.ctrlKey === key) transplant = clusterNodes(document);
     S.ctrlKey = key;
   } else S.ctrlKey = '';
   S.sig = sig;
   S.fieldRect = null; // stage DOM is new: any cached field size is stale
-  app.innerHTML = S.role === 'host' ? hostHTML(v) : playerHTML(v);
+  var savedSeatR = S.seat; if (S.hostPlayer) S.seat = hpSeat;
+  var pageHTML = S.role === 'host' && !usePlayer ? hostHTML(v) : playerHTML(rv);
+  if (S.hostPlayer && (v.phase === 'results' || v.phase === 'podium' || v.phase === 'final')) pageHTML += '<div class="card center" style="margin-top:10px"><div class="baloo" style="font-size:17px;margin-bottom:8px">👑 Bạn là chủ phòng</div><button class="btn green" data-cmd="replay">Chơi lại ngay</button> <button class="btn blue" data-cmd="toChoosing">Chọn game khác</button>' + (v.phase === 'results' ? ' <button class="btn purple" data-cmd="continue">Bục vinh quang</button>' : '') + '</div>';
+  app.innerHTML = pageHTML;
   if (app.classList) { app.classList.remove('vin'); void app.offsetWidth; app.classList.add('vin'); }
   if (transplant && transplant.length) {
     var fresh = clusterNodes(app);
@@ -3317,7 +3343,8 @@ function render() {
       }
     }
   }
-  afterRender(v);
+  afterRender(rv);
+  S.seat = savedSeatR;
 }
 function checkRoundWin(v) {
   var lr = v.game.lastRound; if (!lr) return;
@@ -3869,6 +3896,7 @@ function ownMover(id) {
   if (!m) return false;
   var seat = +m[2];
   if (S.role === 'player') return seat === S.seat;
+  if (S.hostPlayer && seat === S.hSeat) return true;
   var v = S.view;
   if (S.role === 'host' && v && v.locals) { for (var i = 0; i < v.locals.length; i++) if (v.locals[i].seat === seat) return true; }
   return false;
@@ -3889,6 +3917,7 @@ function predPadFor(id) {
   // the key stayed held.
   if (vbO && vbO.alive === false) return null;
   if (S.role === 'player') return seat === S.seat ? S.padState : null;
+  if (S.hostPlayer && seat === S.hSeat) return S.padState;
   if (S.role === 'host' && v.locals) {
     for (var i = 0; i < v.locals.length; i++) {
       if (v.locals[i].seat === seat) { var st = LK[seat]; return st ? st.pad : null; }
@@ -4958,7 +4987,9 @@ function playerGame(v) {
   // lives on the TV, so no field is rendered here at all.
   // Online room: this device IS the screen, so the field
   // renders in full onstage form (see pfieldHTML).
-  if (noTV(v)) h += pfieldHTML(v, g);
+  // Round 68: Đại Bác keeps its own field (cgFieldHTML) — the
+  // generic pfield for it renders an empty sky box.
+  if (noTV(v) && g.id !== 'can-goc') h += pfieldHTML(v, g);
   if (g.id === 'do-vui') {
     if (g.phase === 'question') {
       h += '<div class="baloo" style="font-size:22px">' + esc(g.question) + '</div>';
@@ -5449,14 +5480,14 @@ function clearPadFx() {
 function runCmd(node) {
   var cmd = node.getAttribute('data-cmd');
   if (cmd === 'create') {
-    api('/api/rooms', {}, function (v) {
+    api('/api/rooms', { mode: 'tv' }, function (v) {
       if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = false; S.kbRoom = false; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
   } else if (cmd === 'createKb') {
     // Same big-screen create, plus the host sits down at a keyboard
     // seat the moment the lobby lands (hostKbAutoSeat, on poll).
-    api('/api/rooms', {}, function (v) {
+    api('/api/rooms', { mode: 'kb' }, function (v) {
       if (v && v.ok) { S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = false; S.hostKb = true; S.kbRoom = true; npSaveRecent({ code: v.code, role: 'host', name: '', token: v.hostToken, seat: null }); noteOk(); saveSession(); S.sig = ''; poll(); }
       else toast(v && v.error ? v.error : 'Không tạo được phòng.');
     });
@@ -5467,7 +5498,7 @@ function runCmd(node) {
     // (prefilled from the remembered identity); the server defaults
     // it to 'Chủ phòng' when empty.
     var pmEl = el('pmName'); var pmName = pmEl ? pmEl.value.trim() : '';
-    api('/api/rooms', { screen: 'none' }, function (v) {
+    api('/api/rooms', { screen: 'none', mode: 'online' }, function (v) {
       if (!(v && v.ok)) { toast(v && v.error ? v.error : 'Không tạo được phòng.'); return; }
       S.role = 'host'; S.code = v.code; S.token = v.hostToken; S.seat = null; S.phoneMode = true; S.kbRoom = false; S.hostKb = false;
       api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hostJoin', name: pmName }, function (v2) {
@@ -5700,11 +5731,12 @@ function runCmd(node) {
     lst9.pad.a = true; sendLocalPad(lfr);
     setTimeout(function () { lst9.pad.a = false; sendLocalPad(lfr); }, 110);
   } else if (cmd === 'aimStep') {
-    var pg62 = S.view && S.view.game; var pmc = pg62 && pg62.myCannon; if (!pmc) return;
+    // Round 68: the online creator's cannon lives in myView.
+    var pg62 = S.view && (S.hostPlayer ? S.view.myView : S.view.game); var pmc = pg62 && pg62.myCannon; if (!pmc) return;
     sfxTap();
     act({ action: 'setAim', angle: Math.max(5, Math.min(85, Math.round(pmc.angle) + (+node.getAttribute('data-da') || 0))), power: Math.max(0, Math.min(100, Math.round(pmc.power) + (+node.getAttribute('data-dp') || 0))), face: pmc.face });
   } else if (cmd === 'aimFace') {
-    var pg63 = S.view && S.view.game; var pmc3 = pg63 && pg63.myCannon; if (!pmc3) return;
+    var pg63 = S.view && (S.hostPlayer ? S.view.myView : S.view.game); var pmc3 = pg63 && pg63.myCannon; if (!pmc3) return;
     sfxTap();
     act({ action: 'setAim', face: -pmc3.face });
   } else if (cmd === 'lkChatSend') {
@@ -6004,6 +6036,20 @@ function padHttpDrop(key) {
   q.latest = null; q.edge = null;
 }
 function sendPad() {
+  // Round 68: the online creator's pad relays for their own seat,
+  // exactly like a local seat's pad (theirs is a host seat).
+  if (S.hostPlayer && S.hSeat != null) {
+    paintDiscs();
+    var hseat = S.hSeat;
+    if (S.localActive && L.room) {
+      var EP = window.__NP_ENGINE;
+      for (var hp = 0; hp < L.room.players.length; hp++) { var hpl = L.room.players[hp]; if (hpl.seat === hseat) { try { EP.playerAction(L.room, hpl, { action: 'pad', pad: S.padState }); } catch (e) {} break; } }
+      return;
+    }
+    if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: hseat, pad: S.padState })); padHttpDrop('L' + hseat); return; } catch (e) {} }
+    padHttpSend('L' + hseat, '/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'pad', forSeat: hseat }, S.padState);
+    return;
+  }
   if (!S.code || S.role !== 'player') return;
   paintDiscs();
   // The live channel carries pad snapshots with no HTTP round trip per
@@ -6195,7 +6241,7 @@ var KB_BITS = ['u', 'd', 'l', 'r', 'a', 'b', 'x', 'y'];
 var KB_DOWN = {};
 function pkActive() {
   var v = S.view;
-  return S.role === 'player' && !!v && v.phase === 'playing' && !!v.game;
+  return (S.role === 'player' || S.hostPlayer) && !!v && v.phase === 'playing' && !!v.game;
 }
 function kbBitHeld(bit) {
   for (var c in KB_DOWN) if (KB_DOWN[c] === bit) return true;
@@ -6207,7 +6253,7 @@ function kbSync(bit) {
   if (on !== claimed) padSet(bit, on, 'kb:' + bit);
 }
 function pkTranslate(bit) {
-  var v = S.view; var g = v && v.game; if (!g) return;
+  var v = S.view; var g = v && (S.hostPlayer ? v.myView : v.game); if (!g) return;
   var ci = bit === 'a' ? 0 : bit === 'b' ? 1 : bit === 'x' ? 2 : bit === 'y' ? 3 : -1;
   if (ci < 0) return;
   if (g.id === 'do-vui' && g.phase === 'question') { if (g.mine == null) { sfxTap(); act({ action: 'answer', choice: ci }); } }

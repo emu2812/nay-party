@@ -41,6 +41,13 @@ export default {
         // an online player to "watch the TV".
         const cbody = await request.clone().json().catch(() => null);
         if (cbody && cbody.screen === 'none') room.screen = 'none';
+        // Round 68: the room carries its setup as a first-class
+        // mode — 'tv' (shared screen + phone controllers), 'kb'
+        // (one machine, keyboard seats) or 'online' (everyone on
+        // their own device). Every screen keys off view.mode so
+        // the three setups never share a page by accident.
+        if (cbody && (cbody.mode === 'kb' || cbody.mode === 'online' || cbody.mode === 'tv')) room.mode = cbody.mode;
+        else if (room.screen === 'none') room.mode = 'online';
         await saveRoom(env, room);
         return json({ ok: true, code, hostToken: room.hostToken });
       }
