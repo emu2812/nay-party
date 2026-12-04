@@ -2069,7 +2069,7 @@ function moodOf(room, p) {
 // Shared movement for the walled tick games: dash handling matches
 // applyMoves, then either a slideCircle pass against wall rects or
 // the plain rectangle wall clamp of the wide field.
-function moveBlobsWalled(room, moves, walls, clampM, clampMY) {
+function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep) {
   const g = room.game;
   const trk = trackStart(room);
   room.players.forEach((p) => {
@@ -2081,7 +2081,7 @@ function moveBlobsWalled(room, moves, walls, clampM, clampMY) {
     if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
     if (walls) {
-      slideCircle(b, mv.x * STEP_X * stepMul, mv.y * STEP_Y * stepMul, 0.8, walls, clampM, clampMY);
+      slideCircle(b, mv.x * STEP_X * stepMul, mv.y * (sqStep ? STEP_X : STEP_Y) * stepMul, rad || 0.8, walls, clampM, clampMY);
     } else {
       b.x += mv.x * STEP_X * stepMul; b.y += mv.y * STEP_Y * stepMul;
       clampRect(b);
@@ -2247,7 +2247,7 @@ function simulateTankTick(room) {
     const mv = moves[p.seat]; const pad = g.pad[p.seat];
     if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; if (g.aimMouse) delete g.aimMouse[p.seat]; }
   });
-  moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y);
+  moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y, 0.65); // Round 76: tanks stop at their drawn hull (0.66 nose / 0.37 side), not the shared 0.8 circle
   separateBlobs(room);
   processGuns(room, moves);
   stepShells(room, { walls: g.tankBlocks || TANK_BLOCKS, hitPlayers: true, ricochet: true });
@@ -2494,7 +2494,7 @@ function simulateBomberTick(room) {
     const mv = moves[p.seat]; const st = g.stats && g.stats[p.seat];
     if (mv && st && st.speedMul !== 1) { mv.x *= st.speedMul; mv.y *= st.speedMul; }
   });
-  moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge
+  moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2, 0.8, true); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge. Round 76: sqStep — bomber cells are square (2x2u), so vertical speed equals horizontal (the shared STEP_Y is 9/16 of STEP_X, which made upward/downward escapes mathematically impossible inside the old fuse)
   separateBlobs(room);
   // Item pickups: stepping onto a dropped item applies it at once.
   if (g.items && g.items.length) {
@@ -4287,7 +4287,7 @@ function fightBulletsTick(room) {
       if (hit || q.seat === bl.owner) return;
       const qb = g.blobs[q.seat];
       if (!qb || !qb.alive || (g.invuln[q.seat] || 0) > 0) return;
-      if (Math.abs(qb.x - bl.x) < 1.0 && Math.abs(qb.y - bl.y) < 1.5) {
+      if (Math.abs(qb.x - bl.x) < 0.55 && Math.abs(qb.y - bl.y) < 1.1) { // Round 76: was 1.0/1.5 — bullets hit ~22px before touching the drawn fighter (body 0.40 + bullet 0.12)
         hit = true;
         if (bl.kind === 'grenade') { fightExplode(room, bl); return; }
         g.dmg[q.seat] = (g.dmg[q.seat] || 0) + (bl.dmg || GUN_DMG);
@@ -5745,7 +5745,7 @@ function gameView(room, role, seat, t) {
     v.layoutName = ['Cổ điển', 'Lệch cột', 'Sân mở', 'Vòng vây', 'Xương cá', 'Kim tự tháp', 'Hành lang', 'Chữ thập'][g.bomLayout || 0];
     v.soft = g.softCells;
     v.doom = (g.doomCells || []).map(([c, r]) => ({ id: c + ',' + r, x: bomCellX(c), y: bomCellY(r) }));
-    v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS) }));
+    v.bombs = (g.bombs || []).map((b) => ({ id: b.id, x: b.x, y: b.y, left: Math.max(0, (b.boomTick - g.tickCount) * TICK_MS), cells: blastCells(room, b) })); // Round 76: cells = the blast cross, drawn as a faint preview so deaths are readable
     v.blasts = (g.blasts || []).filter((bl) => bl.until > t).map((bl) => ({ cells: bl.cells }));
     v.items = (g.items || []).map((it) => ({ id: it.id, kind: it.kind, x: it.x, y: it.y }));
     v.stats = g.stats || {};

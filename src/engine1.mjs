@@ -268,7 +268,7 @@ const ROW_ERR = { kho: 120, vua: 220, de: 380 };
 // (1s) cooldown, and a player hit costs 1 life + INVULN_TICKS (2s) of
 // cover. Xe Tăng cover blocks are arena rects in {x,y,w,h} top-left
 // form, kept off the spawn axes so every spawn lane starts clear.
-const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.3, SHELL_CD_TICKS = 16, SHELL_HIT_DIST = 1.0;
+const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.3, SHELL_CD_TICKS = 16, SHELL_HIT_DIST = 0.75; // Round 76: 1.0 hit ~21px before the drawn shell touched the drawn hull (audit); 0.75 sits between side contact (0.55) and nose contact (0.84)
 const TANK_BLOCKS = [
   { x: 2.9, y: -2.4, w: 2.7, h: 1.1 }, { x: -5.6, y: 1.35, w: 2.7, h: 1.1 },
   { x: -5.6, y: -2.4, w: 2.7, h: 1.1 }, { x: 2.9, y: 1.35, w: 2.7, h: 1.1 },
@@ -341,7 +341,7 @@ const TANK_LAYOUTS = [
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
 // match with Math.random so tests can queue the exact layout.
-const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 32, BOM_SOFT_P = 0.78;
+const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 48, BOM_SOFT_P = 0.50; // Round 76 (user: "đặt bom kiểu gì cũng chết"): fuse 32->48 ticks (2s->3s) and crates 0.78->0.50 — a Dijkstra optimal-escape sim showed 46.7% of cells had NO escape within the old 2s fuse at the old density, even played perfectly
 // Kẻ Giả Mạo: one secret impostor per round secretly gets the variant
 // Ma Sói: hidden-role deduction. One night = wolves hunt + guard /
 // seer / witch act in the same window (the witch sees the wolves'

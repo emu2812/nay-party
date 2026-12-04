@@ -146,7 +146,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .wolfcard.dead { opacity: .62; filter: grayscale(.8); }
 .wolfcard .rolechip { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #312E81; color: #fff; font-size: 13px; }
 .ngrow { display: flex; gap: 14px; align-items: stretch; margin-top: 6px; }
-.ngrow .ngmid { flex: 0 0 auto; min-width: 0; width: calc(100vh - 215px); width: calc(100dvh - 215px); max-width: 50%; margin: 0 auto; }
+.ngrow .ngmid { flex: 0 0 auto; min-width: 0; width: calc(100vh - 166px); width: calc(100dvh - 166px); max-width: 58%; margin: 0 auto; }
 .chrow { display: flex; gap: 14px; align-items: stretch; justify-content: center; margin-top: 6px; }
 .chboard { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; margin: 0 auto; border: 4px solid #3E2723; border-radius: 10px; overflow: hidden; flex: 0 0 auto; }
 .chboard.small { max-width: 430px; }
@@ -383,19 +383,27 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .pfield .bdoom { font-size: 8px; border-width: 1px; }
 .bsoft { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #96622A; border: 2px solid #FFD696; }
 .abomb { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; font-size: 30px; line-height: 1; animation: bombPulse .5s ease-in-out infinite alternate; }
+.abpv { position: absolute; width: 6.25%; height: 11.1111%; z-index: 1; pointer-events: none; background: rgba(255,80,40,.24); border: 1.5px solid rgba(255,120,60,.6); border-radius: 4px; }
+.abomb .bsec { position: absolute; top: -7px; right: -11px; background: #141824; color: #FFD93D; font-size: 13px; font-weight: 800; line-height: 1.45; padding: 0 5px; border-radius: 999px; border: 1.5px solid rgba(255,217,61,.6); }
 .aitem { position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; font-size: 25px; line-height: 1; background: #FFD93D; border: 3px solid #141824; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 @keyframes bombPulse { from { scale: 1; } to { scale: 1.22; } }
 .ablast { position: absolute; z-index: 2; pointer-events: none; border-radius: 6px; background: rgba(255,140,40,.75); }
-.aslime { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp") center / contain no-repeat; }
-.aslime.big { width: 58px; height: 58px; margin: -29px 0 0 -29px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-boss.webp"); }
-.aslime.t-fast { width: 28px; height: 28px; margin: -14px 0 0 -14px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-fast.webp"); }
-.aslime.t-armor { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-armor.webp"); }
+/* Hitbox truth (Round 76): slime sprites are sized FROM the engine
+   radius — the visible body is 0.523 of the art canvas for every
+   type, so box width % = r x 11.95 of the field width makes the
+   drawn body exactly 2r wide, matching the shell hit test. The old
+   fixed-px sizes (24-92px) were far smaller than the radii, so
+   shells killed slimes 23-40px before visual contact. */
+.aslime { position: absolute; width: 8.4%; aspect-ratio: 1; margin: -4.2% 0 0 -4.2%; z-index: 1; pointer-events: none; transition: left .18s linear, top .18s linear; background: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp") center / contain no-repeat; }
+.aslime.big { width: 12%; margin: -6% 0 0 -6%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-boss.webp"); }
+.aslime.t-fast { width: 6%; margin: -3% 0 0 -3%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-fast.webp"); }
+.aslime.t-armor { width: 10.2%; margin: -5.1% 0 0 -5.1%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-armor.webp"); }
 .aslime.t-split { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-split.webp"); }
-.aslime.t-small { width: 24px; height: 24px; margin: -12px 0 0 -12px; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-small.webp"); }
-.aslime.t-med { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp"); }
+.aslime.t-small { width: 5.4%; margin: -2.7% 0 0 -2.7%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-small.webp"); }
+.aslime.t-med { width: 10.2%; margin: -5.1% 0 0 -5.1%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-basic.webp"); }
 .aslime.t-ghost { background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-ghost.webp"); }
 .aslime.t-ghost.ghide { opacity: .25; }
-.aslime.t-boss { width: 92px; height: 92px; margin: -46px 0 0 -46px; background: #C0392B; }
+.aslime.t-boss { width: 19.1%; margin: -9.55% 0 0 -9.55%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-boss.webp"); }
 .apad { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border: 2px dashed #F5CBA7; border-radius: 12px; background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; font-size: 26px; z-index: 1; pointer-events: none; }
 .apad.built { border-style: solid; border-color: #F39C12; background: rgba(0,0,0,.45); }
 .apadlv { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #FDEBD0; white-space: nowrap; }
@@ -731,6 +739,18 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .aname { display: inline-block; font-weight: 800; font-size: 17px; color: #fff; background: #0B0E1A; padding: 2px 12px;
   border-radius: 999px; border: 2px solid rgba(255,255,255,.45); margin-top: 1px; }
 .alives { font-size: 11px; color: #FFD7DE; letter-spacing: 1px; text-shadow: 0 1px 0 rgba(0,0,0,.35); min-height: 14px; }
+/* Hitbox truth (Round 76): a mover's name tag / hearts / damage %
+   used to sit IN FLOW under the sprite, so translate(-50%,-50%)
+   centred the whole stack and the visible body floated up to ~20px
+   above the physics point — hits registered before visual contact,
+   worst from below, and platformer feet hovered above the ground.
+   The tags now float out of flow and the SPRITE is what centres on
+   the physics point. */
+.ablob .aname, .achar .aname, .afrog .aname { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.ablob .aname { top: calc(100% + 15px); }
+.achar .aname, .afrog .aname { top: 100%; margin-top: 1px; }
+.ablob .alives { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.ablob .admg { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; white-space: nowrap; }
 .padwrap { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
 .acol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .udrow { display: flex; gap: 12px; }
@@ -847,6 +867,14 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
 #app.playhud .stage { padding: 8px 10px; }
 #app.playhud .stage > h2 { position: absolute; top: 12px; left: 18px; z-index: 10; margin: 0; pointer-events: none; font-size: 22px; background: rgba(10,12,28,.55); padding: 3px 12px 4px; border-radius: 999px; }
 @media (min-width: 1100px) { #app.playhud .stage:has(> #afield) > .baloo { position: absolute; top: 12px; left: 300px; right: 300px; z-index: 8; margin: 0; text-align: center; pointer-events: none; background: rgba(11,14,26,.72); border-radius: 12px; padding: 3px 14px; } }
+/* Board-game stages (ca-ngua) are NOT playhud: float the title and
+   the turn banner over the stage top like the field games do, so the
+   square board can use the freed vertical space (Round 75 fix4). */
+@media (min-width: 1100px) {
+  .stage:has(> .ngrow) { position: relative; padding-top: 54px; }
+  .stage:has(> .ngrow) > h2 { position: absolute; top: 12px; left: 18px; z-index: 10; margin: 0; background: rgba(10,12,28,.55); padding: 3px 12px 4px; border-radius: 999px; }
+  .stage:has(> .ngrow) > .baloo { position: absolute; top: 12px; left: 300px; right: 300px; z-index: 8; margin: 0; text-align: center; background: rgba(11,14,26,.72); border-radius: 12px; padding: 3px 14px; }
+}
 #app.playhud .stage > .scorebar { position: absolute; top: 10px; right: 14px; z-index: 8; margin: 0; max-width: 300px; row-gap: 4px; justify-content: flex-end; pointer-events: none; }
 #app.playhud .stage > .tbar { position: absolute; top: 0; left: 0; right: 0; height: 6px; margin: 0; border-radius: 0; z-index: 9; }
 #app.playhud .stage > p.center { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 8; margin: 0; max-width: 94%; padding: 5px 16px; border-radius: 999px; background: rgba(10,8,20,.55); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1096,7 +1124,7 @@ function stickSVG(colorName, pose, face) {
   else if (pose === 'atkh') { arms = f > 0 ? [[47, 14], [10, 30]] : [[1, 14], [38, 30]]; legs = [[13, 40], [35, 41]]; }
   else if (pose === 'hit') { arms = [[12, 10], [36, 10]]; legs = [[14, 40], [34, 40]]; }
   else { arms = [[15, 26], [33, 26]]; legs = [[17, 41], [31, 41]]; }
-  var s = '<svg width="77" height="77" viewBox="0 0 48 48">';
+  var s = '<svg width="95" height="95" viewBox="0 0 48 48">';
   s += '<g stroke="#26314B" stroke-width="5.5" stroke-linecap="round">';
   s += '<line x1="24" y1="29" x2="' + legs[0][0] + '" y2="' + legs[0][1] + '"/>';
   s += '<line x1="24" y1="29" x2="' + legs[1][0] + '" y2="' + legs[1][1] + '"/>';
@@ -1127,12 +1155,12 @@ function stickSVG(colorName, pose, face) {
 function charSVG(el, colorName) {
   var trim = COLORS[colorName] || '#fff';
   if (el === 'lua') {
-    return '<svg width="52" height="57" viewBox="0 0 40 44">'
+    return '<svg width="95" height="104" viewBox="0 0 40 44">'
       + '<path d="M20 2 C24.5 10 30 14.5 30 24 a10 11 0 1 1 -20 0 C10 14.5 15.5 10 20 2 Z" fill="#FF5A3C" stroke="' + trim + '" stroke-width="2.6"/>'
       + '<path d="M20 16 C22.5 20.5 25 22.8 25 27.5 a5 5.5 0 1 1 -10 0 C15 22.8 17.5 20.5 20 16 Z" fill="#FFC93D"/>'
       + '<circle cx="16.5" cy="27" r="1.7" fill="#5B1503"/><circle cx="23.5" cy="27" r="1.7" fill="#5B1503"/></svg>';
   }
-  return '<svg width="52" height="57" viewBox="0 0 40 44">'
+  return '<svg width="95" height="104" viewBox="0 0 40 44">'
     + '<path d="M20 3 C25 12 30 18 30 26 a10 10.5 0 1 1 -20 0 C10 18 15 12 20 3 Z" fill="#3FA9F5" stroke="' + trim + '" stroke-width="2.6"/>'
     + '<ellipse cx="15.5" cy="25" rx="2.6" ry="4" fill="rgba(255,255,255,.55)"/>'
     + '<circle cx="16.5" cy="27" r="1.7" fill="#06283D"/><circle cx="23.5" cy="27" r="1.7" fill="#06283D"/></svg>';
@@ -3722,6 +3750,22 @@ function PY(y) { return (y + 9) / 18 * 100; }
 function PSX(x) { return (x + 19) / 38 * 100; }
 function PSY(y) { return (y + 9.6) / 19.2 * 100; }
 function famPct(fam, x, y) { return fam === 'soc' ? [PSX(x), PSY(y)] : [PX(x), PY(y)]; }
+// Round 76: faint blast-cross preview under every live bomb, so a
+// player can SEE where the blast will reach while the fuse runs.
+function syncBombPvs(g) {
+  var field = el('afield'); if (!field) return;
+  var reg = S._bpvReg || (S._bpvReg = {});
+  var seen = {};
+  (g.bombs || []).forEach(function (b) {
+    (b.cells || []).forEach(function (cell, i) {
+      var id = 'bpv-' + b.id + '-' + i; seen[id] = 1;
+      var n = reg[id];
+      if (!n || n.parentElement !== field) { n = document.createElement('div'); n.className = 'abpv'; n.id = id; field.appendChild(n); reg[id] = n; }
+      n.style.left = (cell[0] * 6.25) + '%'; n.style.top = (cell[1] * 11.1111) + '%';
+    });
+  });
+  for (var id in reg) if (!seen[id]) { if (reg[id].parentElement) reg[id].remove(); delete reg[id]; }
+}
 function syncDyn(items, prefix, cls, decorate) {
   var field = el('afield');
   if (!field) return;
@@ -4508,7 +4552,7 @@ function patchPositions(v) {
     if (g.id === 'xe-tank' || g.id === 'dat-bom') arenaFX(v, g);
   }
   if (g.id === 'dat-bom') {
-    if (g.bombs) syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.innerHTML = '<img class="bombimg" alt="" src="' + ART + 'sprite-bomb.webp" onerror="this.remove()">'; });
+    if (g.bombs) { syncDyn(g.bombs, 'abomb-', 'abomb', function (n, it) { n.innerHTML = '<img class="bombimg" alt="" src="' + ART + 'sprite-bomb.webp" onerror="this.remove()"><span class="bsec"></span>'; }); syncBombPvs(g); for (var bI9 = 0; bI9 < g.bombs.length; bI9++) { var bn9 = el('abomb-' + g.bombs[bI9].id); if (bn9) { var bs9 = bn9.querySelector('.bsec'); if (bs9) { var bt9 = String(Math.max(1, Math.ceil((g.bombs[bI9].left || 0) / 1000))); if (bs9.textContent !== bt9) bs9.textContent = bt9; } } } }
     if (g.doom) syncDyn(g.doom, 'bdoom-', 'bdoom', function (n, it) { n.textContent = '✖'; });
     if (g.items) syncDyn(g.items, 'aitem-', 'aitem', function (n, it) { n.textContent = it.kind === 'flame' ? '🔥' : (it.kind === 'bomb' ? '💣' : '👟'); });
     if (g.soft) {

@@ -4,7 +4,7 @@
 // encode a time budget); every expectation below is UNCHANGED.
 // Measures wall-clock outcomes against the OLD engine's expectations:
 //  1. tank driving right 2000ms -> 5.33u from spawn (16 ticks x 1/3u on the wide field — the same 1/6-of-field crossing fraction as the old 4.0u), tol 0.6
-//  2. bomb placed at play start explodes 2000ms later (8 old ticks x 250ms)
+//  2. bomb placed at play start explodes 3000ms later (Round 76: fuse raised 2000->3000ms by user order — at 2000ms nearly half the board had no possible escape)
 //  3. crown holder gains +10 points over 10s (Round 41 Bloop port: +1/s)
 //  4. stickman jump apex 4.4u (tol 0.3), air time 2000ms (tol 125ms)
 //  5. temple jump apex 3.0u (tol 0.3), air time 1750ms (tol 125ms),
@@ -122,7 +122,7 @@ async function step62(drv, n) {
     if (i === 1) await drv.pAct(p1.playerToken, { action: 'pad', pad: { d: true, l: true } });
   }
   const fuseMs = tBoom - tPlaced;
-  console.log('2. BOMB fuse: placed at', tPlaced, 'exploded at', tBoom, '-> fuse', fuseMs, 'ms (old 2000ms) ->', fuseMs === 2000 ? 'PASS' : 'FAIL');
+  console.log('2. BOMB fuse: placed at', tPlaced, 'exploded at', tBoom, '-> fuse', fuseMs, 'ms (Round 76 spec: 3000ms) ->', fuseMs === 3000 ? 'PASS' : 'FAIL');
 }
 
 // --- 3. Crown: +10 points over 10s of holding (Round 41 Bloop port:

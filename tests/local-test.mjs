@@ -1310,7 +1310,7 @@ async function main() {
       bv = await padTicks(bmDrv, bm3.playerToken, { a: true }, 1);
       await bmDrv.pAct(bm3.playerToken, { action: 'pad', pad: {} });
       assert(bv.game.bombs.length === 1 && bv.game.bombs[0].left >= 1750,
-        'bomber: H3 plants a bomb on (2,0) with a ~2s fuse, left=' + (bv.game.bombs[0] && bv.game.bombs[0].left));
+        'bomber: H3 plants a bomb on (2,0) with a ~3s fuse (Round 76: was ~2s), left=' + (bv.game.bombs[0] && bv.game.bombs[0].left));
       bv = await padTicks(bmDrv, bm1.playerToken, { a: true }, 1);
       await bmDrv.pAct(bm1.playerToken, { action: 'pad', pad: {} });
       assert(bv.game.bombs.length === 2, 'bomber: two live bombs, one per player');
@@ -1318,14 +1318,17 @@ async function main() {
       // Round 41 ripple it detonates 2 ticks AFTER the first bomb
       // (visible chain), not in the same tick and not on its own fuse.
       let chainTicks = 0; let sawOne = false;
-      while (chainTicks < 24) {
+      while (chainTicks < 32) {
         bv = await bmDrv.state();
         if (!bv.game.bombs.length) break;
         if (bv.game.bombs.length === 1) sawOne = true;
         await bmDrv.pAct(bm3.playerToken, { action: 'pad', pad: { d: true, r: true } });
         tick(125); chainTicks++;
       }
-      assert(bv.game.bombs.length === 0 && sawOne && chainTicks >= 16 && chainTicks <= 19,
+      // Round 76: the window moved from steps 16-19 to 23-26 because
+      // the fuse spec changed 2000ms -> 3000ms (user order); the chain
+      // ripple itself is still +2 ticks after the first detonation.
+      assert(bv.game.bombs.length === 0 && sawOne && chainTicks >= 23 && chainTicks <= 26,
         'bomber: CHAIN RIPPLE — the second bomb detonated ~2 ticks after the first (sawOne=' + sawOne + ', steps=' + chainTicks + ')');
       const cells = [];
       (bv.game.blasts || []).forEach((bl) => bl.cells.forEach((cc) => cells.push(cc)));
