@@ -2712,8 +2712,8 @@ function hostStage(v) {
     if (g.phase === 'bomber') {
       h += '<div class="baloo" style="font-size:25px">Đặt bom phá tường gỗ, thổi bay đối thủ! Né xa vụ nổ chữ thập</div>';
       h += '<div class="afield" id="afield">';
-      if (g.hard) for (var hI2 = 0; hI2 < g.hard.length; hI2++) h += '<div class="bhard" style="left:' + (g.hard[hI2][0] * 6.25) + '%;top:' + (g.hard[hI2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
-      if (g.soft) for (var sI4 = 0; sI4 < g.soft.length; sI4++) h += '<div class="bsoft" id="bsoft-' + g.soft[sI4][0] + ',' + g.soft[sI4][1] + '" style="left:' + (g.soft[sI4][0] * 6.25) + '%;top:' + (g.soft[sI4][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+      if (g.hard) for (var hI2 = 0; hI2 < g.hard.length; hI2++) h += '<div class="bhard" style="left:' + (g.hard[hI2][0] * 6.25 + 3.125) + '%;top:' + (g.hard[hI2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+      if (g.soft) for (var sI4 = 0; sI4 < g.soft.length; sI4++) h += '<div class="bsoft" id="bsoft-' + g.soft[sI4][0] + ',' + g.soft[sI4][1] + '" style="left:' + (g.soft[sI4][0] * 6.25 + 3.125) + '%;top:' + (g.soft[sI4][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
       for (var bI4 = 0; bI4 < v.players.length; bI4++) { var bp4 = v.players[bI4]; h += '<div class="ablob" id="ablob-' + bp4.seat + '" style="left:50%;top:50%;color:' + COLORS[bp4.color] + '">' + blobArt(bp4.color, 56) + '<div class="aname">' + esc(bp4.name) + '</div><div class="alives" id="alives-' + bp4.seat + '"></div></div>'; }
       h += '</div>';
     }
@@ -3761,7 +3761,7 @@ function syncBombPvs(g) {
       var id = 'bpv-' + b.id + '-' + i; seen[id] = 1;
       var n = reg[id];
       if (!n || n.parentElement !== field) { n = document.createElement('div'); n.className = 'abpv'; n.id = id; field.appendChild(n); reg[id] = n; }
-      n.style.left = (cell[0] * 6.25) + '%'; n.style.top = (cell[1] * 11.1111) + '%';
+      n.style.left = (cell[0] * 6.25 + 3.125) + '%'; n.style.top = (cell[1] * 11.1111) + '%';
     });
   });
   for (var id in reg) if (!seen[id]) { if (reg[id].parentElement) reg[id].remove(); delete reg[id]; }
@@ -3881,7 +3881,7 @@ function syncBlasts(blasts) {
       if (!el(id)) {
         var n = document.createElement('div');
         n.id = id; n.className = 'ablast';
-        n.style.left = (c * 6.25) + '%'; n.style.top = (r * 11.1111) + '%';
+        n.style.left = (c * 6.25 + 3.125) + '%'; n.style.top = (r * 11.1111) + '%';
         n.style.width = '6.25%'; n.style.height = '11.1111%';
         field.appendChild(n);
       }
@@ -5036,8 +5036,8 @@ function pfieldHTML(v, g) {
   // temple solids and frog chambers were all missing here).
   if (g.id === 'xe-tank' && g.blocks) for (var fk = 0; fk < g.blocks.length; fk++) { var fkb = g.blocks[fk]; h += '<div class="ablock' + (fkb.soft ? ' soft' : '') + '" style="' + rectStyle(fkb) + '"></div>'; }
   if (g.id === 'dat-bom') {
-    if (g.hard) for (var fh = 0; fh < g.hard.length; fh++) h += '<div class="bhard" style="left:' + (g.hard[fh][0] * 6.25) + '%;top:' + (g.hard[fh][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
-    if (g.soft) for (var fs2 = 0; fs2 < g.soft.length; fs2++) h += '<div class="bsoft" id="bsoft-' + g.soft[fs2][0] + ',' + g.soft[fs2][1] + '" style="left:' + (g.soft[fs2][0] * 6.25) + '%;top:' + (g.soft[fs2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+    if (g.hard) for (var fh = 0; fh < g.hard.length; fh++) h += '<div class="bhard" style="left:' + (g.hard[fh][0] * 6.25 + 3.125) + '%;top:' + (g.hard[fh][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
+    if (g.soft) for (var fs2 = 0; fs2 < g.soft.length; fs2++) h += '<div class="bsoft" id="bsoft-' + g.soft[fs2][0] + ',' + g.soft[fs2][1] + '" style="left:' + (g.soft[fs2][0] * 6.25 + 3.125) + '%;top:' + (g.soft[fs2][1] * 11.1111) + '%;width:6.25%;height:11.1111%"></div>';
   }
   if (g.id === 'thu-thanh') {
     (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });

@@ -2478,13 +2478,20 @@ function simulateBomberTick(room) {
     const b = g.blobs[p.seat];
     if (b && b.alive && (g.invuln[p.seat] || 0) <= 0 && g.doomMap[bomColOf(b.x) + ',' + bomRowOf(b.y)]) damageBlob(room, p.seat);
   });
-  // A bomb turns solid only once nobody stands on its cell, so the
-  // planter can always walk off their own fresh bomb.
+  // A bomb turns solid only once every blob is fully clear of it.
+  // Round 77: the old rule (centre off the bomb's cell = 1.0u away)
+  // froze the planter solid — a solid bomb is a wall of half-extent
+  // 0.95 and the mover radius is 0.8, so every step is cancelled
+  // until the blob is 1.75u away; solidifying at 1.0u trapped the
+  // planter at ~1.17u, inside their own blast cross, for the whole
+  // fuse ("đặt bom kiểu gì cũng chết" was literal). The threshold is
+  // now 1.8u: the planter walks off freely and the bomb solidifies
+  // behind them.
   g.bombs.forEach((b) => {
     if (b.solid) return;
     const occupied = room.players.some((p) => {
       const bb = g.blobs[p.seat];
-      return bb && bb.alive && bomColOf(bb.x) === b.col && bomRowOf(bb.y) === b.row;
+      return bb && bb.alive && Math.hypot(bb.x - b.x, bb.y - b.y) < 1.8;
     });
     if (!occupied) b.solid = true;
   });
@@ -2541,25 +2548,78 @@ function simulateBomberTick(room) {
 }
 function botBrainBomber(room, p) {
   const g = room.game;
-  const cached = cachedIntent(room, p);
-  if (cached) return cached;
   const me = g.blobs[p.seat];
   const danger = new Set();
   g.bombs.forEach((b) => { blastCells(room, b).forEach(([c, r]) => danger.add(c + ',' + r)); });
   const myBomb = g.bombs.find((b) => b.seat === p.seat);
-  let tx = 0, ty = 0, burst = false;
-  if (myBomb || danger.has(bomColOf(me.x) + ',' + bomRowOf(me.y))) {
-    // Retreat to the nearest cell outside every blast cross.
-    let best = null, bd = 1e9;
-    for (let r = 0; r < BOM_ROWS; r++) {
-      for (let c = 0; c < BOM_COLS; c++) {
-        if (bomIsHard(g, c, r) || danger.has(c + ',' + r)) continue;
-        if (g.softCells.some(([sc, sr]) => sc === c && sr === r)) continue;
-        const d = Math.hypot(bomCellX(c) - me.x, bomCellY(r) - me.y);
-        if (d < bd) { bd = d; best = { x: bomCellX(c), y: bomCellY(r) }; }
+  const inDanger = danger.has(bomColOf(me.x) + ',' + bomRowOf(me.y));
+  // Round 77: the retreat NEVER uses the intent cache — a bot that
+  // planted on a cached hunt intent used to stand still for a whole
+  // brain cadence, then steer greedily into pillar corners, and died
+  // to its own bomb nearly every plant.
+  if (!myBomb && !inDanger) {
+    const cached = cachedIntent(room, p);
+    if (cached) return cached;
+  }
+  let tx = 0, ty = 0, burst = false, directIntent = false;
+  if (myBomb || inDanger) {
+    // Retreat along a grid path (BFS over cells) to the nearest cell
+    // outside every blast cross; steer to the next cell centre, so
+    // the path runs down corridor middles and never catches corners.
+    const sc = bomColOf(me.x), sr = bomRowOf(me.y);
+    if (!inDanger) { tx = 0; ty = 0; }
+    else {
+      const solidBomb = new Set(g.bombs.filter((b) => b.solid).map((b) => b.col + ',' + b.row));
+      const softSet = new Set(g.softCells.map(([c, r]) => c + ',' + r));
+      const passable = (c, r) => !bomIsHard(g, c, r) && !softSet.has(c + ',' + r) && !solidBomb.has(c + ',' + r);
+      const prev = {}; const q = [[sc, sr]]; prev[sc + ',' + sr] = null;
+      let goal = null;
+      while (q.length) {
+        const cur = q.shift(); const c = cur[0], r = cur[1];
+        if ((c !== sc || r !== sr) && !danger.has(c + ',' + r)) { goal = cur; break; }
+        const nbs = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]];
+        for (let ni = 0; ni < 4; ni++) {
+          const nc = nbs[ni][0], nr = nbs[ni][1];
+          if (nc < 0 || nr < 0 || nc >= BOM_COLS || nr >= BOM_ROWS) continue;
+          const k = nc + ',' + nr;
+          if (k in prev || !passable(nc, nr)) continue;
+          prev[k] = cur; q.push([nc, nr]);
+        }
+      }
+      if (goal) {
+        let step = goal;
+        while (prev[step[0] + ',' + step[1]] && !(prev[step[0] + ',' + step[1]][0] === sc && prev[step[0] + ',' + step[1]][1] === sr)) step = prev[step[0] + ',' + step[1]];
+        // Steer cell-centre to cell-centre, one axis at a time, with
+        // a perpendicular pre-align: for a horizontal leg, first centre
+        // the bot on its row (a leg run even 0.33u off the corridor
+        // middle catches the mover's circle on a pillar corner and
+        // freezes); then run the leg. Stateless — decided fresh each
+        // tick from the bot's position and the BFS step, so it cannot
+        // oscillate the way align/waypoint alternation did.
+        if (step[0] !== sc) {
+          const rowDy = bomCellY(sr) - me.y;
+          if (Math.abs(rowDy) > 0.1) { tx = 0; ty = Math.sign(rowDy); }
+          else { tx = Math.sign(bomCellX(step[0]) - me.x); ty = 0; }
+        } else {
+          const colDx = bomCellX(sc) - me.x;
+          if (Math.abs(colDx) > 0.1) { tx = Math.sign(colDx); ty = 0; }
+          else { tx = 0; ty = Math.sign(bomCellY(step[1]) - me.y); }
+        }
+        directIntent = true;
+      } else {
+        // No path out (pocket): fall back to the old greedy target.
+        let best = null, bd = 1e9;
+        for (let r = 0; r < BOM_ROWS; r++) {
+          for (let c = 0; c < BOM_COLS; c++) {
+            if (bomIsHard(g, c, r) || danger.has(c + ',' + r)) continue;
+            if (g.softCells.some(([sc2, sr2]) => sc2 === c && sr2 === r)) continue;
+            const d = Math.hypot(bomCellX(c) - me.x, bomCellY(r) - me.y);
+            if (d < bd) { bd = d; best = { x: bomCellX(c), y: bomCellY(r) }; }
+          }
+        }
+        if (best) { tx = best.x - me.x; ty = best.y - me.y; }
       }
     }
-    if (best) { tx = best.x - me.x; ty = best.y - me.y; }
   } else {
     // Hunt: nearest soft block or enemy; plant when adjacent-ish.
     let target = null, td = 1e9;
@@ -2580,7 +2640,7 @@ function botBrainBomber(room, p) {
       if (td <= 2.6 && !targetIsItem) burst = true;
     }
   }
-  const intent = Object.assign(dirIntent(tx, ty), { burst });
+  const intent = Object.assign(directIntent ? { x: tx, y: ty } : dirIntent(tx, ty), { burst });
   g.botIntent[p.seat] = intent;
   return intent;
 }
