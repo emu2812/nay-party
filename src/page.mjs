@@ -340,7 +340,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .spitch { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #14532D; border: 2px solid #A0FFBE; }
 .spitch.wall { background: linear-gradient(to right, rgba(16,24,40,.18), rgba(16,24,40,.55) 55%, rgba(16,24,40,.18)); border-color: rgba(255,255,255,.55); }
 .sgoalbox { position: absolute; z-index: 0; pointer-events: none; border: 3px solid rgba(255,255,255,.9); border-radius: 4px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, rgba(255,255,255,.03) 6px 12px); }
-.sball { position: absolute; width: 4.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; }
+.sball { position: absolute; width: 4.4%; aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; background: radial-gradient(circle, rgba(255,255,255,.95) 0 52%, rgba(255,255,255,0) 70%); border-radius: 50%; }
 .ballimg { width: 100%; height: 100%; display: block; }
 .tankrot { display: inline-block; line-height: 0; transform-origin: 50% 50%; }
 .tankimg { rotate: 90deg; display: block; }
@@ -374,7 +374,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .aframe { position: absolute; border: 3px solid #78DCFF; border-radius: 14px; pointer-events: none; }
 .ablock { position: absolute; z-index: 1; pointer-events: none; border-radius: 9px; background: linear-gradient(to bottom, #D9B77C 0, #C8A35F 45%, #B08D4C 100%); border: 2px solid #7A5C28; border-top: 6px solid #EBD09A; }
 .ablock.soft { background: #8A5A33; border-color: #5B3A1E; border-top-color: #C98F4E; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 12px); }
-.ablock.hedge { background: #1E5631; border-color: #0E3520; border-top: 6px solid #3E7C4F; }
+.ablock.hedge { background: #256B3D; border-color: #0E3520; border-top: 6px solid #3E7C4F; background-image: radial-gradient(circle at 30% 35%, rgba(255,255,255,.14) 0 3px, transparent 4.5px), radial-gradient(circle at 70% 65%, rgba(0,0,0,.18) 0 4px, transparent 5.5px); background-size: 26px 26px, 34px 34px; }
 .orbwrap { position: relative; display: inline-block; }
 .abarrel { position: absolute; left: 50%; top: 50%; width: 42px; height: 11px; margin-top: -5.5px; transform-origin: 0 50%; border-radius: 4px; background: #FFC93D; pointer-events: none; }
 .ashell { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; z-index: 3; pointer-events: none; transition: left .18s linear, top .18s linear; background: #FFC93D; border: 2px solid #FF7A1A; }
@@ -635,14 +635,14 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
   background: rgba(62,217,126,.14);
   display: flex; align-items: center; justify-content: center; color: #8FF5B8; font-family: 'Baloo 2', cursive; font-weight: 800; letter-spacing: 2px; }
 .awallseg { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px;
-  background: #3A2C1D; border: 2px solid #E8B96A; }
+  background: #8A5A33; border: 2px solid #5B3A1E; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 2px, transparent 2px 14px); }
 .teambanner { background: #FFC93D; color: #4A2503; border-radius: 18px; padding: 14px 18px; margin: 10px 0;
   font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 23px; text-align: center; }
 .mydirs { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; font-weight: 800; }
 .mydirs .dirarrow { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px;
   background: #FFB03A; color: #4A2503; font-size: 28px; box-shadow: 0 3px 0 rgba(120,70,0,.55); }
 .water { position: relative; height: min(48vh, 540px); border-radius: 18px; margin: 14px 0; overflow: hidden;
-  background: linear-gradient(rgba(4,50,80,.30), rgba(4,50,80,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: cover; background-position: center; }
+  background: linear-gradient(rgba(4,50,80,.10), rgba(4,50,80,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: 100% 100%; background-position: center; }
 .aboat { position: absolute; bottom: 84px; font-size: 118px; line-height: 1; transform: translateX(-50%); transition: left .4s ease; }
 .buoy { position: absolute; right: 6px; bottom: 22px; font-size: 44px; line-height: 1; }
 .beating { position: absolute; left: 50%; top: 44%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; pointer-events: none;
@@ -685,7 +685,12 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 @media (max-width: 560px) { .modegrid { grid-template-columns: 1fr; } .modetile.wide { grid-column: span 1; } }
 .modetile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 10px 13px; border-radius: 20px; border: 3px solid #EBD9BE; background: #FFF9EF; cursor: pointer; font-family: inherit; text-align: center; width: 100%; }
 .modetile:active { transform: scale(.98); }
-.modetile .mt-ic { font-size: 32px; line-height: 1; }
+.modetile .mt-ic { font-size: 30px; line-height: 1; width: 58px; height: 58px; border-radius: 50%; background: #F1E6D2; display: flex; align-items: center; justify-content: center; }
+.modetile.mt-tv .mt-ic { background: #D8ECFF; }
+.modetile.mt-kb .mt-ic { background: #DDF3DC; }
+.modetile.mt-on .mt-ic { background: #E6E1FF; }
+.modetile.mt-ph .mt-ic { background: #FFE0EE; }
+.modetile.mt-mx .mt-ic { background: #FFE9C4; }
 .modetile .mt-t { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 19px; color: #4A3220; }
 .modetile .mt-d { font-size: 13px; color: #96795A; line-height: 1.35; }
 .wolfportrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: top; border: 3px solid rgba(255,255,255,.7); background: #fff; display: block; margin: 8px auto 2px; }
@@ -840,7 +845,7 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
    the title, timer bar, score chips and hint float OVER the stage so
    the field itself can span the TV (16:9, ~91% of a 1920px width). */
 #app.playhud .stage { padding: 8px 10px; }
-#app.playhud .stage > h2 { position: absolute; top: 12px; left: 18px; z-index: 8; margin: 0; pointer-events: none; font-size: 22px; }
+#app.playhud .stage > h2 { position: absolute; top: 12px; left: 18px; z-index: 10; margin: 0; pointer-events: none; font-size: 22px; background: rgba(10,12,28,.55); padding: 3px 12px 4px; border-radius: 999px; }
 @media (min-width: 1100px) { #app.playhud .stage:has(> #afield) > .baloo { position: absolute; top: 12px; left: 300px; right: 300px; z-index: 8; margin: 0; text-align: center; pointer-events: none; background: rgba(11,14,26,.72); border-radius: 12px; padding: 3px 14px; } }
 #app.playhud .stage > .scorebar { position: absolute; top: 10px; right: 14px; z-index: 8; margin: 0; max-width: 300px; row-gap: 4px; justify-content: flex-end; pointer-events: none; }
 #app.playhud .stage > .tbar { position: absolute; top: 0; left: 0; right: 0; height: 6px; margin: 0; border-radius: 0; z-index: 9; }
@@ -2455,7 +2460,7 @@ function hostHTML(v) {
     h += '</div>';
     var humans = 0; for (var j = 0; j < v.players.length; j++) if (v.players[j].type === 'human') humans++;
     h += '<p class="center" style="margin-top:14px">';
-    if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : (S.mixRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở thẻ ghế, hoặc bạn bè vào bằng mã/link ở trên' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)')) + '</span>';
+    if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : (S.mixRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở thẻ ghế, hoặc bạn bè vào bằng mã/link ở trên' : (S.kbRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở các thẻ ghế phía dưới' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)'))) + '</span>';
     else if (v.players.length < 2) h += '<span class="chip hot">Thêm Máy hoặc rủ thêm bạn để đủ 2 người</span>';
     else h += '<span class="chip cool">Sẵn sàng! Chọn một game bên dưới để bắt đầu</span>';
     h += '</p>';
@@ -2849,7 +2854,7 @@ function hostStage(v) {
         legalC = lvC.myLegal || [];
       }
     }
-    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,82vh,940px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
+    h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,70vh,940px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
   } else if (g.id === 'tien-len') {
     if (g.phase === 'tlWin' && g.winner) {
       var winT = playerOf(v, g.winner);
@@ -3339,6 +3344,17 @@ function clusterNodes(root) {
 }
 function render() {
   var app = el('app');
+  // Round 75: the ROOM's mode is the truth (Round 68) — sync the
+  // session's lobby-shape flags from every host view, so a host
+  // who reopens a room in a fresh tab (session flags lost) still
+  // gets the furniture of the mode they actually created: an
+  // online room must never sprout the TV lobby's giant code, QR
+  // and host-plays box, and a same-machine room never the link.
+  if (S.role === 'host' && S.view && S.view.mode) {
+    S.phoneMode = S.view.mode === 'online';
+    S.kbRoom = S.view.mode === 'kb';
+    S.mixRoom = S.view.mode === 'mix';
+  }
   // Local keyboard panels live outside #app and must repaint even when
   // the main view signature is unchanged (peek/cursor state), and clear
   // themselves when the host leaves a game — so they run on EVERY
@@ -4890,13 +4906,13 @@ function homeHTML() {
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
   h += '<p class="tagline">Tạo phòng mới — chạm vào 1 trong 5 cách chơi:</p>';
   h += '<div class="modegrid">';
-  h += '<button class="modetile" data-cmd="create"><span class="mt-ic">📺</span><span class="mt-t">Màn hình chung</span><span class="mt-d">Máy này làm sân chơi, điện thoại của mỗi người làm tay cầm</span></button>';
+  h += '<button class="modetile mt-tv" data-cmd="create"><span class="mt-ic">📺</span><span class="mt-t">Màn hình chung</span><span class="mt-d">Máy này làm sân chơi, điện thoại của mỗi người làm tay cầm</span></button>';
   if (!('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:fine)').matches)) {
-    h += '<button class="modetile" data-cmd="createKb"><span class="mt-ic">⌨️</span><span class="mt-t">Chung một máy</span><span class="mt-d">Tất cả quanh máy này, mỗi người một bộ phím (tối đa 4)</span></button>';
+    h += '<button class="modetile mt-kb" data-cmd="createKb"><span class="mt-ic">⌨️</span><span class="mt-t">Chung một máy</span><span class="mt-d">Tất cả quanh máy này, mỗi người một bộ phím (tối đa 4)</span></button>';
   }
-  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">🌐</span><span class="mt-t">Mỗi người một máy tính</span><span class="mt-d">Gửi link — bạn bè chơi ngay trên máy tính của họ</span></button>';
-  h += '<button class="modetile" data-cmd="createPhone"><span class="mt-ic">📱</span><span class="mt-t">Mỗi người một điện thoại</span><span class="mt-d">Không cần màn hình chung — ai cũng chơi trên điện thoại của mình</span></button>';
-  h += '<button class="modetile wide" data-cmd="createMix"><span class="mt-ic">🔀</span><span class="mt-t">Giao thoa</span><span class="mt-d">Trộn mọi cách ở trên — ai vào phòng cũng tự chọn cách của mình</span></button>';
+  h += '<button class="modetile mt-on" data-cmd="createPhone"><span class="mt-ic">🌐</span><span class="mt-t">Mỗi người một máy tính</span><span class="mt-d">Gửi link — bạn bè chơi ngay trên máy tính của họ</span></button>';
+  h += '<button class="modetile mt-ph" data-cmd="createPhone"><span class="mt-ic">📱</span><span class="mt-t">Mỗi người một điện thoại</span><span class="mt-d">Không cần màn hình chung — ai cũng chơi trên điện thoại của mình</span></button>';
+  h += '<button class="modetile wide mt-mx" data-cmd="createMix"><span class="mt-ic">🔀</span><span class="mt-t">Giao thoa</span><span class="mt-d">Trộn mọi cách ở trên — ai vào phòng cũng tự chọn cách của mình</span></button>';
   h += '</div>';
   h += '<p style="margin:12px 0 0"><span class="small muted">Tên của bạn (khi tạo phòng online):</span> <input type="text" id="pmName" maxlength="14" placeholder="Tên của bạn" style="text-align:center;width:min(300px,80%)"></p>';
   h += '</div>';
