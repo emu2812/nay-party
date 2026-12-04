@@ -2069,7 +2069,7 @@ function moodOf(room, p) {
 // Shared movement for the walled tick games: dash handling matches
 // applyMoves, then either a slideCircle pass against wall rects or
 // the plain rectangle wall clamp of the wide field.
-function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep) {
+function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep, gridAssist) {
   const g = room.game;
   const trk = trackStart(room);
   room.players.forEach((p) => {
@@ -2081,7 +2081,29 @@ function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep) {
     if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
     if (walls) {
+      const bx0 = b.x, by0 = b.y;
       slideCircle(b, mv.x * STEP_X * stepMul, mv.y * (sqStep ? STEP_X : STEP_Y) * stepMul, rad || 0.8, walls, clampM, clampMY);
+      // Grid-assist (Round 77, bomber only): a diagonal push into a
+      // convex pillar corner cancels BOTH axis steps (each candidate
+      // dips into the corner's radius disc) and the blob wedges —
+      // holding down+right from a spawn corner froze the escape.
+      // When an axis was pushed but did not move, drift along the
+      // other axis toward the current cell's centre line, if that
+      // drift step is free: the blob re-aligns to the corridor
+      // middle and the next tick's step clears the corner.
+      if (gridAssist && stepMul === 1) {
+        const rr = rad || 0.8;
+        if (mv.x && b.x === bx0) {
+          const cy = bomCellY(bomRowOf(b.y));
+          const dy = Math.sign(cy - b.y) * Math.min(Math.abs(cy - b.y), STEP_X * 0.6);
+          if (dy && !walls.some((w) => circleRectHit(b.x, b.y + dy, rr, w))) b.y += dy;
+        }
+        if (mv.y && b.y === by0) {
+          const cx = bomCellX(bomColOf(b.x));
+          const dx = Math.sign(cx - b.x) * Math.min(Math.abs(cx - b.x), STEP_X * 0.6);
+          if (dx && !walls.some((w) => circleRectHit(b.x + dx, b.y, rr, w))) b.x += dx;
+        }
+      }
     } else {
       b.x += mv.x * STEP_X * stepMul; b.y += mv.y * STEP_Y * stepMul;
       clampRect(b);
@@ -2501,7 +2523,7 @@ function simulateBomberTick(room) {
     const mv = moves[p.seat]; const st = g.stats && g.stats[p.seat];
     if (mv && st && st.speedMul !== 1) { mv.x *= st.speedMul; mv.y *= st.speedMul; }
   });
-  moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2, 0.8, true); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge. Round 76: sqStep — bomber cells are square (2x2u), so vertical speed equals horizontal (the shared STEP_Y is 9/16 of STEP_X, which made upward/downward escapes mathematically impossible inside the old fuse)
+  moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2, 0.8, true, true); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge. Round 76: sqStep — bomber cells are square (2x2u), so vertical speed equals horizontal (the shared STEP_Y is 9/16 of STEP_X, which made upward/downward escapes mathematically impossible inside the old fuse). Round 77: gridAssist — diagonal corner wedges unstick via centre-line drift
   separateBlobs(room);
   // Item pickups: stepping onto a dropped item applies it at once.
   if (g.items && g.items.length) {
