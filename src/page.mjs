@@ -159,12 +159,13 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .chsq.tgtcap::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid rgba(20, 60, 20, .35); background: transparent; }
 .chpc { font-size: 42px; line-height: 1; pointer-events: none; }
 .chboard.small .chpc { font-size: 31px; }
-.chpc.w { color: #FAFAF5; -webkit-text-stroke: 1.6px #191919; text-shadow: 0 0 3px #000, 0 2px 2px rgba(0,0,0,.55); }
+.chpc.w { color: #FAFAF5; -webkit-text-stroke: 2.8px #191919; paint-order: stroke fill; text-shadow: 0 0 2px #000, 0 0 6px rgba(0,0,0,.7), 0 2px 3px rgba(0,0,0,.55); }
 .chpc.b { color: #161616; text-shadow: 0 0 3px rgba(255,255,255,.35), 0 2px 2px rgba(0,0,0,.3); }
 .chcoord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; }
 .chcoord.rk { left: 2px; top: 1px; } .chcoord.fl { right: 3px; bottom: 1px; }
 .chsq.lite .chcoord { color: #769656; } .chsq.dark .chcoord { color: #EEEED2; }
 .chside { flex: 0 0 264px; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; }
+.chside .muted { color: #EFE3C0; }
 .chside h3 { margin: 0 0 8px; font-size: 17px; }
 .chcap { font-size: 25px; letter-spacing: 1px; min-height: 30px; }
 .chcap .chpc { font-size: 25px; }
@@ -3124,7 +3125,7 @@ function chessSideHTML(v, g) {
   var PV = { P: 1, N: 3, B: 3, R: 3, Q: 5, K: 0 };
   var mat = function (arr) { var s = 0; (arr || []).forEach(function (pc) { s += PV[pc.toUpperCase()] || 0; }); return s; };
   var diff = mat(g.capByW) - mat(g.capByB);
-  var h = '<div class="chside"><h3>Quân đã ăn' + (diff !== 0 ? ' · <span style="color:#B7791F">' + (diff > 0 ? '⚪ Trắng +' + diff : '⚫ Đen +' + (-diff)) + '</span>' : '') + '</h3>';
+  var h = '<div class="chside"><h3>Quân đã ăn' + (diff !== 0 ? ' · <span style="color:#FFC93D">' + (diff > 0 ? '⚪ Trắng +' + diff : '⚫ Đen +' + (-diff)) + '</span>' : '') + '</h3>';
   h += '<div class="chcap">' + (g.capByW || []).map(chessGlyphSpan).join('') + '</div>';
   h += '<div class="chcap">' + (g.capByB || []).map(chessGlyphSpan).join('') + '</div>';
   h += '<h3 style="margin-top:10px">Nước đi</h3>';
