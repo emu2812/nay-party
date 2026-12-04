@@ -747,9 +747,15 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    The tags now float out of flow and the SPRITE is what centres on
    the physics point. */
 .ablob .aname, .achar .aname, .afrog .aname { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.ablob .aname { top: calc(100% + 15px); }
-.achar .aname, .afrog .aname { top: 100%; margin-top: 1px; }
-.ablob .alives { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+/* Round 78: the name / hearts stack moved ABOVE the sprite. Below
+   the sprite they hung ~1.3u past the physics point, so a character
+   pressed against a crate or standing on a platform wore its name
+   tag ON the block's face — the "character standing on the blocks"
+   read. Above the head is the standard placement; the damage %
+   keeps the closest slot, hearts above it, name on top. */
+.ablob .aname { bottom: calc(100% + 32px); }
+.achar .aname, .afrog .aname { bottom: 100%; margin-bottom: 1px; }
+.ablob .alives { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .ablob .admg { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; white-space: nowrap; }
 .padwrap { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
 .acol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -4087,7 +4093,23 @@ function moveEl(node, x, y, fam, vx, vy) {
   }
   var newAtS = (S._anchorT || serverNow());
   if (newAtS < e.atS) return; // stale / out-of-order view: anchors never run backward
-  if (x === e.tx && y === e.ty) { e.vx = vx || 0; e.vy = vy || 0; e.fam = fam; return; }
+  if (x === e.tx && y === e.ty) {
+    e.vx = vx || 0; e.vy = vy || 0; e.fam = fam;
+    // Round 78: a repeat arriving a full tick after the anchor with
+    // the position unchanged confirms the blob has STOPPED (the sim
+    // stepped and it did not move). Collapse the anchor segment to
+    // flat so the predicted branch's blocked-axis clamp can engage:
+    // without this the segment stays "moving" forever and a blob
+    // holding into a wall renders at the full 0.6u lead inside it.
+    // The flat segment becomes [old atS, this repeat's time]: at
+    // least a tick wide, so it never collapses the local-play
+    // interpolation window the way per-frame re-anchoring did.
+    if (newAtS - e.atS >= TICK_MS_CLIENT * 0.9 && (e.tx !== e.px || e.ty !== e.py)) {
+      e.px2 = e.px; e.py2 = e.py; e.atP2 = e.atP;
+      e.px = e.tx; e.py = e.ty; e.atP = e.atS; e.atS = newAtS;
+    }
+    return;
+  }
   // ^ The same target position is not a new anchor, EVEN when the
   // view carrying it is fresher. In local play the view is rebuilt
   // every animation frame (60 Hz) while the simulation steps at
@@ -4108,6 +4130,8 @@ function moveEl(node, x, y, fam, vx, vy) {
   // ~12 ms per tick plus a fresh false offset of ~-v*60 ms
   // injected at every arrival (measured: corrX pinned at
   // -0.10..-0.15 on a bot flying in a perfectly straight line).
+  if (x !== e.tx) e.lastMoveX = newAtS; // Round 78: per-axis last anchor movement (blocked-axis detection in rafLoop)
+  if (y !== e.ty) e.lastMoveY = newAtS;
   e.px2 = e.px; e.py2 = e.py; e.atP2 = e.atP;
   e.px = e.tx; e.py = e.ty; e.atP = e.atS;
   e.tx = x; e.ty = y; e.vx = vx || 0; e.vy = vy || 0; e.atS = newAtS; e.fam = fam;
@@ -4304,10 +4328,28 @@ function rafLoop(ts) {
       } else if (nowS <= e.atP) { prX = e.px; prY = e.py; }
       else { var fP = (nowS - e.atP) / (e.atS - e.atP); prX = e.px + (e.tx - e.px) * fP; prY = e.py + (e.ty - e.py) * fP; }
       var CAP50 = 0.6;
-      if (e.x - prX > CAP50) { e.x = prX + CAP50; if (e.corrX > 0) e.corrX = 0; }
-      else if (e.x - prX < -CAP50) { e.x = prX - CAP50; if (e.corrX < 0) e.corrX = 0; }
-      if (e.y - prY > CAP50) { e.y = prY + CAP50; if (e.corrY > 0) e.corrY = 0; }
-      else if (e.y - prY < -CAP50) { e.y = prY - CAP50; if (e.corrY < 0) e.corrY = 0; }
+      // Round 78: an axis the pad keeps pushing while the anchor
+      // reports zero velocity on it — and the anchor's last movement
+      // on that axis happened DURING this push (tracked in moveEl as
+      // lastMoveX/Y) — is an axis the blob is pressed against
+      // something on: a wall, a crate, another body. The integrator
+      // would otherwise hold the render at the full 0.6u lead INSIDE
+      // that wall for as long as the key is held (measured on
+      // dat-bom: the sprite sat 0.70u past the true position,
+      // standing "on" the crate). A blocked axis's cap reels in from
+      // 0.6 to 0.08 over ~250 ms (no pop at contact). A press from
+      // standstill is NOT blocked: its last anchor movement predates
+      // the push, so the speed seed's first-press response is intact.
+      if (pdx !== 0) { if (e._psX == null || e._psDx !== pdx) { e._psX = nowS; e._psDx = pdx; } } else { e._psX = null; e._psDx = 0; }
+      if (pdy !== 0) { if (e._psY == null || e._psDy !== pdy) { e._psY = nowS; e._psDy = pdy; } } else { e._psY = null; e._psDy = 0; }
+      var blkX = pdx !== 0 && Math.abs(e.vx || 0) < 0.01 && e._psX != null && (e.lastMoveX || 0) >= e._psX - 30 && (nowS - (e.lastMoveX || nowS)) >= TICK_MS_CLIENT;
+      var blkY = pdy !== 0 && Math.abs(e.vy || 0) < 0.01 && e._psY != null && (e.lastMoveY || 0) >= e._psY - 30 && (nowS - (e.lastMoveY || nowS)) >= TICK_MS_CLIENT;
+      var capX = blkX ? Math.max(0.08, 0.6 - (nowS - (e.lastMoveX || nowS)) / 500) : CAP50;
+      var capY = blkY ? Math.max(0.08, 0.6 - (nowS - (e.lastMoveY || nowS)) / 500) : CAP50;
+      if (e.x - prX > capX) { e.x = prX + capX; if (e.corrX > 0) e.corrX = 0; }
+      else if (e.x - prX < -capX) { e.x = prX - capX; if (e.corrX < 0) e.corrX = 0; }
+      if (e.y - prY > capY) { e.y = prY + capY; if (e.corrY > 0) e.corrY = 0; }
+      else if (e.y - prY < -capY) { e.y = prY - capY; if (e.corrY < 0) e.corrY = 0; }
       writePos(e, rect);
       continue;
     }

@@ -1,0 +1,22 @@
+# Round 77 — Đặt Bom: the real trap under the Round 76 tuning (2026-12-04, evening)
+
+Trigger: the bomber-escape subagent's final report landed AFTER the Round 76 report had already been sent. Its per-tick logs proved the Round 76 fix (fuse/density/speed/preview) was incomplete — the dominant cause of "đặt kiểu gì cũng chết" was still live. This round fixed it and a correction was sent to the user the same evening.
+
+## 1. The bomb trap (root cause, engine2.mjs)
+A fresh bomb turned solid the tick no blob's CENTRE was on its cell (centre exits at 1.0u from the bomb centre). But a solid bomb is a wall rect of half-extent 0.95 and the mover's slideCircle radius is 0.8 — steps are cancelled until the blob is 1.75u away. So the planter froze at ~1.17u, inside their own blast cross, for the whole fuse. EVERY plant cost a life; the second plant killed (BOM_LIVES=2). Bots identical (subagent's match: 6 bot bombs, 5 recorded life losses, all self-hits, match over in ~7s). Round 76's battery never caught it because no test asserted the planter's survival after planting — local-test's fleeing driver only measured chain timing.
+FIX: solidify only when every living blob's centre is ≥ 1.8u from the bomb centre (simulateBomberTick). The planter walks off freely; the bomb solidifies behind them.
+VERIFIED: trap-sim E1–E7 (corner R, corner R+D, wiggle, far corner L, centre corner-turn, corridor, dash) — all survived, lives 2→2 (before: all died).
+
+## 2. Grid render offset (page.mjs)
+Blocks/flames/preview were drawn at left = c × 6.25% but cell c's true span starts at 6.25c + 3.125% (cells span x∈[−15+2c, −13+2c) in a field starting at −16). Every grid cell sat half a cell LEFT of the mover world — a character at a cell centre appeared standing on the seam/on a block. Fixed at all 5 draw sites (host bhard/bsoft, pfield bhard/bsoft, blast flames, Round 76's preview). Vertical was already exact (PY is y-down here). Screenshot r77 confirms characters stand inside open cells.
+
+## 3. Bot retreat (botBrainBomber)
+Bots died to nearly every own bomb even after the trap fix: (a) the plant happened on a cached hunt intent and the bot idled a full brain cadence; (b) greedy straight-line steering caught on pillar corners. Rebuilt: no intent cache while fleeing (own bomb live or standing in a cross); BFS over the 15×9 grid to the nearest safe cell (passable = not hard/soft/solid-bomb; danger cells are traversable, just not goals); steering is centre-to-centre, one axis at a time, with a PERPENDICULAR PRE-ALIGN (for a horizontal leg, centre on the row first). Two intermediate designs failed measurably and were discarded: align-to-own-centre with a 0.12 threshold (step 0.167 overshoots → jitter on the bomb cell) and a per-bot align latch (re-engaged mid-leg at 0.2 offset → align/waypoint alternation froze the bot in the cross). The final stateless pre-align passed everything: botwatch plants survive; trap-sim E8 full 82s matches with 11–20 plants, ZERO self-hits (before: every plant killed).
+
+## 4. Corner wedge + grid-assist (moveBlobsWalled, bomber only)
+Live verification of the trap fix exposed the next layer: a HUMAN holding down+right from the spawn corner wedged on pillar (1,1)'s corner — both axis candidates dip into the corner's 0.8u disc even though the rest position is legal (rest distance 0.86u). Died on the live link. Fix: gridAssist flag on moveBlobsWalled (bomber call only): when an axis was pushed but did not move, drift along the other axis toward the current cell's centre line if that drift step is free. The blob re-aligns to the corridor middle and the next step clears the corner. Verified in-harness (diag-escape.mjs: plant at spawn, hold d+r, classic layout, no crates — blob runs the row, turns down, survives at cell (2,1)) and on the LIVE link (same drive: lives 2→2, final cell (2,1); page byte-identical sha 1c085cccac6c).
+
+## Battery + deploys
+local-test 698–699 ALL PASSED, deep-drive 504–505/0, discrim PASS, laser 21/21, chess 21/21, hostile 105/0. (One combined run hit the two documented flakes — soccer golden-goal bound in local-test and the Tiến Lên pump timeout in deep-drive; both green on standalone rerun, as before.)
+Deploys: 371627e3309943f6930bcd7af6903a29 (trap + offset + first bot BFS, commit 7189ea3), then 76b882b3a3d643c5931eda78daf2e76e (final bot steering + grid-assist, commit ae7487c).
+Lesson recorded: a fix claim for a gameplay complaint needs a survival/outcome assertion played as the user plays — not just timing measurements around the event.
