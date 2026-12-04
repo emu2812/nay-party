@@ -1361,7 +1361,7 @@ function poll() {
   // While a game is playing the safety net tightens to ~900ms: a
   // stalled push channel then freezes the screen for under a second
   // instead of up to ~3s. Other phases keep the relaxed ~2s gate.
-  var gateMs = (S.view && S.view.phase === 'playing') ? 900 : 2000;
+  var gateMs = (S.view && S.view.phase === 'playing') ? (wsAlive() ? 900 : 150) : 2000;
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
   api(stateUrl(), null, function (v) {
@@ -1706,10 +1706,19 @@ function freshGaps(vals, times) {
   for (var i = 0; i < vals.length; i++) if (times[i] > cut) out.push(vals[i]);
   return out;
 }
+function wsAlive() {
+  // Provably alive: open AND something arrived on the socket within
+  // the last 1.5s. lastWsMsgAt is stamped on EVERY message (state,
+  // pong, error, bye) and at open; the app-level ping runs every 1s
+  // while playing, so a live socket is re-proven about once a second.
+  return wsOpen() && !!S.lastWsMsgAt && Date.now() - S.lastWsMsgAt < 1500;
+}
 function wsStale() {
   if (!wsOpen()) return false;
   if (!S.view || S.view.phase !== 'playing') return false;
   if (!S.view.game || S.view.game.phase === 'countdown') return false;
+  // Round 80: "stale" = not provably alive (see wsAlive) — a routing
+  // signal only, never a reason to close anything.
   // Round 79: staleness means TOTAL socket silence. The old rule used
   // the last STATE PUSH — but in turn-based games (chess, Tiến Lên,
   // Cá Ngựa, Ma Sói) a perfectly healthy socket pushes nothing for
@@ -1720,19 +1729,17 @@ function wsStale() {
   // its pong is traffic. A blackholed connection (NAT/proxy eating
   // the return path) never pongs, so the corpse case is still
   // caught — after 3.5 s of complete silence.
-  var lastMsg = S.lastWsMsgAt || S.wsOpenAt || 0;
-  if (!lastMsg) return false;
-  return Date.now() - lastMsg > 3500;
+  return !wsAlive();
 }
 function wsWatchdog() {
-  if (!wsStale()) return;
-  // Drop the corpse: poll() ungates itself the moment wsOpen() is false
-  // (full 120ms in-play rate resumes) and the scheduled retry builds a
-  // fresh socket. After the drop wsConn is null, so wsStale() stays
-  // false until a new socket opens, receives a push, then goes silent
-  // again — this cannot loop from tick().
-  wsDrop();
-  wsSchedule();
+  // Round 80 (user order 2026-12-04 23:19): the page NEVER tears a
+  // connection down — not mid-game, not ever. A silent socket stays
+  // open; it merely stops being the preferred lane. wsStale() routes
+  // pads/aim over the serialized HTTP lane and ungates the fast
+  // shadow poll, and the moment any traffic arrives on the socket
+  // again it is preferred once more — no reconnect, no gap, nothing
+  // for the player to notice. A socket the BROWSER itself closes
+  // still reconnects through onclose/wsSchedule.
 }
 function wsEnsure() {
   if (!S.code || !S.role || !S.token) return;
@@ -7035,7 +7042,7 @@ window.addEventListener('blur', function () {
   }, 30);
   setInterval(function () {
     var v = S.view;
-    if (v && v.game && ((v.game.id === 'day-ra' && v.game.phase === 'arena') || (v.game.id === 'ne-dan' && v.game.phase === 'dodge') || (v.game.id === 'cuop-sao' && v.game.phase === 'steal') || (v.game.id === 'giu-vuong-mien' && v.game.phase === 'crown') || (v.game.id === 'chung-mot-than' && v.game.phase === 'shared') || (v.game.id === 'day-hop' && v.game.phase === 'box') || (v.game.id === 'cheo-thuyen' && v.game.phase === 'row') || (v.game.id === 'xe-tank' && v.game.phase === 'tank') || (v.game.id === 'dat-bom' && v.game.phase === 'bomber') || (v.game.id === 'thu-thanh' && v.game.phase === 'defend') || (v.game.id === 'nguoi-que' && v.game.phase === 'fight') || (v.game.id === 'den-lua-nuoc' && v.game.phase === 'temple') || (v.game.id === 'da-bong' && (v.game.phase === 'soccer' || v.game.phase === 'goal')) || (v.game.id === 'ech-op' && (v.game.phase === 'frog' || v.game.phase === 'frogClear')) || (v.game.id === 'can-goc' && (v.game.phase === 'shell' || v.game.phase === 'boom')))) { if (!wsOpen() || wsStale()) poll(); }
+    if (v && v.game && ((v.phase === 'playing' && !wsAlive()) || (v.game.id === 'day-ra' && v.game.phase === 'arena') || (v.game.id === 'ne-dan' && v.game.phase === 'dodge') || (v.game.id === 'cuop-sao' && v.game.phase === 'steal') || (v.game.id === 'giu-vuong-mien' && v.game.phase === 'crown') || (v.game.id === 'chung-mot-than' && v.game.phase === 'shared') || (v.game.id === 'day-hop' && v.game.phase === 'box') || (v.game.id === 'cheo-thuyen' && v.game.phase === 'row') || (v.game.id === 'xe-tank' && v.game.phase === 'tank') || (v.game.id === 'dat-bom' && v.game.phase === 'bomber') || (v.game.id === 'thu-thanh' && v.game.phase === 'defend') || (v.game.id === 'nguoi-que' && v.game.phase === 'fight') || (v.game.id === 'den-lua-nuoc' && v.game.phase === 'temple') || (v.game.id === 'da-bong' && (v.game.phase === 'soccer' || v.game.phase === 'goal')) || (v.game.id === 'ech-op' && (v.game.phase === 'frog' || v.game.phase === 'frogClear')) || (v.game.id === 'can-goc' && (v.game.phase === 'shell' || v.game.phase === 'boom')))) { if (!wsOpen() || wsStale()) poll(); }
   }, 120);
 })();
 </script>
