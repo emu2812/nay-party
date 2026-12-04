@@ -1,0 +1,19 @@
+# Round 78 — "nhân vật đè lên các khối" in all games (2026-12-04, evening)
+
+Trigger: user screenshot from their own machine (19:13) — Phím 1 in Đặt Bom drawn standing ON a crate — "tình trạng nhân vật đè lên các khối như vầy ở tất cả mọi game đều bị". Reproduced exactly (local keyboard seat, hold S into a crate) before touching anything.
+
+## Root causes (two, both in page.mjs rendering — physics was exact)
+1. **Prediction lead inside walls.** Measured with a server-driven room (true engine pos readable via API): TRUE (−14.00, −5.83) vs RENDERED centre (−13.90, −5.13) — the sprite sat **0.70u past the truth**, inside the crate, for as long as the key was held. Predicted movers (the 7 PRED_GAMES, incl. local seats AND remote humans via the view's `pm` bitmask) integrate the held pad locally; the Round 50 lead clamp bounded the error to 0.6u past the anchor projection but the equilibrium sat AT that bound whenever a wall stopped the anchor. Physics itself never penetrated (stop = face − 0.8 exactly).
+2. **Tags below the sprite.** Round 76 took name/hearts out of flow to centre the sprite, but hung them BELOW it: hearts at top:100%, name at top:100%+15px — ~1.3u past the physics point, printed on the face of whatever block the character stood against/on. In the user's shot the "Phím 1" tag sits fully on the crate.
+
+## Fixes
+- **Blocked-axis lead reel-in (rafLoop predicted branch + moveEl).** moveEl now records per-axis `lastMoveX/Y` (server time of the last anchor advance that changed that axis). In rafLoop, an axis is BLOCKED when: the pad pushes it, the anchor's velocity on it is ~0, the push began before/at the last anchor movement on it (push start tracked per entry as `_psX/_psY`), and the last movement is ≥1 tick old. A blocked axis's lead cap reels from 0.6 → 0.08 over ~250 ms (no pop at contact). A press from standstill is never blocked (its last anchor movement predates the push), so the speed seed's first-press response is untouched. Two failed designs first: (a) inferring blocked from anchor-segment geometry (flat segment px2→px→tx) — a slow perpendicular drift (bomber grid-assist) refreshes anchors and erases the evidence within two segments; (b) recency window on (atS − lastMove) — the same drift keeps atS advancing, pushing the gap past any window (measured 250 ms while still pressed).
+- **Stopped-anchor collapse (moveEl same-target branch).** A repeat view arriving ≥0.9 tick after the anchor with the position unchanged collapses the segment to flat ([old atS, repeat time] — never narrower than a tick, so the local-play interpolation window is safe). Helps the interpolation path settle exactly on stops too.
+- **Tags above the head.** .ablob .alives → bottom: calc(100% + 16px); .ablob .aname → bottom: calc(100% + 32px) (damage % keeps the closest slot at bottom:100%); .achar/.afrog .aname → bottom: 100%. Applies to host stage and pfield alike (same classes).
+
+## Verification
+- measure-press (server room, remote player): rendered lead 0.70u → **0.18u** (element-centre measure; raf x lead = 0.08 by design).
+- probe-blk (local seat, hold D into a pillar, sampled 10× over 3 s): rendered x settled at the anchor + 0.08, stable (was +0.60).
+- Screenshots viewed: bomber press-down / press-right / press-diag (character in its own cell, clear of blocks, tag above head), temple (feet on platforms, tags above), day-ra (tag stack above, no collisions).
+- probe-r47 + probe-r47b PASS (predicted-render smoothness unchanged). Battery: deep-drive 504/0, discrim PASS, laser 21/21, chess 21/21, hostile 105/0, page script node --check OK; local-test hit the documented soccer golden-goal harness bound twice, then 699 + 698 ALL PASSED on standalone reruns (Round 78 touched no engine code — engine bundle hash unchanged).
+- Deploy 89a306d3f96d484d8c4cf749ef8f825f, commit dfc8b3a; live page byte-identical to the rig (sha 577bea4afa4a).

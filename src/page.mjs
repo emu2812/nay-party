@@ -1365,7 +1365,7 @@ function poll() {
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapH.push(gapP - S.lastStateAt); if (S._gapH.length > 20) S._gapH.shift(); } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); } noteOk(); return; }
+    if (v && v.ok) { S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -1696,17 +1696,33 @@ function wsOpen() { return !!wsConn && wsConn.readyState === 1; }
 // socket is created, so a new socket is never judged before its first
 // push. During real arena play views change every tick, so 2s of push
 // silence mid-play means the channel is dead.
+// Round 79: gap samples older than 12 s are history, not cadence —
+// without expiry the meter (and the render delay) kept quoting the
+// sparse lobby/countdown gaps for minutes into a quiet game.
+function freshGaps(vals, times) {
+  if (!vals || !vals.length) return vals;
+  if (!times || times.length !== vals.length) return vals;
+  var cut = Date.now() - 12000, out = [];
+  for (var i = 0; i < vals.length; i++) if (times[i] > cut) out.push(vals[i]);
+  return out;
+}
 function wsStale() {
   if (!wsOpen()) return false;
   if (!S.view || S.view.phase !== 'playing') return false;
   if (!S.view.game || S.view.game.phase === 'countdown') return false;
-  // A socket that opened but never delivered a single push is just
-  // as dead as one that went silent — the old guard required a first
-  // message before it could ever fire, so a blackholed connection
-  // (NAT/proxy eating the return path) pinned the page to a corpse
-  // socket and the slow poll gate forever.
-  if (!S.lastWsAt) return !!(S.wsOpenAt && Date.now() - S.wsOpenAt > 3000);
-  return Date.now() - S.lastWsAt > 2000;
+  // Round 79: staleness means TOTAL socket silence. The old rule used
+  // the last STATE PUSH — but in turn-based games (chess, Tiến Lên,
+  // Cá Ngựa, Ma Sói) a perfectly healthy socket pushes nothing for
+  // minutes, so the watchdog dropped it every ~2 s, the page fell
+  // back to the 800 ms HTTP poll, moves confirmed at poll cadence
+  // and the meter showed "nhịp ~2000ms" (measured live in chess).
+  // The 1 s app-level ping now keeps a live socket provably alive:
+  // its pong is traffic. A blackholed connection (NAT/proxy eating
+  // the return path) never pongs, so the corpse case is still
+  // caught — after 3.5 s of complete silence.
+  var lastMsg = S.lastWsMsgAt || S.wsOpenAt || 0;
+  if (!lastMsg) return false;
+  return Date.now() - lastMsg > 3500;
 }
 function wsWatchdog() {
   if (!wsStale()) return;
@@ -1727,11 +1743,15 @@ function wsEnsure() {
   wsConn = sock;
   S.lastWsAt = 0;
   S.wsOpenAt = Date.now();
-  sock.onopen = function () { wsBackoff = 0; };
+  sock.onopen = function () { wsBackoff = 0; S.lastWsMsgAt = Date.now(); };
   sock.onmessage = function (ev) {
     var msg = null;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
     if (!msg) return;
+    // Round 79: ANY traffic on the socket (a pong counts) proves the
+    // return path is alive. Liveness and state-push freshness are
+    // different signals and are tracked separately from here on.
+    S.lastWsMsgAt = Date.now();
     if (msg.type === 'state' && msg.view && msg.view.ok) {
       // Applied EXACTLY like a successful poll: fresh view, fresh
       // server-offset, watchdog stamp, render. The push-freshness stamp
@@ -1742,12 +1762,12 @@ function wsEnsure() {
       // (multi-second) gaps poisons the render-delay history the
       // local mirror is then judged by. The poll handler already
       // gates on !S.localActive; the socket handler now does too.
-      if (!S.localActive && S.lastStateAt) { S._gapH = S._gapH || []; S._gapH.push(gapNow - S.lastStateAt); if (S._gapH.length > 20) S._gapH.shift(); }
+      if (!S.localActive && S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapNow - S.lastStateAt); S._gapHT.push(gapNow); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } }
       // WS-only gap history: the poll fallback (120 ms in play) also
       // feeds _gapH, so the mixed history cannot tell whether the
       // socket itself delivers at tick rate. The render buffer and
       // the meter read the socket's own cadence when it has samples.
-      if (!S.localActive && S.lastWsAt) { S._gapWs = S._gapWs || []; S._gapWs.push(gapNow - S.lastWsAt); if (S._gapWs.length > 20) S._gapWs.shift(); }
+      if (!S.localActive && S.lastWsAt) { S._gapWs = S._gapWs || []; S._gapWsT = S._gapWsT || []; S._gapWs.push(gapNow - S.lastWsAt); S._gapWsT.push(gapNow); if (S._gapWs.length > 20) { S._gapWs.shift(); S._gapWsT.shift(); } }
       S._lastSrc = 'ws';
       S.lastStateAt = gapNow;
       S.lastWsAt = gapNow;
@@ -4389,7 +4409,7 @@ function rafLoop(ts) {
     // and snapped all match long. The 90th-percentile gap is the
     // honest size of the hole the buffer must cover. On a truly
     // clean channel (p90 <= 85 ms) the delay stays zero.
-    var gapHist = (S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH;
+    var gapHist = freshGaps((S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH, (S._gapWs && S._gapWs.length >= 6) ? S._gapWsT : S._gapHT);
     var gapP90 = pctOf(gapHist, 0.9) || medOf(gapHist) || 63;
     // Round 73: the delay cap drops 240 -> 160 ms. On a lumpy
     // channel (the remote-play complaint) a 240 ms buffer made
@@ -4881,12 +4901,19 @@ function tick() {
   // advance and broadcast inside its message handler, which has
   // never shown the alarm path's multi-second stalls. Costs nothing
   // while pushes are healthy (the branch simply never fires).
-  if (g && v.phase === 'playing' && !S.localActive && S.lastWsAt && Date.now() - S.lastWsAt > 130 && wsOpen() && !wsStale()) {
+  if (g && v.phase === 'playing' && !S.localActive && S.lastStateAt && Date.now() - S.lastStateAt > 130 && wsOpen() && !wsStale()) {
     try { wsConn.send(JSON.stringify({ action: 'tick' })); } catch (e) {}
   }
   // On-screen meter while playing: real numbers from THIS device —
   // frame rate, socket round trip, push cadence — so a lag report
   // carries data instead of impressions. Click to hide.
+  // Round 79: the liveness ping runs while playing even if the
+  // meter is hidden — it is what keeps a quiet turn-based game's
+  // socket provably alive (see wsStale).
+  if (v.phase === 'playing' && (!S._pingAt || Date.now() - S._pingAt > 1000)) {
+    S._pingAt = Date.now();
+    if (!S.localActive && wsOpen()) { try { wsConn.send(JSON.stringify({ action: 'ping', t: Date.now() })); } catch (e) {} }
+  }
   var nmEl = el('netmeter');
   if (v.phase === 'playing' && !S.meterOff) {
     if (!nmEl) {
@@ -4894,15 +4921,11 @@ function tick() {
       nmEl.addEventListener('click', function () { S.meterOff = true; nmEl.style.display = 'none'; });
       document.body.appendChild(nmEl);
     }
-    if (!S._pingAt || Date.now() - S._pingAt > 2000) {
-      S._pingAt = Date.now();
-      if (!S.localActive && wsOpen()) { try { wsConn.send(JSON.stringify({ action: 'ping', t: Date.now() })); } catch (e) {} }
-    }
     if (!S._nmAt || Date.now() - S._nmAt > 500) {
       S._nmAt = Date.now();
       var medM = function (a) { if (!a || !a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; };
       var fpsM = S._fpsAvg ? Math.round(1000 / S._fpsAvg) : null;
-      var gapHistM = (S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH;
+      var gapHistM = freshGaps((S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH, (S._gapWs && S._gapWs.length >= 6) ? S._gapWsT : S._gapHT);
       var rttM = medM(S._rttH), gapM = pctOf(gapHistM, 0.9) || medM(gapHistM);
       var hN = 0, hW = 0;
       if (S._hitch) { var cutH = Date.now() - 10000; S._hitch = S._hitch.filter(function (h) { return h.t > cutH; }); hN = S._hitch.length; for (var hi = 0; hi < hN; hi++) if (S._hitch[hi].d > hW) hW = S._hitch[hi].d; }
