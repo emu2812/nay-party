@@ -61,3 +61,17 @@ Deploy: commit 591dd0c (also carried the previously uncommitted
 ROUND78_NOTES.md). Live page byte-check + the two-session measurement
 are the closing evidence; the user's own session with friends remains
 the final verdict on feel, as always.
+
+## Live AFTER measurement (cloud browser, two sessions, 23:15–23:18)
+- Chess room 661168: the e2–e4 move appeared on the other tab
+  IMMEDIATELY, turn passed — the gameplay defect (moves confirming at
+  poll cadence) is gone.
+- Xe Tăng room 951249: driving/shooting synced across tabs, a hit
+  registered on both; one mid-action reading showed "nhịp 163ms · ws".
+- Caveat: the meter still often read 'http' with high nhịp in this
+  setup. In a two-tab single window one tab is ALWAYS backgrounded and
+  the browser throttles it (the host tab's 30 ms pump included), so
+  states arrived via the poll lane — an artifact of the measurement
+  rig, not of two machines each playing in the foreground. Superseded
+  the same evening by Round 80's never-drop + shadow-lane design,
+  which makes the distinction invisible to players anyway.
