@@ -23,11 +23,26 @@ const engineBrowser = '(function () {\n'
 const hash = createHash('sha256').update(engineBrowser).digest('hex').slice(0, 10);
 
 if (!main.includes('/*__ENGINE_BUNDLE__*/')) throw new Error('main.mjs is missing the /*__ENGINE_BUNDLE__*/ marker');
-main = main.replace('/*__ENGINE_BUNDLE__*/', 'const ENGINE_JS = ' + JSON.stringify(engineBrowser) + ';');
+// NOTE: replacer functions everywhere below — a plain string
+// replacement would let $-sequences in the baked source ($', $&)
+// rewrite the output (the QR library contains them and corrupted
+// the worker on the first Round 74 build).
+main = main.replace('/*__ENGINE_BUNDLE__*/', () => 'const ENGINE_JS = ' + JSON.stringify(engineBrowser) + ';');
 page = page.split('__ENGV__').join(hash);
+
+// Vendored QR library (QR Code Generator for JavaScript by
+// Kazuhiko Arase, MIT, vendor/qrcode.js): baked the same way and
+// served at /qrcode.js for the host lobby's invite QR code. The
+// library source contains backslashes, so it must never be pasted
+// into the page template — JSON.stringify baking is the safe route.
+const qrSrc = readFileSync('vendor/qrcode.js', 'utf8');
+const qrHash = createHash('sha256').update(qrSrc).digest('hex').slice(0, 10);
+if (!main.includes('/*__QR_BUNDLE__*/')) throw new Error('main.mjs is missing the /*__QR_BUNDLE__*/ marker');
+main = main.replace('/*__QR_BUNDLE__*/', () => 'const QR_JS = ' + JSON.stringify(qrSrc) + ';');
+page = page.split('__QRV__').join(qrHash);
 const pageHash = createHash('sha256').update(page).digest('hex').slice(0, 10);
 if (!main.includes('/*__PAGE_V__*/')) throw new Error('main.mjs is missing the /*__PAGE_V__*/ marker');
-main = main.replace('/*__PAGE_V__*/', 'const PAGE_V = ' + JSON.stringify(pageHash) + ';');
+main = main.replace('/*__PAGE_V__*/', () => 'const PAGE_V = ' + JSON.stringify(pageHash) + ';');
 page = page.split('__PAGEV__').join(pageHash);
 
 const out = engine1 + roomstore + engine2 + main + page;

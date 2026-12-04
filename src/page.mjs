@@ -32,6 +32,9 @@ h1, h2, h3, .baloo { font-family: 'Baloo 2', cursive; }
   padding: 2px 10px; border-radius: 12px; margin: 0 2px; transform: rotate(-3deg); }
 .tagline { font-size: 19px; font-weight: 700; color: #7C4F27; margin-top: 6px; }
 .codeboxes { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+.qrbox { text-align: center; margin-top: 12px; }
+.qrimg { display: inline-block; line-height: 0; }
+.qrimg svg { width: 172px; height: 172px; background: #fff; border: 3px solid #EBD9BE; border-radius: 14px; }
 .codebox { width: 74px; height: 92px; background: #fff; border-radius: 16px; font-family: 'Baloo 2', cursive; font-weight: 800;
   font-size: 54px; color: #4A3226; display: flex; align-items: center; justify-content: center;
   border: 3px solid #FFE3B3; }
@@ -1404,6 +1407,33 @@ function versionCheck() {
 // ---------------------------------------------------------------------
 var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0 };
 function engReady() { return !!window.__NP_ENGINE; }
+// Invite QR (Round 74): the QR library (Arase, MIT) is served at
+// /qrcode.js and loaded lazily the first time a host lobby shows
+// the QR box; paintQr draws the invite link as an inline SVG.
+var QRV = { loading: false, code: '' };
+function qrLoad() {
+  if (window.qrcode || QRV.loading) return;
+  QRV.loading = true;
+  var sc = document.createElement('script');
+  sc.src = '/qrcode.js?v=__QRV__';
+  sc.onload = function () { QRV.loading = false; paintQr(); };
+  sc.onerror = function () { QRV.loading = false; };
+  document.head.appendChild(sc);
+}
+function paintQr() {
+  var box = el('qrImg');
+  if (!box || !S.view || !S.view.code) return;
+  if (QRV.code === S.view.code && box.innerHTML) return;
+  if (!window.qrcode) { qrLoad(); return; }
+  try {
+    var url = (location.origin || (location.protocol + '//' + location.host)) + '/?code=' + S.view.code;
+    var qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 4, scalable: true });
+    QRV.code = S.view.code;
+  } catch (e) {}
+}
 function engLoad() {
   if (engReady() || L.engLoading) return;
   L.engLoading = true;
@@ -2389,6 +2419,11 @@ function hostHTML(v) {
     for (var i = 0; i < v.code.length; i++) h += '<div class="codebox">' + esc(v.code[i]) + '</div>';
     h += '</div>';
     if (!S.phoneMode && !S.kbRoom) h += shareRow66;
+    // Round 74: the invite QR the lobby text has long promised
+    // ("quét mã QR phía trên"). Drawn by paintQr() once the
+    // vendored QR library lazily loads; the box only exists in
+    // the TV and mix lobbies, where friends join from phones.
+    if (!S.phoneMode && !S.kbRoom) h += '<div class="qrbox"><div class="qrimg" id="qrImg"></div><p class="center" style="margin:6px 0 0">📷 Quét mã này bằng camera điện thoại để vào phòng ngay</p></div>';
     var kbFreeT = 0, kbLocT = 0;
     for (var liT = 0; liT < v.players.length; liT++) if (v.players[liT].local) kbLocT++;
     if (kbLocT < 4) for (var fsT = 2; fsT <= 12; fsT++) if (!playerOf(v, fsT)) { kbFreeT = fsT; break; }
@@ -4719,6 +4754,7 @@ function patchPositions(v) {
 }
 
 function tick() {
+  paintQr();
   // Round 22: while a local game runs, the server-side machinery below
   // is dead weight — watchdog/wsWatchdog/engLoad/versionCheck and the
   // stall-rescue 'tick' all assume the server drives the game. The

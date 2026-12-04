@@ -1,5 +1,6 @@
 /*__ENGINE_BUNDLE__*/
 /*__PAGE_V__*/
+/*__QR_BUNDLE__*/
 export default {
   async fetch(request, env, ctx) {
     // A malformed request target must never escape as an unhandled
@@ -15,6 +16,12 @@ export default {
       // so home-network stalls cannot touch the picture. Versioned by
       // content hash in the URL, hence immutable caching.
       return new Response(ENGINE_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
+    }
+    if (path === '/qrcode.js') {
+      // QR Code Generator for JavaScript (Kazuhiko Arase, MIT),
+      // vendored at vendor/qrcode.js and baked in by build.mjs.
+      // The host page loads it lazily to draw the lobby invite QR.
+      return new Response(QR_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
     }
     if (path === '/api/version') {
       // Build fingerprint of the served page: open tabs poll this
