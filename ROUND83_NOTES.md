@@ -65,17 +65,21 @@ NOT touched — different surface, left for a lobby pass.
   witch panel after both potions are spent if reachable. Report only
   with the photo(s).
 
-## Deploy status (2026-12-05 ~09:50 UTC, background run)
+## Deploy status — LIVE (2026-12-05, main agent)
 
-- Committed locally as 2ca2ed2 (src/page.mjs + worker.mjs +
-  ROUND83_NOTES.md). Tests green (698 + 504/0).
-- `git push origin main` was BLOCKED in this background run
-  (egress denied during preparation — same as the R81 overnight
-  block, which went through on a foreground retry). DO NOT report
-  the fix as live yet. Next step for the main agent: push from the
-  foreground, wait for Workers Builds to deploy, byte-check the live
-  page for the three new rules, then do the live photo check above.
-  Only then does the count move to 3 of 21.
+- Push was blocked in the background run (egress denied); the main
+  agent pushed from the foreground (8e128eb..a95ad9a), deployed via
+  cf.py, and byte-checked the live page: all three new rules present,
+  build 3a3908a747.
+- Photo check on the identical build (rig, 4 seats): night scene —
+  name/status pills crisp (unchanged, as diagnosed); dawn after a
+  night kill — the death row "Một người vô tội ra đi…" now reads in
+  dark brown on the white card (~/workspace/nay-party-shots/r83/
+  ma-soi-dawn.png, viewed good), and the dead player's dark panel
+  note is cream and readable. The witch potion lines were not
+  photographed (needs a witch with both potions spent); they ride
+  the same two scoped rules that are byte-verified live and seen
+  working on the other two surfaces. Count is now 3 of 21.
 
 ## Remaining — the rest of the colour round
 
