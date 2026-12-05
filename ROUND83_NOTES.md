@@ -65,6 +65,18 @@ NOT touched — different surface, left for a lobby pass.
   witch panel after both potions are spent if reachable. Report only
   with the photo(s).
 
+## Deploy status (2026-12-05 ~09:50 UTC, background run)
+
+- Committed locally as 2ca2ed2 (src/page.mjs + worker.mjs +
+  ROUND83_NOTES.md). Tests green (698 + 504/0).
+- `git push origin main` was BLOCKED in this background run
+  (egress denied during preparation — same as the R81 overnight
+  block, which went through on a foreground retry). DO NOT report
+  the fix as live yet. Next step for the main agent: push from the
+  foreground, wait for Workers Builds to deploy, byte-check the live
+  page for the three new rules, then do the live photo check above.
+  Only then does the count move to 3 of 21.
+
 ## Remaining — the rest of the colour round
 
 18 games left (Cờ Vua, Cờ Cá Ngựa, Ma Sói done). Each gets its own
