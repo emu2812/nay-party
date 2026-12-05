@@ -44,8 +44,22 @@ from the shared COLORS map vs bullets/obstacles). Scoped plan to follow
 in the main chat; this round ships chess first because that is the game
 the user photographed.
 
-Deploy: committed locally as deaf993 (src/page.mjs + worker.mjs + this note).
-Push to origin/main was BLOCKED in this background run (egress denied:
-"send-pack: unexpected disconnect", origin/main still at 8df3d41) —
-NOT live yet. Delivery must push, wait for Workers Builds, then do the
-live-link photo check above before reporting it done.
+Deploy: commit 0903c7a (the note's earlier "deaf993" hash was stale).
+Push to origin/main was BLOCKED in the overnight background run
+(egress denied) — retried in the morning and went through
+(8df3d41..0903c7a). Deployed via cf.py; live page byte-verified
+(FFC93D + 2.8px outline present, build 06342b4c1b).
+
+## Live verification (2026-12-05 06:44–07:17)
+Cloud-browser check on the live link (room 402851, kb mode, bot):
+white pieces clearly visible on light squares, dark squares and the
+yellow last-move highlight (e2–e4) — both checks YES. Rig screenshot
+of the identical page bytes (~/workspace/nay-party-shots/r81/)
+viewed: same result — every white piece reads with its dark outline,
+and the white pawn on the yellow a4 square stays clear.
+INCIDENT during that live check (~00:00–00:13 UTC): room creation
+repeatedly failed with "Exceeded allowed volume of requests in
+Durable Objects free tier"; recovered after the UTC midnight reset.
+Heavy overnight test traffic contributes — keep test volume in mind
+near the UTC day boundary. First DO-quota exhaustion seen; recorded
+here, not raised to the user as an alarm.

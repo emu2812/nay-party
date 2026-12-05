@@ -191,7 +191,9 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .stormchip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #C0392B; color: #fff; font-weight: 800; padding: 4px 14px; border-radius: 999px; z-index: 6; font-size: 19px; pointer-events: none; }
 .stage.g-ne-dan.storm .afield { background: #57102E; }
 .awpnitem { position: absolute; transform: translate(-50%, -50%); font-size: 30px; z-index: 3; pointer-events: none; }
-.ngside { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; overflow: hidden; }
+.ngside { flex: 1 1 0; min-width: 0; background: rgba(0,0,0,.28); border-radius: 16px; padding: 10px 12px; overflow: hidden; }
+.ngside .muted { color: #EFE3C0; }
+.ngside .rrow .muted { color: #7C4A1E; }
 .ngside h3 { margin: 0 0 8px; font-size: 17px; }
 .ngside .rrow { margin: 5px 0; padding: 6px 10px; font-size: 14.5px; }
 .ngside .chatrow { font-size: 14px; }
@@ -205,7 +207,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .ngstable { position: absolute; box-sizing: border-box; border: 2px dashed rgba(0,0,0,.25); border-radius: 50%; background: rgba(255,255,255,.85); }
 .nghorse { position: absolute; box-sizing: border-box; z-index: 3; }
 .nghorseimg { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-.ngnum { position: absolute; right: -2px; bottom: -2px; min-width: 15px; height: 15px; border-radius: 8px; color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255,255,255,.85); padding: 0 2px; }
+.ngnum { position: absolute; right: -2px; bottom: -2px; min-width: 15px; height: 15px; border-radius: 8px; color: #1A1A1A; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255,255,255,.85); padding: 0 2px; }
 .nghorse.turn { outline: 3px solid #FFC93D; outline-offset: 2px; }
 .diceface { display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 74px; border-radius: 16px; background: #fff; color: #312E81; font-size: 44px; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
 .bigcircle { width: 250px; height: 250px; border-radius: 50%; margin: 16px auto; display: flex; align-items: center; justify-content: center;
