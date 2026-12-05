@@ -194,6 +194,20 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .ngside { flex: 1 1 0; min-width: 0; background: rgba(0,0,0,.28); border-radius: 16px; padding: 10px 12px; overflow: hidden; }
 .ngside .muted { color: #EFE3C0; }
 .ngside .rrow .muted { color: #7C4A1E; }
+/* Round 83 — Ma Sói colour contrast. The global .muted #9C744C fails
+   4.5:1 in all three places it appears in this game: 4.49:1 on the dark
+   keyboard seat panel (.lpanel, witch "hết thuốc" lines + dead note),
+   4.18:1 on the white phone seat card (#myseat, same witch lines),
+   4.12:1 on the white dawn-death rows (.rrow, "Một con sói đã gục
+   ngã! / Một người vô tội ra đi…"). The only .muted lines inside
+   .lpanel/#myseat today are Ma Sói's, so these scoped rules touch
+   this game only. Cream on the dark panel: 14.68:1; dark brown on
+   white: 7.23:1. Everything else in the game already passes: night/day
+   name + status pills 11–17:1, dead-role chip 8.80:1, chat rows 6.96:1,
+   role chips 11.42:1, role cards 10.20:1 (measured, Round 83 notes). */
+.lpanel .muted { color: #EFE3C0; }
+#myseat .muted { color: #7C4A1E; }
+.stage.g-ma-soi .rrow .muted { color: #7C4A1E; }
 .ngside h3 { margin: 0 0 8px; font-size: 17px; }
 .ngside .rrow { margin: 5px 0; padding: 6px 10px; font-size: 14.5px; }
 .ngside .chatrow { font-size: 14px; }
