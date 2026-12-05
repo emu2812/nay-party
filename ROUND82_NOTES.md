@@ -1,4 +1,16 @@
-# Round 82 (DRAFT — prepared 2026-12-05 09:36 +07) — Cờ Cá Ngựa colour contrast
+# Round 82 (DONE 2026-12-05) — Cờ Cá Ngựa colour contrast
+
+Close-out: fix applied as specced, plus one catch during photo
+verification — the per-player progress lines sit inside WHITE .rrow
+cards, so the panel-scoped cream .muted would have washed them out;
+added `.ngside .rrow .muted { color: #7C4A1E }` (dark on the white
+rows) while direct panel text keeps #EFE3C0. Yellow-stretch question
+closed by photo: the 4-seat palette is pink/green/orange/purple (no
+yellow seat exists); every home stretch reads clearly by tint + cell
+borders, palest (orange) included — no change, per the measure-first
+rule. Verified: local-test 698 + deep-drive 505/0, deployed, live
+page carries both new rules (build f07f4fcd5a, commit 9c0d2cd),
+screenshot ~/workspace/nay-party-shots/r82/ca-ngua.png viewed good.
 
 User order (2026-12-04 16:18 local, main chat): "đổi màu giao diện sao cho dễ
 nhận biết đối thủ quân cờ và bàn cờ. tất cả các game khác cũng thế chứ giờ
