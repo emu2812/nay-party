@@ -175,24 +175,40 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .chcap .chpc { font-size: 25px; }
 .crboard { display: grid; grid-template-columns: repeat(15, 1fr); width: 100%; margin: 0 auto; border: 3px solid #5D3A1A; border-radius: 8px; overflow: hidden; background: #E8C07A; flex: 0 0 auto; }
 .crboard.small { max-width: 430px; }
-.crsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 0; border-right: 1px solid rgba(93,58,26,.35); border-bottom: 1px solid rgba(93,58,26,.35); padding: 0; margin: 0; background: #F3D189; font-family: inherit; }
+.crsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 0; border-right: 1px solid rgba(93,58,26,.5); border-bottom: 1px solid rgba(93,58,26,.5); padding: 0; margin: 0; background: #F3D189; font-family: inherit; }
 .crsq.last { background: #FFE066; }
-.crsq.win { background: #FF9F1C; }
+/* Round 87: win cell was #FF9F1C (X mark only 2.45:1). Gold fill lifts
+   both marks past 3:1 (X 3.29, O 3.54) and the inset orange frame keeps
+   the win line distinct from the pale last-move cell. */
+.crsq.win { background: #FFC93D; outline: 3px solid #D97706; outline-offset: -3px; }
+/* Round 87: prose rows in the caro side panel — .chatrow is flex, which
+   split a rules sentence into separately-wrapping columns. */
+.chatrow.block { display: block; }
+/* Round 87: legend rows get a dark pill and lightened marks — the board
+   mark colours on the old translucent pill measured 1.26/1.36:1. */
+.g-co-caro .chside .chatrow.leg { background: rgba(8,16,20,.55); }
+.g-co-caro .chside .crmk.x { color: #FF9D9D; }
+.g-co-caro .chside .crmk.o { color: #A8C8FF; }
 .crmk { font-size: 30px; line-height: 1; pointer-events: none; font-family: 'Baloo 2', cursive; font-weight: 800; }
 .crboard.small .crmk { font-size: 15px; }
 .crmk.x { color: #D81F3C; }
 .crmk.o { color: #1565D8; }
 .oqboard { display: grid; grid-template-columns: 0.85fr repeat(5, 1fr) 0.85fr; grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
 .oqboard.small { max-width: 560px; }
-.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; }
+.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; }
 .oqboard.small .oqcell { min-height: 58px; }
 .oqcell.quan { background: #EFC65C; border-color: #6D4C1E; border-radius: 46px; grid-row: span 2; }
 .oqcell.sel { outline: 4px solid #FFC93D; outline-offset: -2px; }
-.oqcell.dead { opacity: .55; }
+/* Round 87: the dead-quan cell used opacity:.55, which dimmed its label
+   to 2.58:1. The dimming now lives in the cell colour alone — the label
+   stays full opacity (5.46:1) and a step larger. */
+.oqcell.dead { background: #C99B4A; }
+.oqcell.dead .oqlab { opacity: 1; font-size: 13px; }
 .oqcell.play { cursor: pointer; }
-.oqnum { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 21px; line-height: 1.05; }
+.oqnum { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 28px; line-height: 1.05; }
+.oqboard.small .oqnum { font-size: 19px; }
 .oqdots { font-size: 10px; line-height: 1.2; letter-spacing: 1px; color: #8A5A2B; max-width: 92%; overflow: hidden; white-space: nowrap; }
-.oqquan { font-size: 36px; line-height: 1.05; }
+.oqquan { font-size: 46px; line-height: 1.05; }
 .oqboard.small .oqquan { font-size: 27px; }
 .oqlab { font-size: 12px; font-weight: 700; opacity: .75; }
 .hmboard { width: 100%; margin: 0 auto; flex: 0 0 auto; display: block; }
@@ -544,6 +560,27 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .g-cheo-thuyen .afield { background-image: linear-gradient(rgba(8,8,24,.08), rgba(8,8,24,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: cover; background-position: center; }
 .stage.g-do-vui { background-image: linear-gradient(rgba(8,8,24,.34), rgba(8,8,24,.34)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-do-vui.webp"); background-size: cover; background-position: center; }
 .stage.g-ma-soi { background-image: linear-gradient(rgba(8,8,24,.30), rgba(8,8,24,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-ma-soi.webp"); background-size: cover; background-position: center; }
+/* Round 87: Canva backdrops for the 4 new board games. The art is LIGHT
+   (cream paper / sand / pale clearing / peach), so each stage carries a
+   deep hue-matched radial tint — near-full strength over the centre
+   for caro/hum (board + banner + side-panel zone, keeping every audited text ratio),
+   easing toward the edges so the art stays visible around the board —
+   plus a light uniform wash. Tint strengths set from the Round 87 audit
+   numbers and re-measured on the fixed screenshots (ROUND87_NOTES.md). */
+.stage.g-co-caro { background-image: radial-gradient(118% 96% at 50% 42%, rgba(6,36,46,.94) 0, rgba(6,36,46,.94) 54%, rgba(6,36,46,.78) 76%, rgba(6,36,46,.58) 100%), linear-gradient(rgba(6,36,46,.30), rgba(6,36,46,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-caro.webp"); background-size: cover; background-position: center; }
+.stage.g-o-an-quan { background-image: radial-gradient(120% 100% at 50% 50%, rgba(40,16,5,.46) 0, rgba(40,16,5,.46) 55%, rgba(40,16,5,.32) 78%, rgba(40,16,5,.18) 100%), linear-gradient(rgba(40,16,5,.10), rgba(40,16,5,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-o-an-quan.webp"); background-size: cover; background-position: center 22%; }
+.stage.g-co-hum { background-image: radial-gradient(115% 95% at 50% 45%, rgba(20,38,8,.88) 0, rgba(20,38,8,.88) 55%, rgba(20,38,8,.70) 78%, rgba(20,38,8,.48) 100%), linear-gradient(rgba(20,38,8,.20), rgba(20,38,8,.20)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-hum.webp"); background-size: cover; background-position: center; }
+.stage.g-chieu-tuong { background-image: radial-gradient(115% 95% at 50% 45%, rgba(34,12,60,.42) 0, rgba(34,12,60,.42) 55%, rgba(34,12,60,.28) 78%, rgba(34,12,60,.15) 100%), linear-gradient(rgba(34,12,60,.08), rgba(34,12,60,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-chieu-tuong.webp"); background-size: cover; background-position: center; }
+/* Round 87 polish: the OAQ/CTU tints above are lightened so the courtyard
+   art reads across the whole stage. The stage-level text lines of those
+   two games therefore sit on dark pills (the .aname pattern), so their
+   contrast no longer depends on the art behind them; the CTU board and
+   side panel get their own deep panels for the same reason. */
+.stage.g-o-an-quan > h2 { display: inline-block; background: rgba(18,8,2,.84); border-radius: 99px; padding: 3px 16px; }
+.stage.g-chieu-tuong > h2 { display: inline-block; background: rgba(14,5,30,.84); border-radius: 99px; padding: 3px 16px; }
+.stage.g-o-an-quan > .center, .stage.g-o-an-quan .center.baloo { background: rgba(18,8,2,.84); border-radius: 99px; padding: 3px 18px; width: fit-content; max-width: 97%; margin-left: auto; margin-right: auto; }
+.stage.g-chieu-tuong > .center { background: rgba(14,5,30,.84); border-radius: 99px; padding: 3px 18px; width: fit-content; max-width: 97%; margin-left: auto; margin-right: auto; }
+.stage.g-chieu-tuong .chside { background: rgba(24,9,48,.82); }
 .g-day-ra .afield { background-color: #23235C; }
 .g-xe-tank .afield { background-color: #3F7A34; }
 .g-dat-bom .afield { background-color: #1E4634; }
@@ -3199,7 +3236,7 @@ function hostStage(v) {
     } else if (g.phase === \'caro\') {
       var turnR = g.turn ? playerOf(v, g.turn) : null;
       var mkR = g.marks ? g.marks[g.turn] : 0;
-      h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnR ? esc(turnR.name) : \'\') + \' (\' + (mkR === 1 ? \'<span style="color:#FF8A8A">X đỏ</span>\' : \'<span style="color:#7FB2FF">O xanh</span>\') + \')</div>\';
+      h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnR ? esc(turnR.name) : \'\') + \' (\' + (mkR === 1 ? \'<span style="color:#FFB3B3">X đỏ</span>\' : \'<span style="color:#A8C8FF">O xanh</span>\') + \')</div>\';
       h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
     }
     var playSeatR = null;
@@ -3224,7 +3261,7 @@ function hostStage(v) {
       var tpQ = playerOf(v, g.turn);
       if (tpQ && (tpQ.local || tpQ.hostSeat)) playSeatQ = g.turn;
     }
-    h += \'<div style="max-width:1060px;margin:6px auto 0">\' + oaqBoardHTML(v, g, playSeatQ, false, false) + \'</div>\';
+    h += \'<div style="max-width:1240px;margin:6px auto 0">\' + oaqBoardHTML(v, g, playSeatQ, false, false) + \'</div>\';
   } else if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
       var rwH = g.result.winner ? playerOf(v, g.result.winner) : null;
@@ -3243,7 +3280,7 @@ function hostStage(v) {
         legalH = lvH.myLegal || [];
       }
     }
-    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,52vh,470px)">\' + humBoardHTML(v, g, playSeatH, legalH, false, false) + \'</div>\' + humSideHTML(v, g) + \'</div>\';
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,55vh,600px)">\' + humBoardHTML(v, g, playSeatH, legalH, false, false) + \'</div>\' + humSideHTML(v, g) + \'</div>\';
   } else if (g.id === \'chieu-tuong\') {
     if (g.phase === \'ctuEnd\' && g.result) {
       var rwT = g.result.winner ? playerOf(v, g.result.winner) : null;
@@ -3504,11 +3541,11 @@ function caroSideHTML(v, g) {
     var pl = v.players[si];
     var mk = g.marks ? g.marks[pl.seat] : 0;
     if (!mk) continue;
-    h += '<div class=\"chatrow\"><span class=\"crmk ' + (mk === 1 ? 'x' : 'o') + '\" style=\"font-size:19px\">' + (mk === 1 ? 'X' : 'O') + '</span> ' + esc(pl.name) + (g.turn === pl.seat && g.phase === 'caro' ? ' <b>◀ đang đi</b>' : '') + '</div>';
+    h += '<div class=\"chatrow leg\"><span class=\"crmk ' + (mk === 1 ? 'x' : 'o') + '\" style=\"font-size:19px\">' + (mk === 1 ? 'X' : 'O') + '</span> ' + esc(pl.name) + (g.turn === pl.seat && g.phase === 'caro' ? ' <b>◀ đang đi</b>' : '') + '</div>';
   }
   h += '<h3 style=\"margin-top:10px\">Trận đấu</h3>';
-  h += '<div class=\"chatrow\">Đã đi: <b>' + (g.moves || 0) + '</b> nước</div>';
-  h += '<div class=\"chatrow\">Nối đủ <b>5 quân</b> thẳng hàng (ngang · dọc · chéo) là thắng — thừa hơn 5 vẫn thắng.</div>';
+  h += '<div class=\"chatrow block\">Đã đi: <b>' + (g.moves || 0) + '</b> nước</div>';
+  h += '<div class=\"chatrow block\">Nối đủ <b>5 quân</b> thẳng hàng (ngang · dọc · chéo) là thắng — thừa hơn 5 vẫn thắng.</div>';
   return h + '</div>';
 }
 function oaqCellHTML(g, idx, playSeat, sel) {
@@ -3579,19 +3616,19 @@ function humBoardHTML(v, g, playSeat, legal, flip, small) {
   var linhPl = null;
   (v.players || []).forEach(function (pl) { if (pl.seat === g.linhSeat) linhPl = pl; });
   var linhCol = linhPl ? COLORS[linhPl.color] : '#888';
-  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:rgba(255,255,255,.10);border-radius:14px\">';
-  for (var ei = 0; ei < edges.length; ei++) h += '<line x1=\"' + X(edges[ei][0]) + '\" y1=\"' + Y(edges[ei][0]) + '\" x2=\"' + X(edges[ei][1]) + '\" y2=\"' + Y(edges[ei][1]) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
+  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:rgba(255,255,255,.28);border-radius:14px\">';
+  for (var ei = 0; ei < edges.length; ei++) h += '<line x1=\"' + X(edges[ei][0]) + '\" y1=\"' + Y(edges[ei][0]) + '\" x2=\"' + X(edges[ei][1]) + '\" y2=\"' + Y(edges[ei][1]) + '\" stroke=\"#101018\" stroke-width=\"2\"/>';
   if (g.lastMove) {
-    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
-    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
   }
   for (var pt = 0; pt < 45; pt++) {
     var pc = pts[pt] || 0;
     var inner = '';
-    if (tgts[pt]) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (tgts[pt].cap != null ? 13 : 10) + '\" fill=\"' + (tgts[pt].cap != null ? 'rgba(255,80,80,.55)' : 'rgba(255,201,61,.55)') + '\"/>';
+    if (tgts[pt]) { if (tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5\" fill=\"none\" stroke=\"#FF6B4A\" stroke-width=\"2.2\"/><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"2.2\" fill=\"#FF6B4A\"/>'; else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"4\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>'; }
     if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
-    if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#FFF\">L</text>';
-    else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.5\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#111111\">H</text>';
+    if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"800\" fill=\"#1A1A1A\">L</text>';
+    else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"10\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.5\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"800\" fill=\"#111111\">H</text>';
     if (playable) h += '<g data-cmd=\"hmSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
     else h += '<g>' + inner + '</g>';
   }
@@ -3605,9 +3642,9 @@ function humSideHTML(v, g) {
   });
   var linhLeft = 16 - (g.cap || 0);
   var h = '<div class=\"chside\">';
-  h += '<div class=\"baloo\" style=\"font-size:19px\">🐷 LÍNH — ' + esc(linhPl ? linhPl.name : '') + (g.turn === g.linhSeat ? ' ◀ đang đi' : '') + '</div>';
+  h += '<div class=\"baloo\" style=\"font-size:19px\">🐷 LÍNH — ' + esc(linhPl ? linhPl.name : '') + '</div>' + (g.turn === g.linhSeat ? '<div><b>◀ đang đi</b></div>' : '');
   h += '<div>Còn <b>' + linhLeft + '</b> lính trên bàn. Vây hùm hết nước đi là thắng.</div>';
-  h += '<div class=\"baloo\" style=\"font-size:19px;margin-top:10px\">🐯 HÙM — ' + esc(humPl ? humPl.name : '') + (g.turn === g.humSeat ? ' ◀ đang đi' : '') + '</div>';
+  h += '<div class=\"baloo\" style=\"font-size:19px;margin-top:10px\">🐯 HÙM — ' + esc(humPl ? humPl.name : '') + '</div>' + (g.turn === g.humSeat ? '<div><b>◀ đang đi</b></div>' : '');
   h += '<div>Đã ăn <b>' + (g.cap || 0) + '/8</b> lính. Ăn đủ 8 là thắng.</div>';
   return h + '</div>';
 }
@@ -3624,33 +3661,34 @@ function ctuBoardHTML(v, g, playSeat, legal, flip, small) {
   var colOf = {};
   (v.players || []).forEach(function (pl) { var sd = g.sideOf ? g.sideOf[pl.seat] : null; if (sd != null) colOf[sd] = COLORS[pl.color]; });
   var turnSide = g.sideOf ? g.sideOf[g.turn] : 0;
-  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 124\" style=\"background:rgba(255,255,255,.10);border-radius:14px\">';
+  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 124\" style=\"background:rgba(43,16,84,.93);border-radius:14px\">';
   var k;
   for (k = 0; k < 5; k++) {
-    h += '<line x1=\"' + X(k) + '\" y1=\"' + Y(k) + '\" x2=\"' + X(20 + k) + '\" y2=\"' + Y(20 + k) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
-    h += '<line x1=\"' + X(k * 5) + '\" y1=\"' + Y(k * 5) + '\" x2=\"' + X(k * 5 + 4) + '\" y2=\"' + Y(k * 5 + 4) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
+    h += '<line x1=\"' + X(k) + '\" y1=\"' + Y(k) + '\" x2=\"' + X(20 + k) + '\" y2=\"' + Y(20 + k) + '\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"2\"/>';
+    h += '<line x1=\"' + X(k * 5) + '\" y1=\"' + Y(k * 5) + '\" x2=\"' + X(k * 5 + 4) + '\" y2=\"' + Y(k * 5 + 4) + '\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"2\"/>';
   }
   for (var dr = 0; dr < 4; dr++) for (var dc = 0; dc < 4; dc++) {
     var a = dr * 5 + dc, b = (dr + 1) * 5 + dc + 1, c2 = (dr + 1) * 5 + dc, d2 = dr * 5 + dc + 1;
-    h += '<line x1=\"' + X(a) + '\" y1=\"' + Y(a) + '\" x2=\"' + X(b) + '\" y2=\"' + Y(b) + '\" stroke=\"rgba(20,20,30,.22)\" stroke-width=\"1.6\"/>';
-    h += '<line x1=\"' + X(c2) + '\" y1=\"' + Y(c2) + '\" x2=\"' + X(d2) + '\" y2=\"' + Y(d2) + '\" stroke=\"rgba(20,20,30,.22)\" stroke-width=\"1.6\"/>';
+    h += '<line x1=\"' + X(a) + '\" y1=\"' + Y(a) + '\" x2=\"' + X(b) + '\" y2=\"' + Y(b) + '\" stroke=\"rgba(255,255,255,.45)\" stroke-width=\"1.6\"/>';
+    h += '<line x1=\"' + X(c2) + '\" y1=\"' + Y(c2) + '\" x2=\"' + X(d2) + '\" y2=\"' + Y(d2) + '\" stroke=\"rgba(255,255,255,.45)\" stroke-width=\"1.6\"/>';
   }
   if (g.lastMove) {
-    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
-    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
   }
   for (var pt = 0; pt < 25; pt++) {
     var pc = pts[pt] || 0;
     var side = pc === 0 ? -1 : pc <= 2 ? 0 : 1;
     var isT = pc === 2 || pc === 4;
     var inner = '';
-    if (tgts[pt]) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (tgts[pt].cap != null ? 13 : 10) + '\" fill=\"' + (tgts[pt].cap != null ? 'rgba(255,80,80,.55)' : 'rgba(255,201,61,.55)') + '\"/>';
+    if (tgts[pt] && tgts[pt].cap == null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>';
     if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
     if (pc !== 0) {
       var col = colOf[side] || '#888';
-      if (g.check && isT && side === turnSide) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"16\" fill=\"none\" stroke=\"#FF5252\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + (Y(pt) - 19) + '\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"800\" fill=\"#FF5252\">CHIẾU!</text>';
-      if (isT) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"' + col + '\" stroke=\"#FFC93D\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#FFF\">T</text>';
-      else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + col + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#FFF\">Q</text>';
+      if (g.check && isT && side === turnSide) { var chAbove = Y(pt) >= 40; var chY = chAbove ? Y(pt) - 19 : Y(pt) + 28; inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"16\" fill=\"none\" stroke=\"#FF5252\" stroke-width=\"3\"/><rect x=\"' + (X(pt) - 27) + '\" y=\"' + (chY - 11) + '\" width=\"54\" height=\"15\" rx=\"7.5\" fill=\"rgba(10,5,22,.85)\"/><text x=\"' + X(pt) + '\" y=\"' + chY + '\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#FF8A8A\">CHIẾU!</text>'; }
+      if (isT) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"11\" fill=\"' + col + '\" stroke=\"#FFC93D\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#1A1A1A\">T</text>';
+      else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + col + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#1A1A1A\">Q</text>';
+      if (tgts[pt] && tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13.5\" fill=\"none\" stroke=\"#FF8A5C\" stroke-width=\"2.5\"/>';
     }
     if (playable) h += '<g data-cmd=\"ctSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
     else h += '<g>' + inner + '</g>';
@@ -3664,7 +3702,7 @@ function ctuSideHTML(v, g) {
   (v.players || []).forEach(function (pl) {
     var sd = g.sideOf ? g.sideOf[pl.seat] : null;
     if (sd == null) return;
-    rows[sd] = '<div class=\"baloo\" style=\"font-size:19px\">' + (sd === 0 ? '⭐' : '🌙') + ' ' + esc(pl.name) + (g.turn === pl.seat ? ' ◀ đang đi' : '') + '</div><div>Còn <b>' + counts[sd] + '</b> quân (1 Tướng + ' + (counts[sd] - 1) + ' Quân).</div>';
+    rows[sd] = '<div class=\"baloo\" style=\"font-size:19px\">' + (sd === 0 ? '⭐' : '🌙') + ' ' + esc(pl.name) + '</div>' + (g.turn === pl.seat ? '<div><b>◀ đang đi</b></div>' : '') + '<div>Còn <b>' + counts[sd] + '</b> quân (1 Tướng + ' + (counts[sd] - 1) + ' Quân).</div>';
   });
   var h = '<div class=\"chside\">' + rows[0] + '<div style=\"margin-top:10px\">' + rows[1] + '</div>';
   h += '<div style=\"margin-top:10px\">Chiếu bí hoặc làm đối thủ hết nước đi là thắng. Tướng không bao giờ bị ăn.</div>';
