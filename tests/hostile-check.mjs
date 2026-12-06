@@ -66,7 +66,7 @@ for (const id of GAME_IDS) {
     const st = E.hostDispatch(room, { action: 'startGame', game: id });
     ok(typeof st !== 'string', id + ': startGame still works after hostile host actions' + (typeof st === 'string' ? ' — ' + st : ''));
     let guard = 0, spammed = false;
-    const GUARD_MAX = id === 'co-vua' ? 3000000 : id === 'ca-ngua' ? 150000 : 20000; // idle turns burn the full turn timer; auto-play still finishes the match
+    const GUARD_MAX = id === 'co-vua' || id === 'chieu-tuong' ? 3000000 : id === 'co-caro' ? 3000000 : id === 'o-an-quan' ? 1500000 : id === 'co-hum' ? 1000000 : id === 'ca-ngua' ? 150000 : 20000; // idle turns burn the full turn timer; auto-play still finishes the match
     while (room.phase !== 'results' && guard < GUARD_MAX) {
       fakeNow += 62.5;
       E.advance(room);

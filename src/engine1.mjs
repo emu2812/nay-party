@@ -107,6 +107,10 @@ export const GAMES = {
   'ca-ngua': { name: 'Cờ Cá Ngựa', desc: 'Thảy xúc xắc, xuất chuồng, đá ngựa đối thủ — đưa cả 4 ngựa về chuồng trước!', rounds: 1, cat: 'versus', min: 2, max: 4 },
   'tien-len': { name: 'Tiến Lên Miền Nam', desc: 'Đánh bài miền Nam: chặn bài, chặt heo bằng tứ quý & đôi thông — hết bài trước thắng!', rounds: 1, cat: 'versus', min: 2, max: 4 },
   'co-vua': { name: 'Cờ Vua', desc: 'Cờ vua chuẩn quốc tế: chiếu hết vua đối thủ — nhập thành, bắt tốt qua đường, phong cấp đủ cả!', rounds: 1, cat: 'versus', min: 2, max: 2 },
+  'co-caro': { name: 'Cờ Caro', desc: 'Caro 15x15: xếp 5 quân của bạn thẳng hàng trước đối thủ — chặn đầu hở, gài hàng đôi, thắng trong chớp mắt!', rounds: 1, cat: 'versus', min: 2, max: 2 },
+  'o-an-quan': { name: 'Ô Ăn Quan', desc: 'Trò dân gian Việt Nam: bốc dân rải vòng, ăn quan 10 điểm — gom nhiều điểm hơn đối thủ khi hai quan đều bị ăn!', rounds: 1, cat: 'versus', min: 2, max: 2 },
+  'co-hum': { name: 'Cờ Hùm', desc: 'Cờ dân gian bất đối xứng: 1 con hùm đấu 16 lính — hùm nhảy ăn lính, lính vây kín hùm là thắng!', rounds: 1, cat: 'versus', min: 2, max: 2 },
+  'chieu-tuong': { name: 'Cờ Chiếu Tướng', desc: 'Cờ dân gian 5x5: tướng nhảy qua quân đệm để ăn quân — chiếu bí hoặc làm đối thủ hết nước đi là thắng!', rounds: 1, cat: 'versus', min: 2, max: 2 },
   'dua-may-bay': { name: 'Đua Máy Bay', desc: 'Gamepad: lái máy bay xuyên cổng vòng theo màu của bạn — tăng tốc, né mây giông, về đích 10 cổng trước!', rounds: 1, cat: 'versus', min: 2, max: 8 },
   'chung-mot-than': { name: 'Chung Một Thân', desc: 'Hợp tác: cả đội lái chung một quả bóng, mỗi người giữ một hướng!', rounds: 1, cat: 'coop', min: 2, max: 8 },
   'day-hop': { name: 'Đẩy Hộp Về Đích', desc: 'Hợp tác: cùng đẩy hộp qua mê cung về ô đích!', rounds: 1, cat: 'coop', min: 2, max: 6 },
@@ -389,6 +393,10 @@ const WOLF_CHAT_LINES = [
 // Three sixes in a row forfeit the third roll's move (classic rule).
 const NGUA_TURN_MS = 30000, NGUA_BOT_MS = 900, NGUA_BEAT_MS = 1500, NGUA_WIN_MS = 4000;
 const CHESS_TURN_MS = 120000, CHESS_BOT_MS = 900, CHESS_END_MS = 5000;
+const CARO_TURN_MS = 120000, CARO_BOT_MS = 900, CARO_END_MS = 5000;
+const OAQ_TURN_MS = 120000, OAQ_BOT_MS = 900, OAQ_END_MS = 5000;
+const HUM_TURN_MS = 120000, HUM_BOT_MS = 900, HUM_END_MS = 5000;
+const CTU_TURN_MS = 120000, CTU_BOT_MS = 900, CTU_END_MS = 5000;
 const FLY_MS = 90000, FLY_GATES_WIN = 10, FLY_GATE_R = 6.5;
 // Tiến Lên Miền Nam: 30s per turn (wall clock, like Cá Ngựa); bots act
 // ~1s into their turn; the winner banner holds 5s before results.

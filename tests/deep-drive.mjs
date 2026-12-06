@@ -253,6 +253,38 @@ async function chessDriveStep(drv, tok) {
   const m = legal[Math.floor(Math.random() * legal.length)];
   await drv.pAct(tok, { action: 'chessMove', from: m.from, to: m.to, promo: m.promo || 'Q' });
 }
+async function caroDriveStep(drv, tok) {
+  const hv = await drv.pState(tok);
+  if (!hv || !hv.game || hv.game.id !== 'co-caro' || hv.game.phase !== 'caro' || !hv.game.myTurn) return;
+  const empty = [];
+  (hv.game.board || []).forEach((c, i) => { if (!c) empty.push(i); });
+  if (!empty.length) return;
+  await drv.pAct(tok, { action: 'caroMove', cell: empty[Math.floor(Math.random() * empty.length)] });
+}
+async function oaqDriveStep(drv, tok) {
+  const hv = await drv.pState(tok);
+  if (!hv || !hv.game || hv.game.id !== 'o-an-quan' || hv.game.phase !== 'oaq') return;
+  const moves = hv.game.myMoves || [];
+  if (!moves.length) return;
+  const m = moves[Math.floor(Math.random() * moves.length)];
+  await drv.pAct(tok, { action: 'oaqMove', cell: m.cell, dir: m.dir });
+}
+async function humDriveStep(drv, tok) {
+  const hv = await drv.pState(tok);
+  if (!hv || !hv.game || hv.game.id !== 'co-hum' || hv.game.phase !== 'hum') return;
+  const legal = hv.game.myLegal || [];
+  if (!legal.length) return;
+  const m = legal[Math.floor(Math.random() * legal.length)];
+  await drv.pAct(tok, { action: 'humMove', from: m.from, to: m.to });
+}
+async function ctuDriveStep(drv, tok) {
+  const hv = await drv.pState(tok);
+  if (!hv || !hv.game || hv.game.id !== 'chieu-tuong' || hv.game.phase !== 'ctu') return;
+  const legal = hv.game.myLegal || [];
+  if (!legal.length) return;
+  const m = legal[Math.floor(Math.random() * legal.length)];
+  await drv.pAct(tok, { action: 'ctMove', from: m.from, to: m.to });
+}
 let coopCheckDone = false;
 async function driveMatch(gameId, seats) {
   const meta = GAMES[gameId];
@@ -266,6 +298,10 @@ async function driveMatch(gameId, seats) {
   for (let i = 0; i < cap; i++) {
     if (gameId === 'ca-ngua') await nguaDriveStep(drv, tok);
     else if (gameId === 'co-vua') await chessDriveStep(drv, tok);
+    else if (gameId === 'co-caro') await caroDriveStep(drv, tok);
+    else if (gameId === 'o-an-quan') await oaqDriveStep(drv, tok);
+    else if (gameId === 'co-hum') await humDriveStep(drv, tok);
+    else if (gameId === 'chieu-tuong') await ctuDriveStep(drv, tok);
     else if (gameId === 'tien-len') await tlDriveStep(drv, tok);
     else if (gameId === 'ech-op' && i % 24 === 0) await drv.pAct(tok, { action: 'pad', pad: { r: true } });
     const v = await drv.state();

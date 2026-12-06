@@ -268,7 +268,7 @@ async function main() {
   assert(home.text.indexOf("'ne-dan'") >= 0 && home.text.indexOf("'co-vua'") >= 0 && home.text.indexOf("'dua-may-bay'") >= 0 && home.text.indexOf('GAME_CTL') >= 0, 'page ships the full game catalog wiring (chooser lists games from server data)');
   assert(home.text.indexOf('Đấu với nhau') >= 0 && home.text.indexOf('Hợp tác') >= 0 && home.text.indexOf('Sắp ra mắt') < 0, 'game chooser is grouped by category: Đấu với nhau + Hợp tác, placeholder tile GONE (co-op wave shipped)');
   assert(home.text.indexOf("'chung-mot-than'") >= 0 && home.text.indexOf("'cheo-thuyen'") >= 0, 'page ships the co-op game wiring');
-  assert(home.text.indexOf('21 game') >= 0, 'homepage footer counts all 21 games');
+  assert(home.text.indexOf('25 game') >= 0, 'homepage footer counts all 25 games'); // catalog 21->25: user ordered co-caro + o-an-quan + co-hum + chieu-tuong (2026-12-06)
   assert(home.text.indexOf('astar') >= 0 && home.text.indexOf('acrown') >= 0, 'new-game renderers ship in the page (star / crown)');
   assert(home.text.indexOf('sharedblob') >= 0 && home.text.indexOf('acrate') >= 0 && home.text.indexOf('agoal') >= 0 && home.text.indexOf('aboat') >= 0 && home.text.indexOf('teambanner') >= 0 && home.text.indexOf('function sharedOrbSVG(') >= 0, 'co-op renderers ship in the page (shared orb / crate / goal / boat / team banner)');
   assert(home.text.indexOf('id="recon"') >= 0 && home.text.indexOf('Đang kết nối lại') >= 0, 'stale-view watchdog badge ships in the page (recon element + label)');
@@ -325,8 +325,8 @@ async function main() {
   P1 = { seat: joined.seat, token: joined.playerToken };
   v = await hState();
   assert(v.players.length === 3, 'room has 3 filled seats (1 human + 2 bots)');
-  assert(v.games && v.games.length === 21, 'lobby game list carries all 21 games');
-  assert(v.games.filter((gm) => gm.cat === 'versus').length === 15, 'exactly 15 games are categorized versus');
+  assert(v.games && v.games.length === 25, 'lobby game list carries all 25 games');
+  assert(v.games.filter((gm) => gm.cat === 'versus').length === 19, 'exactly 19 games are categorized versus'); // 15->19: the 4 user-ordered board games are all versus (2026-12-06)
   assert(v.games.filter((gm) => gm.cat === 'coop').map((gm) => gm.id).sort().join(',') === 'cheo-thuyen,chung-mot-than,day-hop,den-lua-nuoc,ech-op,thu-thanh', 'co-op group is exactly the 6 co-op games (chung-mot-than, day-hop, cheo-thuyen, thu-thanh, den-lua-nuoc, ech-op)');
   assert(v.players.every((p) => typeof p.mood === 'string' && p.mood.length > 0), 'every player blob carries a mood/expression');
 
@@ -2602,7 +2602,7 @@ async function main() {
   // a 4-bot match completes on the placement table.
   console.log('Audit U: wave 5 — soccer teams, frog swallow-carry, artillery ballistics');
   {
-    assert(home.text.indexOf('21 game') >= 0 && home.text.indexOf('bigHeadSVG') >= 0 && home.text.indexOf('frogSVG') >= 0
+    assert(home.text.indexOf('25 game') >= 0 && home.text.indexOf('bigHeadSVG') >= 0 && home.text.indexOf('frogSVG') >= 0
       && home.text.indexOf('sball') >= 0 && home.text.indexOf('goalbanner') >= 0,
       'page ships the wave-5 renderers (big heads, frogs, ball, goal banner)');
     const lvU = await (await newDrv()).state();
@@ -3812,7 +3812,7 @@ async function main() {
     const pj = await pd.join('Perf');
     await pd.act({ action: 'addBot', seat: 2 });
     const pLobby = await pd.state();
-    assert(pLobby.games && pLobby.games.length === 21, 'perf: lobby view carries the full 21-game catalog');
+    assert(pLobby.games && pLobby.games.length === 25, 'perf: lobby view carries the full 25-game catalog');
     await pd.act({ action: 'startGame', game: 'do-vui' });
     const pHost = await pd.state();
     assert(pHost.phase === 'playing' && Array.isArray(pHost.games) && pHost.games.length === 0,
@@ -3822,7 +3822,7 @@ async function main() {
       'perf: playing-phase player view ships an empty games catalog');
     await pd.act({ action: 'quitToChoosing' });
     const pBack = await pd.state();
-    assert(pBack.phase === 'choosing' && pBack.games && pBack.games.length === 21,
+    assert(pBack.phase === 'choosing' && pBack.games && pBack.games.length === 25,
       'perf: catalog returns as soon as the phase leaves playing');
   }
 

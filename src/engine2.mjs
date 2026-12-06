@@ -72,7 +72,7 @@ function createGame(room, gameId) {
     level: 0, levelsDone: 0, stepIdx: 0, botPressAt: 0, decodeAt: 0,
     vel: {}, dmg: {}, face: {}, jumps: {}, atkCd: {}, hitT: {}, atkT: {}, dashT: {}, dashDir: {}, hvyCd: {}, hvyT: {},
     chars: null, gems: null, gemCount: {}, gateOpen: false, elOf: {}, wpIdx: {}, wpAt: {},
-    wolf: null, ng: null, tl: null, ch: null, fly: null,
+    wolf: null, ng: null, tl: null, ch: null, cr: null, oq: null, hm: null, ct: null, fly: null,
     ball: null, score: {}, lastTouch: null, goalInfo: null, goalieSeat: {}, kickCd: {}, remainMs: 0,
     frogs: null, chamber: 0, chambersDone: 0, fliesEaten: 0, flies: [], crates: [],
     heights: null, cannons: null, turnSeat: null, wind: 0, shell: null, boomFx: null,
@@ -437,6 +437,34 @@ function beginRound(room) {
     g.ch.colors[seats[0]] = 'w'; g.ch.colors[seats[1]] = 'b';
     g.ch.rep[chessPosKey(g.ch.board, 'w', g.ch.castling, -1)] = 1;
     g.phase = 'chess'; g.endsAt = t + CHESS_TURN_MS;
+  } else if (g.id === 'co-caro') {
+    const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+    g.cr = {
+      board: new Array(225).fill(0), marks: {}, turn: seats[0],
+      lastMove: -1, moves: 0, result: null, winLine: null, actAt: t + CARO_BOT_MS,
+    };
+    g.cr.marks[seats[0]] = 1; g.cr.marks[seats[1]] = 2;
+    g.phase = 'caro'; g.endsAt = t + CARO_TURN_MS;
+  } else if (g.id === 'o-an-quan') {
+    const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+    g.oq = oaqStartState(seats);
+    g.oq.actAt = t + OAQ_BOT_MS;
+    g.phase = 'oaq'; g.endsAt = t + OAQ_TURN_MS;
+  } else if (g.id === 'co-hum') {
+    const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+    g.hm = {
+      pts: humStartPts(), linhSeat: seats[0], humSeat: seats[1], turn: seats[0],
+      cap: 0, plies: 0, result: null, lastMove: null, actAt: t + HUM_BOT_MS,
+    };
+    g.phase = 'hum'; g.endsAt = t + HUM_TURN_MS;
+  } else if (g.id === 'chieu-tuong') {
+    const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+    g.ct = {
+      pts: ctStartPts(), sideOf: {}, turn: seats[0], plies: 0, sinceCap: 0,
+      result: null, lastMove: null, actAt: t + CTU_BOT_MS,
+    };
+    g.ct.sideOf[seats[0]] = 0; g.ct.sideOf[seats[1]] = 1;
+    g.phase = 'ctu'; g.endsAt = t + CTU_TURN_MS;
   } else if (g.id === 'dua-may-bay') {
     g.phase = 'fly';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FLY_MS;
@@ -628,6 +656,10 @@ function step(room) {
   if (g.id === 'ma-soi') return stepWolf(room, t);
   if (g.id === 'ca-ngua') return stepNgua(room, t);
   if (g.id === 'co-vua') return stepChess(room, t);
+  if (g.id === 'co-caro') return stepCaro(room, t);
+  if (g.id === 'o-an-quan') return stepOaq(room, t);
+  if (g.id === 'co-hum') return stepHum(room, t);
+  if (g.id === 'chieu-tuong') return stepCtu(room, t);
   if (g.id === 'dua-may-bay') return stepFly(room, t);
   if (g.id === 'tien-len') return stepTienLen(room, t);
   if (g.id === 'da-bong') return stepSoccer(room, t);
@@ -3573,6 +3605,621 @@ function stepChess(room, t) {
   return false;
 }
 
+// ---------------------------------------------------------------------------
+// CO CARO (gomoku): 15x15 board, cell index = row * 15 + col. Marks:
+// 1 = X (first seated player, moves first), 2 = O. Five OR MORE in a
+// row (horizontal, vertical, either diagonal) wins — overlines count.
+// A full board with no five is a draw. Scoring mirrors chess exactly:
+// winner 300, loser 200, draw 200 each; an idle player is auto-played
+// a random legal move after CARO_TURN_MS, exactly like chess.
+// ---------------------------------------------------------------------------
+const CARO_N = 15;
+const CARO_DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+function caroRun(board, cell, mark, dc, dr) {
+  // Contiguous `mark` stones through `cell` along (dc, dr), counting
+  // the stone on `cell` itself; open = how many ends (0, 1, 2) are
+  // empty cells (an enemy stone or the board edge closes an end).
+  const c0 = cell % CARO_N, r0 = (cell / CARO_N) | 0;
+  const cells = [cell];
+  let open = 0;
+  for (const sgn of [1, -1]) {
+    let c = c0, r = r0;
+    for (;;) {
+      c += dc * sgn; r += dr * sgn;
+      if (c < 0 || c >= CARO_N || r < 0 || r >= CARO_N) break;
+      const cc = r * CARO_N + c;
+      if (board[cc] === mark) { cells.push(cc); continue; }
+      if (board[cc] === 0) open++;
+      break;
+    }
+  }
+  return { n: cells.length, cells, open };
+}
+function caroWinLine(board, cell, mark) {
+  for (const [dc, dr] of CARO_DIRS) {
+    const run = caroRun(board, cell, mark, dc, dr);
+    if (run.n >= 5) return run.cells;
+  }
+  return null;
+}
+function caroDirScore(n, open) {
+  if (n >= 5) return 1000000;
+  if (open === 0) return 0;
+  if (n === 4) return open === 2 ? 100000 : 10000;
+  if (n === 3) return open === 2 ? 5000 : 500;
+  if (n === 2) return open === 2 ? 200 : 40;
+  return open === 2 ? 12 : 3;
+}
+function caroPlaceScore(board, cell, mark) {
+  // Pattern value of putting `mark` on the empty `cell`: the summed
+  // line values over the 4 directions, plus the single best direction.
+  board[cell] = mark;
+  let total = 0, best = 0;
+  for (const [dc, dr] of CARO_DIRS) {
+    const run = caroRun(board, cell, mark, dc, dr);
+    const v = caroDirScore(run.n, run.open);
+    total += v; if (v > best) best = v;
+  }
+  board[cell] = 0;
+  return { total, best };
+}
+function caroBotPick(room, seat) {
+  const cr = room.game.cr;
+  const me = cr.marks[seat];
+  const oppSeat = room.players.map((p) => p.seat).find((s) => s !== seat);
+  const opp = cr.marks[oppSeat];
+  const board = cr.board;
+  // Candidates: empty cells within Chebyshev distance 2 of a stone.
+  const cand = new Set();
+  let anyStone = false;
+  for (let i = 0; i < 225; i++) {
+    if (!board[i]) continue;
+    anyStone = true;
+    const c0 = i % CARO_N, r0 = (i / CARO_N) | 0;
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+      const c = c0 + dc, r = r0 + dr;
+      if (c < 0 || c >= CARO_N || r < 0 || r >= CARO_N) continue;
+      const cc = r * CARO_N + c;
+      if (!board[cc]) cand.add(cc);
+    }
+  }
+  if (!anyStone) return 112; // centre of an empty board
+  const pl = playerAt(room, seat);
+  const lazy = pl && pl.difficulty === 'de' && Math.random() < 0.35;
+  let win = null, blockWin = null, blockOpenFour = null, blockOpenThree = null, bestCell = null, bestScore = -1;
+  cand.forEach((cell) => {
+    const atk = caroPlaceScore(board, cell, me);
+    const def = caroPlaceScore(board, cell, opp);
+    const c0 = cell % CARO_N, r0 = (cell / CARO_N) | 0;
+    const centreBonus = 14 - (Math.abs(c0 - 7) + Math.abs(r0 - 7));
+    const score = atk.total + def.total * 0.9 + centreBonus;
+    if (atk.best >= 1000000 && win == null) win = cell;
+    if (def.best >= 1000000 && blockWin == null) blockWin = cell;
+    if (def.best >= 100000 && blockOpenFour == null) blockOpenFour = cell;
+    if (def.best >= 5000 && blockOpenThree == null) blockOpenThree = cell;
+    if (score > bestScore) { bestScore = score; bestCell = cell; }
+  });
+  if (!lazy) {
+    // (1) win now, (2) block any five-threat / open four,
+    // (3) block an open three, (4) best heuristic cell.
+    if (win != null) return win;
+    if (blockWin != null) return blockWin;
+    if (blockOpenFour != null) return blockOpenFour;
+    if (blockOpenThree != null) return blockOpenThree;
+  }
+  return bestCell;
+}
+function caroApplyMove(room, seat, cell, t) {
+  const g = room.game; const cr = g.cr;
+  const mark = cr.marks[seat];
+  cr.board[cell] = mark;
+  cr.moves += 1;
+  cr.lastMove = cell;
+  const line = caroWinLine(cr.board, cell, mark);
+  let result = null;
+  if (line) { cr.winLine = line; result = { winner: seat, reason: 'xếp đủ 5 quân thẳng hàng' }; }
+  else if (cr.moves >= 225) result = { winner: null, reason: 'kín bàn, không ai nối được 5 quân' };
+  if (result) {
+    cr.result = result;
+    room.players.forEach((pl) => {
+      g.points[pl.seat] = result.winner == null ? 200 : pl.seat === result.winner ? 300 : 200;
+    });
+    g.phase = 'caroEnd'; g.endsAt = t + CARO_END_MS;
+    return;
+  }
+  const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+  cr.turn = seats[(seats.indexOf(seat) + 1) % seats.length];
+  cr.actAt = t + CARO_BOT_MS;
+  g.endsAt = t + CARO_TURN_MS;
+}
+function stepCaro(room, t) {
+  const g = room.game; const cr = g.cr;
+  if (!cr) return false;
+  if (g.phase === 'caroEnd') { if (t >= g.endsAt) { endGame(room); return true; } return false; }
+  if (g.phase !== 'caro') return false;
+  const cur = playerAt(room, cr.turn);
+  if (cur && cur.type === 'bot' && t >= cr.actAt) {
+    const cell = caroBotPick(room, cr.turn);
+    if (cell != null && cr.board[cell] === 0) caroApplyMove(room, cr.turn, cell, t);
+    return true;
+  }
+  if (t >= g.endsAt) {
+    const empty = [];
+    for (let i = 0; i < 225; i++) if (!cr.board[i]) empty.push(i);
+    if (empty.length) caroApplyMove(room, cr.turn, pick(empty), t);
+    return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// O AN QUAN (Mandarin Square Capturing): a ring of 12 cells.
+//   idx:        0      1   2   3   4   5      6
+//             [Quan]  [B] [B] [B] [B] [B]   [Quan]
+//                    [A] [A] [A] [A] [A]
+//   screen:          11  10   9   8   7     (bottom row, left -> right)
+// Ring order +1 runs clockwise on screen: 0 -> 1..5 along the top
+// (left -> right) -> 6 -> 7..11 along the bottom (right -> left) -> 0.
+// Player A (first seat) owns the bottom squares {7,8,9,10,11}; player
+// B owns the top squares {1,2,3,4,5}; cells 0 and 6 are the quan
+// cells. Small squares hold dan only; a quan cell holds its quan plus
+// any dan sown into it. Captured value: dan = 1, quan = 10. This
+// build deliberately omits the "quan non" house rule: a quan may be
+// captured at any time, however young the game is.
+// ---------------------------------------------------------------------------
+function oaqIsQuan(i) { return i === 0 || i === 6; }
+function oaqStartState(seats) {
+  const cells = [];
+  for (let i = 0; i < 12; i++) cells.push(oaqIsQuan(i) ? { dan: 0, quan: 1 } : { dan: 5, quan: 0 });
+  const sides = {}; const piles = {}; const sideOf = {};
+  sides[seats[0]] = [7, 8, 9, 10, 11]; sideOf[seats[0]] = 0;
+  sides[seats[1]] = [1, 2, 3, 4, 5]; sideOf[seats[1]] = 1;
+  piles[seats[0]] = { dan: 0, quan: 0 };
+  piles[seats[1]] = { dan: 0, quan: 0 };
+  return { cells, sides, sideOf, piles, turn: seats[0], actAt: 0, result: null, lastEvent: '', moves: 0 };
+}
+function oaqRun(cells, start, dir) {
+  // One full turn of sowing on a cells array (mutated in place):
+  // pick up every dan in `start`, drop one per cell along the ring
+  // (quan cells included). After the last dropped dan, look at the
+  // next cell: a quan cell ends the turn; a filled small square is
+  // picked up and sown on (relay, same direction); an empty small
+  // square triggers a capture of the cell after it when that cell
+  // holds anything (dan or quan, quan cells included) — and the
+  // empty-then-filled check then repeats from the captured cell
+  // (chain captures). Returns { dan, quan } captured this turn.
+  // The guard caps relay/capture iterations defensively so a
+  // pathological board can never hang the room.
+  let capDan = 0, capQuan = 0, guard = 0;
+  let hand = cells[start].dan; cells[start].dan = 0;
+  let pos = start;
+  const step = (i) => (i + dir + 12) % 12;
+  for (;;) {
+    while (hand > 0) { pos = step(pos); cells[pos].dan += 1; hand--; }
+    const nxt = step(pos);
+    if (oaqIsQuan(nxt)) break;
+    if (cells[nxt].dan > 0) { hand = cells[nxt].dan; cells[nxt].dan = 0; pos = nxt; }
+    else {
+      let after = step(nxt);
+      for (;;) {
+        if (cells[after].dan === 0 && cells[after].quan === 0) break;
+        capDan += cells[after].dan; capQuan += cells[after].quan;
+        cells[after].dan = 0; cells[after].quan = 0;
+        const gap = step(after);
+        if (oaqIsQuan(gap) || cells[gap].dan > 0) break;
+        after = step(gap);
+        if (++guard > 240) break;
+      }
+      break;
+    }
+    if (++guard > 240) break;
+  }
+  return { dan: capDan, quan: capQuan };
+}
+function oaqSideDan(oq, seat) { return (oq.sides[seat] || []).reduce((s, i) => s + oq.cells[i].dan, 0); }
+function oaqLegalMoves(oq, seat) {
+  const out = [];
+  (oq.sides[seat] || []).forEach((cell) => {
+    if (oq.cells[cell].dan > 0) { out.push({ cell, dir: 1 }); out.push({ cell, dir: -1 }); }
+  });
+  return out;
+}
+function oaqFinish(room, t, reason) {
+  const g = room.game; const oq = g.oq;
+  // Game end: each player also collects the dan still sitting in
+  // their own five squares; a quan left on the board (and dan inside
+  // a quan cell) scores for nobody.
+  room.players.forEach((p) => {
+    oq.piles[p.seat].dan += oaqSideDan(oq, p.seat);
+    oq.sides[p.seat].forEach((i) => { oq.cells[i].dan = 0; });
+  });
+  const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+  const totals = {};
+  seats.forEach((s) => { totals[s] = oq.piles[s].dan + oq.piles[s].quan * 10; });
+  const winner = totals[seats[0]] === totals[seats[1]] ? null : (totals[seats[0]] > totals[seats[1]] ? seats[0] : seats[1]);
+  oq.result = { winner, reason, totals };
+  oq.lastEvent = 'Kết thúc: ' + seats.map((s) => (playerAt(room, s) ? playerAt(room, s).name : '') + ' ' + totals[s] + ' điểm').join(' · ');
+  room.players.forEach((pl) => {
+    g.points[pl.seat] = winner == null ? 200 : pl.seat === winner ? 300 : 200;
+  });
+  g.phase = 'oaqEnd'; g.endsAt = t + OAQ_END_MS;
+}
+function oaqApplyMove(room, seat, cell, dir, t) {
+  const g = room.game; const oq = g.oq;
+  const cap = oaqRun(oq.cells, cell, dir);
+  oq.piles[seat].dan += cap.dan; oq.piles[seat].quan += cap.quan;
+  oq.moves += 1;
+  const mover = playerAt(room, seat);
+  let ev = (mover ? mover.name : '') + ' rải ô ' + cell + (dir > 0 ? ' theo vòng thuận' : ' theo vòng ngược');
+  if (cap.quan) ev += ' — ĂN QUAN! +' + (cap.dan + cap.quan * 10) + ' điểm';
+  else if (cap.dan) ev += ' — ăn ' + cap.dan + ' dân';
+  oq.lastEvent = ev;
+  // End (a): both quan have been captured.
+  if (oq.cells[0].quan === 0 && oq.cells[6].quan === 0) { oaqFinish(room, t, 'hai quan đều đã bị ăn'); return; }
+  // Defensive cap: no real game runs anywhere near this long, but a
+  // room must never be able to stall forever.
+  if (oq.moves >= 600) { oaqFinish(room, t, 'đạt giới hạn 600 nước đi'); return; }
+  const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+  oq.turn = seats[(seats.indexOf(seat) + 1) % seats.length];
+  oq.actAt = t + OAQ_BOT_MS;
+  g.endsAt = t + OAQ_TURN_MS;
+  // Start of the next player's turn — re-seed: if all five of their
+  // squares are empty they must first place 5 dan from their captured
+  // pile, 1 per square; fewer than 5 dan in the pile ends the game.
+  if (oaqSideDan(oq, oq.turn) === 0) {
+    if (oq.piles[oq.turn].dan < 5) { oaqFinish(room, t, 'một bên không đủ 5 dân để rải lại'); return; }
+    oq.piles[oq.turn].dan -= 5;
+    oq.sides[oq.turn].forEach((i) => { oq.cells[i].dan += 1; });
+    const np2 = playerAt(room, oq.turn);
+    oq.lastEvent = ev + ' · ' + (np2 ? np2.name : '') + ' rải lại 5 dân';
+  }
+}
+function oaqBotPick(room, seat) {
+  const oq = room.game.oq;
+  const moves = oaqLegalMoves(oq, seat);
+  if (!moves.length) return null;
+  let best = null, bestCap = -1, bestOwn = -1;
+  moves.forEach((m) => {
+    const cells = oq.cells.map((c) => ({ dan: c.dan, quan: c.quan }));
+    const cap = oaqRun(cells, m.cell, m.dir);
+    const capVal = cap.dan + cap.quan * 10;
+    const own = oq.sides[seat].reduce((s, i) => s + cells[i].dan, 0);
+    if (capVal > bestCap || (capVal === bestCap && (own > bestOwn || (own === bestOwn && Math.random() < 0.5)))) {
+      best = m; bestCap = capVal; bestOwn = own;
+    }
+  });
+  return best;
+}
+function stepOaq(room, t) {
+  const g = room.game; const oq = g.oq;
+  if (!oq) return false;
+  if (g.phase === 'oaqEnd') { if (t >= g.endsAt) { endGame(room); return true; } return false; }
+  if (g.phase !== 'oaq') return false;
+  const cur = playerAt(room, oq.turn);
+  if (cur && cur.type === 'bot' && t >= oq.actAt) {
+    const m = oaqBotPick(room, oq.turn);
+    if (m) oaqApplyMove(room, oq.turn, m.cell, m.dir, t);
+    else oaqFinish(room, t, 'không còn nước đi');
+    return true;
+  }
+  if (t >= g.endsAt) {
+    const moves = oaqLegalMoves(oq, oq.turn);
+    if (moves.length) { const m = pick(moves); oaqApplyMove(room, oq.turn, m.cell, m.dir, t); }
+    else oaqFinish(room, t, 'không còn nước đi');
+    return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// CO HUM (tiger game): an asymmetric folk game on a graph of 45 points.
+//   ids 0..24  : the 5x5 grid intersections, id = row * 5 + col
+//   ids 25..40 : the centre of each of the 16 small squares,
+//                id = 25 + row * 4 + col (the square spans corners
+//                (col,row)-(col+1,row+1))
+//   ids 41..44 : the pen (chuong), a diamond hanging below grid point
+//                22 (the bottom-centre intersection, the diamond's
+//                top corner): 41 = diamond centre, 42 = left corner,
+//                43 = right corner, 44 = bottom corner.
+// Edges: grid lines between neighbouring intersections; both
+// diagonals of every small square (its 4 corners to its centre);
+// straight lines between centres of adjacent squares; the diamond's
+// 4 sides plus both diagonals (every corner to the diamond centre).
+// Coordinates: intersections (col, row), square centres
+// (col + .5, row + .5), pen centre (2, 5), corners (1, 5), (3, 5),
+// (2, 6). Point states: 0 empty, 1 linh, 2 hum. The FIRST seat plays
+// the 16 LINH and moves first; the second seat plays the single HUM,
+// which starts inside the pen (point 41). Linh step but never
+// capture; the tiger captures by jumping one adjacent linh along a
+// straight edge line onto the empty point just beyond (one jump per
+// turn, no chains). Tiger wins by capturing 8 linh; linh win by
+// leaving the tiger with no legal move; a linh side with no move
+// loses; 300 plies without a result is a draw. Scoring mirrors chess.
+// ---------------------------------------------------------------------------
+const HUM_POS = [];
+const HUM_ADJ = [];
+const HUM_EDGES = [];
+(function buildHumGraph() {
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) HUM_POS.push([c, r]);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) HUM_POS.push([c + 0.5, r + 0.5]);
+  HUM_POS.push([2, 5], [1, 5], [3, 5], [2, 6]);
+  for (let i = 0; i < 45; i++) HUM_ADJ.push([]);
+  const link = (a, b) => { HUM_ADJ[a].push(b); HUM_ADJ[b].push(a); HUM_EDGES.push([a, b]); };
+  const gid = (c, r) => r * 5 + c;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    if (c < 4) link(gid(c, r), gid(c + 1, r));
+    if (r < 4) link(gid(c, r), gid(c, r + 1));
+  }
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const ctr = 25 + r * 4 + c;
+    link(ctr, gid(c, r)); link(ctr, gid(c + 1, r)); link(ctr, gid(c, r + 1)); link(ctr, gid(c + 1, r + 1));
+    if (c < 3) link(ctr, ctr + 1);
+    if (r < 3) link(ctr, ctr + 4);
+  }
+  link(22, 42); link(22, 43); link(42, 44); link(43, 44);
+  link(22, 41); link(42, 41); link(43, 41); link(44, 41);
+})();
+function humStartPts() {
+  const pts = new Array(45).fill(0);
+  for (let i = 25; i < 41; i++) pts[i] = 1;
+  pts[41] = 2;
+  return pts;
+}
+function humLegalMoves(pts, side) {
+  const moves = [];
+  for (let i = 0; i < 45; i++) {
+    const pc = pts[i];
+    if (side === 'linh' ? pc !== 1 : pc !== 2) continue;
+    for (const nb of HUM_ADJ[i]) {
+      if (pts[nb] === 0) moves.push({ from: i, to: nb });
+      if (side === 'hum' && pts[nb] === 1) {
+        const dx = HUM_POS[nb][0] - HUM_POS[i][0], dy = HUM_POS[nb][1] - HUM_POS[i][1];
+        for (const ln of HUM_ADJ[nb]) {
+          if (pts[ln] === 0 && HUM_POS[ln][0] - HUM_POS[nb][0] === dx && HUM_POS[ln][1] - HUM_POS[nb][1] === dy) {
+            moves.push({ from: i, to: ln, cap: nb });
+          }
+        }
+      }
+    }
+  }
+  return moves;
+}
+function humMobilityAfter(pts, m) {
+  const pts2 = pts.slice();
+  pts2[m.to] = pts2[m.from]; pts2[m.from] = 0;
+  if (m.cap != null) pts2[m.cap] = 0;
+  return humLegalMoves(pts2, 'hum').length;
+}
+function humBotPick(room, seat) {
+  const hm = room.game.hm;
+  const side = seat === hm.linhSeat ? 'linh' : 'hum';
+  const moves = humLegalMoves(hm.pts, side);
+  if (!moves.length) return null;
+  const pl = playerAt(room, seat);
+  if (pl && pl.difficulty === 'de' && Math.random() < 0.4) return pick(moves);
+  if (side === 'hum') {
+    // Capture when possible (landing with the most escape routes);
+    // otherwise step to the point of maximum mobility.
+    const caps = moves.filter((m) => m.cap != null);
+    const pool = caps.length ? caps : moves;
+    let best = pool[0], bestMob = -1;
+    pool.forEach((m) => {
+      const mob = humMobilityAfter(hm.pts, m);
+      if (mob > bestMob || (mob === bestMob && Math.random() < 0.3)) { bestMob = mob; best = m; }
+    });
+    return best;
+  }
+  // Linh, 1-ply: never leave a linh jumpable when an alternative
+  // exists, squeeze the tiger's mobility, and advance on the tiger.
+  const humPt = hm.pts.indexOf(2);
+  let best = null, bestScore = -Infinity;
+  moves.forEach((m) => {
+    const pts2 = hm.pts.slice();
+    pts2[m.to] = pts2[m.from]; pts2[m.from] = 0;
+    const humMoves = humLegalMoves(pts2, 'hum');
+    const jumpable = humMoves.some((x) => x.cap != null) ? 1 : 0;
+    const dist = Math.abs(HUM_POS[m.to][0] - HUM_POS[humPt][0]) + Math.abs(HUM_POS[m.to][1] - HUM_POS[humPt][1]);
+    const score = -jumpable * 1000 - humMoves.length * 10 - dist + Math.random() * 2;
+    if (score > bestScore) { bestScore = score; best = m; }
+  });
+  return best;
+}
+function humApplyMove(room, seat, m, t) {
+  const g = room.game; const hm = g.hm;
+  hm.pts[m.to] = hm.pts[m.from]; hm.pts[m.from] = 0;
+  if (m.cap != null) { hm.pts[m.cap] = 0; hm.cap += 1; }
+  hm.plies += 1;
+  hm.lastMove = { from: m.from, to: m.to };
+  const nextSeat = seat === hm.linhSeat ? hm.humSeat : hm.linhSeat;
+  const nextSide = nextSeat === hm.linhSeat ? 'linh' : 'hum';
+  let result = null;
+  if (hm.cap >= 8) result = { winner: hm.humSeat, reason: 'hùm ăn đủ 8 lính' };
+  else if (!humLegalMoves(hm.pts, nextSide).length) {
+    result = nextSide === 'hum'
+      ? { winner: hm.linhSeat, reason: 'hùm bị vây kín, không còn nước đi' }
+      : { winner: hm.humSeat, reason: 'lính hết nước đi' };
+  }
+  else if (hm.plies >= 300) result = { winner: null, reason: 'đạt giới hạn 300 nước — hoà' };
+  if (result) {
+    hm.result = result;
+    room.players.forEach((pl) => {
+      g.points[pl.seat] = result.winner == null ? 200 : pl.seat === result.winner ? 300 : 200;
+    });
+    g.phase = 'humEnd'; g.endsAt = t + HUM_END_MS;
+    return;
+  }
+  hm.turn = nextSeat;
+  hm.actAt = t + HUM_BOT_MS;
+  g.endsAt = t + HUM_TURN_MS;
+}
+function stepHum(room, t) {
+  const g = room.game; const hm = g.hm;
+  if (!hm) return false;
+  if (g.phase === 'humEnd') { if (t >= g.endsAt) { endGame(room); return true; } return false; }
+  if (g.phase !== 'hum') return false;
+  const side = hm.turn === hm.linhSeat ? 'linh' : 'hum';
+  const cur = playerAt(room, hm.turn);
+  if (cur && cur.type === 'bot' && t >= hm.actAt) {
+    const m = humBotPick(room, hm.turn);
+    if (m) humApplyMove(room, hm.turn, m, t);
+    return true;
+  }
+  if (t >= g.endsAt) {
+    const moves = humLegalMoves(hm.pts, side);
+    if (moves.length) humApplyMove(room, hm.turn, pick(moves), t);
+    return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// CO CHIEU TUONG: a symmetric folk game on 5x5 points (id = row*5+col,
+// row 0 = the far back row). Edges: orthogonal neighbours plus BOTH
+// diagonals of every unit cell. Each side has 1 TUONG (general) and
+// 9 QUAN filling its back two rows; the general stands on the centre
+// point of the back row; the middle row starts empty. Side 0 (first
+// seat) holds the bottom rows 3-4 and moves first. Pieces step one
+// edge to an empty point; QUAN never capture. Only the TUONG
+// captures, by jumping over an adjacent OWN piece (the "dem") along
+// a straight line onto an enemy QUAN immediately beyond it — the
+// enemy TUONG can never be captured. A TUONG is in check ("bi
+// chieu") when the enemy TUONG could capture it were it a quan:
+// [enemy TUONG][enemy piece][your TUONG] on one straight line. A
+// move that leaves your own TUONG in check is illegal. At the start
+// of your turn, being in check with no legal move is checkmate
+// (chieu bi) and having no legal move at all is stalemate — both
+// lose. 200 plies without a capture is a draw (1000 plies total is
+// the defensive room cap). Point states: 0 empty; side 0: 1 quan,
+// 2 tuong; side 1: 3 quan, 4 tuong. Scoring mirrors chess.
+// ---------------------------------------------------------------------------
+const CTU_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function ctStartPts() {
+  const pts = new Array(25).fill(0);
+  for (let i = 0; i < 10; i++) pts[i] = 3;
+  pts[2] = 4;
+  for (let i = 15; i < 25; i++) pts[i] = 1;
+  pts[22] = 2;
+  return pts;
+}
+function ctSideOfPc(pc) { return pc === 0 ? -1 : pc <= 2 ? 0 : 1; }
+function ctTuongPt(pts, side) { return pts.indexOf(side === 0 ? 2 : 4); }
+function ctInCheck(pts, side) {
+  const myT = ctTuongPt(pts, side);
+  const enT = ctTuongPt(pts, 1 - side);
+  if (myT < 0 || enT < 0) return false;
+  const ec = enT % 5, er = (enT / 5) | 0;
+  for (const [dc, dr] of CTU_DIRS) {
+    const mc = ec + dc, mr = er + dr, lc = ec + 2 * dc, lr = er + 2 * dr;
+    if (lc < 0 || lc > 4 || lr < 0 || lr > 4) continue;
+    if (ctSideOfPc(pts[mr * 5 + mc]) !== 1 - side) continue; // the dem is the enemy's own piece
+    if (lr * 5 + lc === myT) return true;
+  }
+  return false;
+}
+function ctPseudoMoves(pts, side) {
+  const moves = [];
+  const myTuong = side === 0 ? 2 : 4;
+  const enemyQuan = side === 0 ? 3 : 1;
+  for (let i = 0; i < 25; i++) {
+    if (ctSideOfPc(pts[i]) !== side) continue;
+    const c = i % 5, r = (i / 5) | 0;
+    for (const [dc, dr] of CTU_DIRS) {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 0 || nc > 4 || nr < 0 || nr > 4) continue;
+      if (pts[nr * 5 + nc] === 0) moves.push({ from: i, to: nr * 5 + nc });
+    }
+    if (pts[i] === myTuong) {
+      for (const [dc, dr] of CTU_DIRS) {
+        const mc = c + dc, mr = r + dr, lc = c + 2 * dc, lr = r + 2 * dr;
+        if (lc < 0 || lc > 4 || lr < 0 || lr > 4) continue;
+        const mid = mr * 5 + mc, land = lr * 5 + lc;
+        if (ctSideOfPc(pts[mid]) === side && pts[land] === enemyQuan) moves.push({ from: i, to: land, cap: land });
+      }
+    }
+  }
+  return moves;
+}
+function ctLegalMoves(pts, side) {
+  // A move is legal only if it does not leave your own TUONG in check.
+  return ctPseudoMoves(pts, side).filter((m) => {
+    const pts2 = pts.slice();
+    pts2[m.to] = pts2[m.from]; pts2[m.from] = 0;
+    return !ctInCheck(pts2, side);
+  });
+}
+function ctBotPick(room, seat) {
+  const ct = room.game.ct;
+  const side = ct.sideOf[seat];
+  const moves = ctLegalMoves(ct.pts, side);
+  if (!moves.length) return null;
+  const pl = playerAt(room, seat);
+  if (pl && pl.difficulty === 'de' && Math.random() < 0.4) return pick(moves);
+  let best = null, bestScore = -Infinity;
+  moves.forEach((m) => {
+    const pts2 = ct.pts.slice();
+    pts2[m.to] = pts2[m.from]; pts2[m.from] = 0;
+    let score = Math.random() * 3;
+    if (m.cap != null) score += 100;
+    if (!ctLegalMoves(pts2, 1 - side).length) score += 10000; // checkmate / stalemate win
+    else if (ctInCheck(pts2, 1 - side)) score += 30;          // gives check
+    const myT = ctTuongPt(pts2, side);
+    if (m.cap == null && pts2[m.to] !== (side === 0 ? 2 : 4)) {
+      // form a dem: a quan landing right next to its own general
+      const d = Math.max(Math.abs((m.to % 5) - (myT % 5)), Math.abs(((m.to / 5) | 0) - ((myT / 5) | 0)));
+      if (d === 1) score += 10;
+      score += side === 0 ? 4 - ((m.to / 5) | 0) : ((m.to / 5) | 0); // advance
+    }
+    if (score > bestScore) { bestScore = score; best = m; }
+  });
+  return best;
+}
+function ctApplyMove(room, seat, m, t) {
+  const g = room.game; const ct = g.ct;
+  const side = ct.sideOf[seat];
+  ct.pts[m.to] = ct.pts[m.from]; ct.pts[m.from] = 0;
+  ct.sinceCap = m.cap != null ? 0 : ct.sinceCap + 1;
+  ct.plies += 1;
+  ct.lastMove = { from: m.from, to: m.to };
+  const seats = room.players.map((p) => p.seat).sort((a, b) => a - b);
+  const nextSeat = seats[(seats.indexOf(seat) + 1) % seats.length];
+  const nextSide = ct.sideOf[nextSeat];
+  let result = null;
+  if (!ctLegalMoves(ct.pts, nextSide).length) {
+    result = { winner: seat, reason: ctInCheck(ct.pts, nextSide) ? 'chiếu bí' : 'đối thủ hết nước đi' };
+  }
+  else if (ct.sinceCap >= 200) result = { winner: null, reason: '200 nước không ăn quân — hoà' };
+  else if (ct.plies >= 1000) result = { winner: null, reason: 'đạt giới hạn 1000 nước — hoà' };
+  if (result) {
+    ct.result = result;
+    room.players.forEach((pl) => {
+      g.points[pl.seat] = result.winner == null ? 200 : pl.seat === result.winner ? 300 : 200;
+    });
+    g.phase = 'ctuEnd'; g.endsAt = t + CTU_END_MS;
+    return;
+  }
+  ct.turn = nextSeat;
+  ct.actAt = t + CTU_BOT_MS;
+  g.endsAt = t + CTU_TURN_MS;
+}
+function stepCtu(room, t) {
+  const g = room.game; const ct = g.ct;
+  if (!ct) return false;
+  if (g.phase === 'ctuEnd') { if (t >= g.endsAt) { endGame(room); return true; } return false; }
+  if (g.phase !== 'ctu') return false;
+  const cur = playerAt(room, ct.turn);
+  if (cur && cur.type === 'bot' && t >= ct.actAt) {
+    const m = ctBotPick(room, ct.turn);
+    if (m) ctApplyMove(room, ct.turn, m, t);
+    return true;
+  }
+  if (t >= g.endsAt) {
+    const moves = ctLegalMoves(ct.pts, ct.sideOf[ct.turn]);
+    if (moves.length) ctApplyMove(room, ct.turn, pick(moves), t);
+    return true;
+  }
+  return false;
+}
+
 function stepNgua(room, t) {
   const g = room.game; const ng = g.ng;
   if (g.phase === 'ngWin') {
@@ -5935,6 +6582,61 @@ function gameView(room, role, seat, t) {
         ? chessLegal(ch.board, ch.colors[seat], ch.castling, ch.ep).map((m) => ({ from: m.from, to: m.to, promo: m.promo ? m.promo.toUpperCase() : null }))
         : [];
     }
+  } else if (g.id === 'co-caro') {
+    const cr = g.cr;
+    v.phaseDur = CARO_TURN_MS;
+    v.board = cr ? cr.board : null;
+    v.turn = cr ? cr.turn : null;
+    v.marks = cr ? cr.marks : {};
+    v.lastMove = cr ? cr.lastMove : -1;
+    v.moves = cr ? cr.moves : 0;
+    v.result = cr ? cr.result : null;
+    v.winLine = cr ? cr.winLine : null;
+    if (seat) v.myTurn = !!cr && g.phase === 'caro' && cr.turn === seat;
+  } else if (g.id === 'o-an-quan') {
+    const oq = g.oq;
+    v.phaseDur = OAQ_TURN_MS;
+    v.cells = oq ? oq.cells : null;
+    v.piles = oq ? oq.piles : {};
+    v.sides = oq ? oq.sides : {};
+    v.sideOf = oq ? oq.sideOf : {};
+    v.turn = oq ? oq.turn : null;
+    v.result = oq ? oq.result : null;
+    v.lastEvent = oq ? oq.lastEvent : '';
+    v.moves = oq ? oq.moves : 0;
+    if (seat) {
+      v.myTurn = !!oq && g.phase === 'oaq' && oq.turn === seat;
+      v.mySide = oq && oq.sideOf ? oq.sideOf[seat] : 0;
+      v.myMoves = v.myTurn ? oaqLegalMoves(oq, seat) : [];
+    }
+  } else if (g.id === 'co-hum') {
+    const hm = g.hm;
+    v.phaseDur = HUM_TURN_MS;
+    v.pts = hm ? hm.pts : null;
+    v.turn = hm ? hm.turn : null;
+    v.cap = hm ? hm.cap : 0;
+    v.result = hm ? hm.result : null;
+    v.lastMove = hm ? hm.lastMove : null;
+    v.linhSeat = hm ? hm.linhSeat : null;
+    v.humSeat = hm ? hm.humSeat : null;
+    v.graph = { pos: HUM_POS, edges: HUM_EDGES };
+    if (seat) {
+      v.mySide = hm ? (seat === hm.linhSeat ? 'linh' : 'hum') : null;
+      v.myLegal = (hm && g.phase === 'hum' && hm.turn === seat) ? humLegalMoves(hm.pts, v.mySide) : [];
+    }
+  } else if (g.id === 'chieu-tuong') {
+    const ct = g.ct;
+    v.phaseDur = CTU_TURN_MS;
+    v.pts = ct ? ct.pts : null;
+    v.turn = ct ? ct.turn : null;
+    v.result = ct ? ct.result : null;
+    v.lastMove = ct ? ct.lastMove : null;
+    v.sideOf = ct ? ct.sideOf : {};
+    v.check = ct && g.phase === 'ctu' ? ctInCheck(ct.pts, ct.sideOf[ct.turn]) : false;
+    if (seat) {
+      v.mySide = ct ? ct.sideOf[seat] : 0;
+      v.myLegal = (ct && g.phase === 'ctu' && ct.turn === seat) ? ctLegalMoves(ct.pts, v.mySide) : [];
+    }
   } else if (g.id === 'tien-len') {
     // SECRECY: hand contents exist ONLY in the seat's own branch
     // below. Every other field is public table talk: how many cards
@@ -6812,6 +7514,50 @@ function playerAction(room, player, body) {
     const m = legal.find((mv) => mv.from === from && mv.to === to && (!mv.promo || mv.promo.toUpperCase() === promoWant));
     if (!m) return 'Nước đi không hợp lệ.';
     chessApplyMove(room, seat, m, t);
+    return null;
+  }
+  if (a === 'caroMove') {
+    if (g.id !== 'co-caro' || g.phase !== 'caro') return 'Chưa đến lúc đi caro.';
+    const cr = g.cr;
+    if (cr.turn !== seat) return 'Chưa tới lượt của bạn.';
+    const cell = body.cell;
+    if (!Number.isInteger(cell) || cell < 0 || cell > 224) return 'Nước đi không hợp lệ.';
+    if (cr.board[cell] !== 0) return 'Ô này đã có quân rồi.';
+    caroApplyMove(room, seat, cell, t);
+    return null;
+  }
+  if (a === 'oaqMove') {
+    if (g.id !== 'o-an-quan' || g.phase !== 'oaq') return 'Chưa đến lúc rải quân.';
+    const oq = g.oq;
+    if (oq.turn !== seat) return 'Chưa tới lượt của bạn.';
+    const cell = body.cell, dir = body.dir;
+    if (!Number.isInteger(cell) || (dir !== 1 && dir !== -1)) return 'Nước đi không hợp lệ.';
+    if (!oq.sides[seat] || oq.sides[seat].indexOf(cell) < 0) return 'Chỉ rải được ô dân của bạn.';
+    if (!oq.cells[cell] || oq.cells[cell].dan <= 0) return 'Ô này không còn dân để rải.';
+    oaqApplyMove(room, seat, cell, dir, t);
+    return null;
+  }
+  if (a === 'humMove') {
+    if (g.id !== 'co-hum' || g.phase !== 'hum') return 'Chưa đến lúc đi.';
+    const hm = g.hm;
+    if (hm.turn !== seat) return 'Chưa tới lượt của bạn.';
+    const from = body.from, to = body.to;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > 44 || to < 0 || to > 44) return 'Nước đi không hợp lệ.';
+    const side = seat === hm.linhSeat ? 'linh' : 'hum';
+    const m = humLegalMoves(hm.pts, side).find((mv) => mv.from === from && mv.to === to);
+    if (!m) return 'Nước đi không hợp lệ.';
+    humApplyMove(room, seat, m, t);
+    return null;
+  }
+  if (a === 'ctMove') {
+    if (g.id !== 'chieu-tuong' || g.phase !== 'ctu') return 'Chưa đến lúc đi.';
+    const ct = g.ct;
+    if (ct.turn !== seat) return 'Chưa tới lượt của bạn.';
+    const from = body.from, to = body.to;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > 24 || to < 0 || to > 24) return 'Nước đi không hợp lệ.';
+    const m = ctLegalMoves(ct.pts, ct.sideOf[seat]).find((mv) => mv.from === from && mv.to === to);
+    if (!m) return 'Nước đi không hợp lệ.';
+    ctApplyMove(room, seat, m, t);
     return null;
   }
   if (a === 'play') {

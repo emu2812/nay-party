@@ -67,6 +67,10 @@ h1, h2, h3, .baloo { font-family: 'Baloo 2', cursive; }
 .g-ma-soi { background: #4A2A85; }
 .g-ca-ngua { background: #B45309; }
 .g-co-vua { background: #14532D; }
+.g-co-caro { background: #0F4C5C; }
+.g-o-an-quan { background: #7C2D12; }
+.g-co-hum { background: #3F6212; }
+.g-chieu-tuong { background: #581C87; }
 .g-dua-may-bay { background: #7FB2E0; }
 .g-tien-len { background: #0F766E; }
 .tlchips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 8px 0; }
@@ -169,6 +173,31 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .chside h3 { margin: 0 0 8px; font-size: 17px; }
 .chcap { font-size: 25px; letter-spacing: 1px; min-height: 30px; }
 .chcap .chpc { font-size: 25px; }
+.crboard { display: grid; grid-template-columns: repeat(15, 1fr); width: 100%; margin: 0 auto; border: 3px solid #5D3A1A; border-radius: 8px; overflow: hidden; background: #E8C07A; flex: 0 0 auto; }
+.crboard.small { max-width: 430px; }
+.crsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 0; border-right: 1px solid rgba(93,58,26,.35); border-bottom: 1px solid rgba(93,58,26,.35); padding: 0; margin: 0; background: #F3D189; font-family: inherit; }
+.crsq.last { background: #FFE066; }
+.crsq.win { background: #FF9F1C; }
+.crmk { font-size: 30px; line-height: 1; pointer-events: none; font-family: 'Baloo 2', cursive; font-weight: 800; }
+.crboard.small .crmk { font-size: 15px; }
+.crmk.x { color: #D81F3C; }
+.crmk.o { color: #1565D8; }
+.oqboard { display: grid; grid-template-columns: 0.85fr repeat(5, 1fr) 0.85fr; grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
+.oqboard.small { max-width: 560px; }
+.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; }
+.oqboard.small .oqcell { min-height: 58px; }
+.oqcell.quan { background: #EFC65C; border-color: #6D4C1E; border-radius: 46px; grid-row: span 2; }
+.oqcell.sel { outline: 4px solid #FFC93D; outline-offset: -2px; }
+.oqcell.dead { opacity: .55; }
+.oqcell.play { cursor: pointer; }
+.oqnum { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 21px; line-height: 1.05; }
+.oqdots { font-size: 10px; line-height: 1.2; letter-spacing: 1px; color: #8A5A2B; max-width: 92%; overflow: hidden; white-space: nowrap; }
+.oqquan { font-size: 36px; line-height: 1.05; }
+.oqboard.small .oqquan { font-size: 27px; }
+.oqlab { font-size: 12px; font-weight: 700; opacity: .75; }
+.hmboard { width: 100%; margin: 0 auto; flex: 0 0 auto; display: block; }
+.hmboard.small { max-width: 400px; }
+.hmboard text { user-select: none; pointer-events: none; font-family: 'Baloo 2', cursive; }
 @media (max-width: 900px) { .chrow { flex-direction: column; } .chside { width: 100%; } }
 .g-dua-may-bay { background: #7FB2E0; }
 .g-dua-may-bay.afield, .afield.g-dua-may-bay { background-color: #7FB2E0; }
@@ -1894,6 +1923,10 @@ var GAME_CTL = {
   'ma-soi': '📱 Điện thoại: chọn hành động mỗi đêm',
   'ca-ngua': '📱 Điện thoại: tung xúc xắc & chọn ngựa',
   'co-vua': '📱 Điện thoại: chạm quân của bạn rồi chạm ô đích để đi',
+  'co-caro': '📱 Điện thoại: chạm ô trống để đặt quân của bạn',
+  'o-an-quan': '📱 Điện thoại: chạm ô dân của bạn rồi chọn hướng rải',
+  'co-hum': '📱 Điện thoại: chạm quân của bạn rồi chạm điểm đích để đi',
+  'chieu-tuong': '📱 Điện thoại: chạm quân của bạn rồi chạm điểm đích để đi',
   'dua-may-bay': '🎮 Gamepad: phím hướng lái · A tăng tốc · B phanh cua',
   'tien-len': '📱 Điện thoại: chọn bài & đánh',
   'chung-mot-than': '🎮 D-Pad: mỗi người lái một hướng của thân chung',
@@ -1923,6 +1956,10 @@ var GUIDE = {
   'ca-ngua': { t: '~5–10 phút', goal: 'Đưa cả 4 ngựa về chuồng trước mọi người', kb: 'A: thảy xúc xắc · ↑↓ chọn ngựa · A: xác nhận', phone: 'Chạm xúc xắc để thảy, chạm ngựa để đi', tips: ['Thảy 6, ĐÁ trúng ngựa địch, hoặc đưa ngựa về đích = được thảy thêm lượt. Ba số 6 liên tiếp thì mất lượt', 'Hai ngựa của bạn chung một ô = CHỐT CHẶN: địch không đá được cũng không nhảy qua được. Ô có sao là ô an toàn'] },
   'tien-len': { t: '~5 phút', goal: 'Đánh hết bài trên tay trước mọi người', kb: 'Theo bảng điều khiển của ghế: di chuyển, chọn bài, đánh', phone: 'Chạm bài để chọn, bấm Đánh để ra bài', tips: ['Tứ quý và đôi thông chặt được heo (lá 2)', 'THỐI: còn cầm heo/bom khi có người về nhất là mất điểm vào tay họ — heo đỏ 30, heo đen 15, bom 40'] },
   'co-vua': { t: '~5–15 phút', goal: 'Chiếu hết vua đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm ô đích', tips: ['Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Có đủ nhập thành, bắt tốt qua đường, phong cấp'] },
+  'co-caro': { t: '~5–10 phút', goal: 'Xếp 5 quân của bạn thẳng hàng (ngang, dọc hoặc chéo) trước đối thủ', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm ô trống để đặt quân', tips: ['Nối đủ 5 quân liên tiếp là thắng — nối thừa hơn 5 vẫn tính thắng', 'Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ', 'Thấy đối thủ có hàng 4 hở một đầu là phải chặn ngay ở đầu đó'] },
+  'co-hum': { t: '~5–10 phút', goal: 'Lính: vây hùm hết nước đi · Hùm: ăn đủ 8 lính', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm điểm đích', tips: ['Người ngồi trước cầm LÍNH (16 quân ở tâm các ô) và đi trước; người sau cầm HÙM (1 quân trong chuồng) — hai bên không đối xứng', 'Mọi quân đi 1 điểm theo vạch tới điểm trống. Lính không ăn quân; hùm ăn bằng cách nhảy qua 1 lính kề, đáp xuống điểm trống ngay sau nó — mỗi lượt nhảy 1 lần', 'Mỗi nước tối đa 2 phút — quá giờ máy đi thay 1 nước hợp lệ'] },
+  'chieu-tuong': { t: '~5–10 phút', goal: 'Chiếu bí tướng đối thủ, hoặc làm đối thủ hết nước đi', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm quân của bạn rồi chạm điểm đích', tips: ['Bàn 5x5: mỗi bên 1 Tướng + 9 Quân xếp kín 2 hàng sau, hàng giữa trống. Mọi quân đi 1 điểm theo vạch (cả đường chéo) tới điểm trống; Quân không bao giờ ăn quân', 'Chỉ TƯỚNG mới ăn: nhảy qua 1 quân CỦA MÌNH (quân đệm) kề bên, đáp xuống quân địch ngay sau đệm. Tướng địch không bao giờ bị ăn', 'Nước đi để tướng của mình bị chiếu là bị cấm. Đầu lượt bị chiếu mà không gỡ được = chiếu bí, thua; hết nước đi cũng thua. 200 nước không ăn quân thì hoà'] },
+  'o-an-quan': { t: '~5–10 phút', goal: 'Ăn nhiều điểm hơn đối thủ: 1 dân = 1 điểm, 1 quan = 10 điểm', kb: 'Chơi trên bảng ở màn hình phụ của ghế', phone: 'Chạm ô dân của bạn rồi bấm Rải trái / Rải phải', tips: ['Bốc hết dân trong 1 ô của bạn, rải từng viên theo vòng. Ô kề sau viên cuối có dân thì bốc rải tiếp; ô kề trống mà ô sau nữa có quân thì ĂN ô đó — ăn dây chuyền được nhiều ô', 'Trận kết thúc khi cả hai quan đều bị ăn (hoặc một bên không rải lại nổi): dân còn trong ô của ai, người đó được cộng thêm vào phần đã ăn', 'Bản này KHÔNG dùng luật quan non — quan ăn được bất cứ lúc nào', 'Đầu lượt mà cả 5 ô của bạn đều trống: bạn phải rải lại 5 dân từ phần đã ăn, mỗi ô 1 viên; phần đã ăn không đủ 5 dân là trận kết thúc ngay'] },
   'dua-may-bay': { t: '~90 giây', goal: 'Bay qua 10 cổng theo thứ tự của bạn trước mọi người', kb: 'D-Pad: lái · A: tăng tốc · B: phanh', phone: 'D-Pad: lái · A: tăng tốc · B: phanh', tips: ['Bay qua vòng sáng để nạp ĐẦY thanh tăng tốc ngay', 'Luật bắt kịp: ai bị bỏ xa được tăng nhẹ lực đẩy, người dẫn đầu ở 3 cổng cuối bị giảm nhẹ — đoàn đua luôn sát nhau. Mây giông làm máy bay chậm lại — né ra'] },
   'chung-mot-than': { t: '~90 giây', goal: 'Cùng lái MỘT nhân vật nhặt đủ 15 sao trong 90 giây', kb: 'D-Pad: bạn chỉ lái được đúng hướng của mình', phone: 'D-Pad: bạn chỉ lái được đúng hướng của mình', tips: ['Đâm mạnh vào hàng rào làm rơi 1 sao — chân gây đâm bị bêu tên', 'Cứ ~20 giây lại ĐỔI CHÂN: hướng của bạn sẽ sang người khác'] },
   'day-hop': { t: '~105 giây mỗi bàn', goal: 'Cả đội cùng đẩy thùng vào ô đích, qua hết các bàn', kb: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', phone: 'D-Pad: đi · giữ A: đẩy mạnh · B: lướt · giữ X (cả đội): đặt lại thùng kẹt', tips: ['Cần ít nhất 2 người cùng đẩy thùng mới nhúc nhích', 'Thùng kẹt góc sẽ sáng đỏ — cả đội giữ X 1 giây để đặt lại, mất 10 giây. Giao nhanh hơn giờ PAR được +50 điểm'] },
@@ -2115,7 +2152,7 @@ var ART = 'https://raw.githubusercontent.com/emu2812/nay-party/main/art/';
 var WOLF_ART = { 'soi': 'wolf-soi', 'tien-tri': 'wolf-tien-tri', 'bao-ve': 'wolf-bao-ve', 'phu-thuy': 'wolf-phu-thuy', 'tho-san': 'wolf-tho-san', 'dan': 'wolf-dan' };
 var GCOLORS = {
   'do-vui': '#6BCBFF',
-  'ma-soi': '#1E1B4B', 'ca-ngua': '#78350F', 'co-vua': '#14532D', 'dua-may-bay': '#7FB2E0',
+  'ma-soi': '#1E1B4B', 'ca-ngua': '#78350F', 'co-vua': '#14532D', 'co-caro': '#0F4C5C', 'o-an-quan': '#9A3412', 'co-hum': '#65A30D', 'chieu-tuong': '#9333EA', 'dua-may-bay': '#7FB2E0',
   'tien-len': '#134E4A',
   'day-ra': '#4A0E24',
   'cuop-sao': '#8A5A00', 'giu-vuong-mien': '#5B21B6',
@@ -2202,7 +2239,7 @@ function myTlSync(g) {
 function mySeatHTML(v) {
   return '<div id="myseat" class="card' + (S.phoneMode ? ' phonemode' : '') + '">' + mySeatInner(v) + '</div>';
 }
-var MYSEAT_INTER = { 'tien-len': 1, 'ma-soi': 1, 'ca-ngua': 1, 'do-vui': 1, 'co-vua': 1 };
+var MYSEAT_INTER = { 'tien-len': 1, 'ma-soi': 1, 'ca-ngua': 1, 'do-vui': 1, 'co-vua': 1, 'co-caro': 1, 'o-an-quan': 1, 'co-hum': 1, 'chieu-tuong': 1 };
 function renderMySeat() {
   var box = el('myseat');
   if (!box) { S.mySeatSig = ''; return; }
@@ -2292,6 +2329,56 @@ function mySeatInner(v) {
       h += '<p class="center baloo" style="font-size:19px">' + (g.turn === seat ? '♟️ LƯỢT CỦA BẠN (' + (g.myColor === 'w' ? '⚪ Trắng' : '⚫ Đen') + ')' : 'Lượt của đối thủ…') + (g.check ? ' · CHIẾU!' : '') + '</p>';
       h += chessBoardHTML(g, seat, g.myLegal || [], g.myColor === 'b', true);
       h += '<p class="center small">Chạm quân rồi chạm ô đích để đi.</p>';
+    }
+    return h;
+  }
+  if (g.id === \'co-caro\') {
+    if (g.phase === \'caroEnd\' && g.result) {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      return h;
+    }
+    if (g.phase === \'caro\') {
+      var myMkS = g.marks ? g.marks[seat] : 0;
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'LƯỢT CỦA BẠN (\' + (myMkS === 1 ? \'X đỏ\' : \'O xanh\') + \')\' : \'Lượt của đối thủ…\') + \'</p>\';
+      h += caroBoardHTML(g, seat, myMkS === 2, true);
+      h += \'<p class="center small">Chạm ô trống để đặt quân — nối 5 quân thẳng hàng là thắng.</p>\';
+    }
+    return h;
+  }
+  if (g.id === \'o-an-quan\') {
+    if (g.phase === \'oaqEnd\' && g.result) {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'🤝 HOÀ!\') + \'</p>\';
+      if (g.lastEvent) h += \'<p class="center">\' + esc(g.lastEvent) + \'</p>\';
+      return h;
+    }
+    if (g.phase === \'oaq\') {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'🪨 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ…\') + \'</p>\';
+      if (g.lastEvent) h += \'<p class="center small">\' + esc(g.lastEvent) + \'</p>\';
+      h += oaqBoardHTML(v, g, seat, g.mySide === 1, true);
+    }
+    return h;
+  }
+  if (g.id === \'co-hum\') {
+    if (g.phase === \'humEnd\' && g.result) {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      return h;
+    }
+    if (g.phase === \'hum\') {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'LƯỢT CỦA BẠN (\' + (g.mySide === \'hum\' ? \'🐯 HÙM\' : \'🐷 LÍNH\') + \') — Hùm đã ăn \' + (g.cap || 0) + \'/8 lính\' : \'Lượt của đối thủ…\') + \'</p>\';
+      h += humBoardHTML(v, g, seat, g.myLegal || [], false, true);
+      h += \'<p class="center small">Chạm quân của bạn rồi chạm điểm đích. Hùm nhảy qua lính kề để ăn.</p>\';
+    }
+    return h;
+  }
+  if (g.id === \'chieu-tuong\') {
+    if (g.phase === \'ctuEnd\' && g.result) {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      return h;
+    }
+    if (g.phase === \'ctu\') {
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'LƯỢT CỦA BẠN\' : \'Lượt của đối thủ…\') + (g.check && g.turn === seat ? \' · <span style="color:#FF8A8A">TƯỚNG CỦA BẠN ĐANG BỊ CHIẾU!</span>\' : \'\') + \'</p>\';
+      h += ctuBoardHTML(v, g, seat, g.myLegal || [], g.mySide === 1, true);
+      h += \'<p class="center small">Chạm quân của bạn rồi chạm điểm đích. Chỉ Tướng mới ăn quân, bằng cách nhảy qua quân đệm của mình.</p>\';
     }
     return h;
   }
@@ -2933,6 +3020,77 @@ function hostStage(v) {
       }
     }
     h += '<div class="chrow"><div style="flex:0 0 auto;width:min(100%,70vh,940px)">' + chessBoardHTML(g, playSeatC, legalC, false, false) + '</div>' + chessSideHTML(v, g) + '</div>';
+  } else if (g.id === \'co-caro\') {
+    if (g.phase === \'caroEnd\' && g.result) {
+      var rwR = g.result.winner ? playerOf(v, g.result.winner) : null;
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwR ? \'🏆 \' + esc(rwR.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'caro\') {
+      var turnR = g.turn ? playerOf(v, g.turn) : null;
+      var mkR = g.marks ? g.marks[g.turn] : 0;
+      h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnR ? esc(turnR.name) : \'\') + \' (\' + (mkR === 1 ? \'<span style="color:#FF8A8A">X đỏ</span>\' : \'<span style="color:#7FB2FF">O xanh</span>\') + \')</div>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+    var playSeatR = null;
+    if (g.phase === \'caro\' && g.turn != null) {
+      var tpR = playerOf(v, g.turn);
+      if (tpR && (tpR.local || tpR.hostSeat)) playSeatR = g.turn;
+    }
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,70vh,940px)">\' + caroBoardHTML(g, playSeatR, false, false) + \'</div>\' + caroSideHTML(v, g) + \'</div>\';
+  } else if (g.id === \'o-an-quan\') {
+    if (g.phase === \'oaqEnd\' && g.result) {
+      var rwQ = g.result.winner ? playerOf(v, g.result.winner) : null;
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwQ ? \'🏆 \' + esc(rwQ.name) + \' THẮNG Ô ĂN QUAN!\' : \'🤝 HOÀ Ô ĂN QUAN!\') + \'</div>\';
+      if (g.lastEvent) h += \'<div class="center baloo" style="font-size:21px">\' + esc(g.lastEvent) + \'</div>\';
+    } else if (g.phase === \'oaq\') {
+      var turnQ = g.turn ? playerOf(v, g.turn) : null;
+      h += \'<div class="center baloo" style="font-size:24px">Lượt rải: \' + (turnQ ? esc(turnQ.name) : \'\') + \'</div>\';
+      if (g.lastEvent) h += \'<div class="center" style="font-size:17px">\' + esc(g.lastEvent) + \'</div>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+    var playSeatQ = null;
+    if (g.phase === \'oaq\' && g.turn != null) {
+      var tpQ = playerOf(v, g.turn);
+      if (tpQ && (tpQ.local || tpQ.hostSeat)) playSeatQ = g.turn;
+    }
+    h += \'<div style="max-width:1060px;margin:6px auto 0">\' + oaqBoardHTML(v, g, playSeatQ, false, false) + \'</div>\';
+  } else if (g.id === \'co-hum\') {
+    if (g.phase === \'humEnd\' && g.result) {
+      var rwH = g.result.winner ? playerOf(v, g.result.winner) : null;
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwH ? \'🏆 \' + esc(rwH.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'hum\') {
+      var turnH = g.turn ? playerOf(v, g.turn) : null;
+      h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnH ? esc(turnH.name) : \'\') + \' (\' + (g.turn === g.humSeat ? \'🐯 Hùm\' : \'🐷 Lính\') + \') · Hùm đã ăn \' + (g.cap || 0) + \'/8 lính</div>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+    var playSeatH = null, legalH = [];
+    if (g.phase === \'hum\' && g.turn != null) {
+      var tpH = playerOf(v, g.turn);
+      if (tpH && (tpH.local || tpH.hostSeat)) {
+        playSeatH = g.turn;
+        var lvH = tpH.hostSeat ? (v.myView || {}) : ((v.localViews || {})[g.turn] || {});
+        legalH = lvH.myLegal || [];
+      }
+    }
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,52vh,470px)">\' + humBoardHTML(v, g, playSeatH, legalH, false, false) + \'</div>\' + humSideHTML(v, g) + \'</div>\';
+  } else if (g.id === \'chieu-tuong\') {
+    if (g.phase === \'ctuEnd\' && g.result) {
+      var rwT = g.result.winner ? playerOf(v, g.result.winner) : null;
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwT ? \'🏆 \' + esc(rwT.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'ctu\') {
+      var turnT = g.turn ? playerOf(v, g.turn) : null;
+      h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnT ? esc(turnT.name) : \'\') + (g.check ? \' · <span style="color:#FF8A8A">CHIẾU!</span>\' : \'\') + \'</div>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+    var playSeatT = null, legalT = [];
+    if (g.phase === \'ctu\' && g.turn != null) {
+      var tpT = playerOf(v, g.turn);
+      if (tpT && (tpT.local || tpT.hostSeat)) {
+        playSeatT = g.turn;
+        var lvT = tpT.hostSeat ? (v.myView || {}) : ((v.localViews || {})[g.turn] || {});
+        legalT = lvT.myLegal || [];
+      }
+    }
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,62vh,600px)">\' + ctuBoardHTML(v, g, playSeatT, legalT, false, false) + \'</div>\' + ctuSideHTML(v, g) + \'</div>\';
   } else if (g.id === 'tien-len') {
     if (g.phase === 'tlWin' && g.winner) {
       var winT = playerOf(v, g.winner);
@@ -3150,6 +3308,196 @@ function chessSideHTML(v, g) {
   for (var i = Math.max(0, log.length - 10); i < log.length; i++) { var lp = playerOf(v, log[i].seat); h += '<div class="chatrow">' + (lp && g.colors && g.colors[log[i].seat] === 'w' ? '⚪' : '⚫') + ' ' + esc(lp ? lp.name : '') + ': <b>' + esc(log[i].text) + '</b></div>'; }
   return h + '</div>';
 }
+function caroBoardHTML(g, playSeat, flip, small) {
+  var board = g.board || [];
+  var playable = playSeat != null && g.turn === playSeat && g.phase === 'caro';
+  var winSet = {};
+  (g.winLine || []).forEach(function (c) { winSet[c] = 1; });
+  var h = '<div class=\"crboard' + (small ? ' small' : '') + '\">';
+  for (var i = 0; i < 225; i++) {
+    var cell = flip ? 224 - i : i;
+    var mk = board[cell] || 0;
+    var cls = 'crsq';
+    if (g.lastMove === cell) cls += ' last';
+    if (winSet[cell]) cls += ' win';
+    var inner = mk ? '<span class=\"crmk ' + (mk === 1 ? 'x' : 'o') + '\">' + (mk === 1 ? 'X' : 'O') + '</span>' : '';
+    if (playable && !mk) h += '<button type=\"button\" class=\"' + cls + '\" data-cmd=\"crSq\" data-cell=\"' + cell + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
+    else h += '<div class=\"' + cls + '\">' + inner + '</div>';
+  }
+  return h + '</div>';
+}
+function caroSideHTML(v, g) {
+  var h = '<div class=\"chside\"><h3>Quân cờ</h3>';
+  for (var si = 0; si < v.players.length; si++) {
+    var pl = v.players[si];
+    var mk = g.marks ? g.marks[pl.seat] : 0;
+    if (!mk) continue;
+    h += '<div class=\"chatrow\"><span class=\"crmk ' + (mk === 1 ? 'x' : 'o') + '\" style=\"font-size:19px\">' + (mk === 1 ? 'X' : 'O') + '</span> ' + esc(pl.name) + (g.turn === pl.seat && g.phase === 'caro' ? ' <b>◀ đang đi</b>' : '') + '</div>';
+  }
+  h += '<h3 style=\"margin-top:10px\">Trận đấu</h3>';
+  h += '<div class=\"chatrow\">Đã đi: <b>' + (g.moves || 0) + '</b> nước</div>';
+  h += '<div class=\"chatrow\">Nối đủ <b>5 quân</b> thẳng hàng (ngang · dọc · chéo) là thắng — thừa hơn 5 vẫn thắng.</div>';
+  return h + '</div>';
+}
+function oaqCellHTML(g, idx, playSeat, sel) {
+  var c = (g.cells || [])[idx] || { dan: 0, quan: 0 };
+  var isQ = idx === 0 || idx === 6;
+  var mine = playSeat != null && g.phase === 'oaq' && g.turn === playSeat && (g.sides[playSeat] || []).indexOf(idx) >= 0 && c.dan > 0;
+  var cls = 'oqcell' + (isQ ? ' quan' : '') + (sel === idx ? ' sel' : '') + (isQ && !c.quan ? ' dead' : '');
+  var inner = '';
+  if (isQ) {
+    inner += c.quan ? '<div class=\"oqquan\">🪨</div><div class=\"oqlab\">QUAN · 10 điểm</div>' : '<div class=\"oqlab\">quan đã bị ăn</div>';
+    if (c.dan) inner += '<div class=\"oqnum\">' + c.dan + '</div><div class=\"oqlab\">dân</div>';
+  } else {
+    inner += '<div class=\"oqnum\">' + c.dan + '</div>';
+    var dots = '';
+    for (var d = 0; d < Math.min(c.dan, 12); d++) dots += '●';
+    inner += '<div class=\"oqdots\">' + dots + '</div><div class=\"oqlab\">dân</div>';
+  }
+  if (mine) return '<button type=\"button\" class=\"' + cls + ' play\" data-cmd=\"oaqSq\" data-cell=\"' + idx + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
+  return '<div class=\"' + cls + '\">' + inner + '</div>';
+}
+function oaqBoardHTML(v, g, playSeat, flip, small) {
+  var topRow = flip ? [7, 8, 9, 10, 11] : [1, 2, 3, 4, 5];
+  var botRow = flip ? [5, 4, 3, 2, 1] : [11, 10, 9, 8, 7];
+  var quanL = flip ? 6 : 0, quanR = flip ? 0 : 6;
+  var colOf = {};
+  colOf[quanL] = 0; colOf[quanR] = 6;
+  topRow.forEach(function (idx, i2) { colOf[idx] = i2 + 1; });
+  botRow.forEach(function (idx, i2) { colOf[idx] = i2 + 1; });
+  var sel = null;
+  if (playSeat != null && S.oaqSel != null && S.oaqSelFor === playSeat && g.phase === 'oaq' && g.turn === playSeat
+    && (g.sides[playSeat] || []).indexOf(S.oaqSel) >= 0 && (((g.cells || [])[S.oaqSel] || {}).dan || 0) > 0) sel = S.oaqSel;
+  var topSide = flip ? 0 : 1, botSide = flip ? 1 : 0;
+  var topPl = null, botPl = null;
+  (v.players || []).forEach(function (pl) { var sd = g.sideOf ? g.sideOf[pl.seat] : null; if (sd === topSide) topPl = pl; if (sd === botSide) botPl = pl; });
+  var pileTxt = function (pl) {
+    if (!pl) return '';
+    var pile = (g.piles || {})[pl.seat] || { dan: 0, quan: 0 };
+    return ' · đã ăn: <b>' + (pile.dan + pile.quan * 10) + '</b> điểm (' + pile.dan + ' dân' + (pile.quan ? ' · ' + pile.quan + ' quan' : '') + ')';
+  };
+  var h = '';
+  if (topPl) h += '<div class=\"center baloo\" style=\"font-size:19px\">Hàng của ' + esc(topPl.name) + pileTxt(topPl) + (g.turn === topPl.seat && g.phase === 'oaq' ? ' · <b>◀ đang rải</b>' : '') + '</div>';
+  h += '<div class=\"oqboard' + (small ? ' small' : '') + '\">';
+  h += oaqCellHTML(g, quanL, playSeat, sel);
+  for (var ti = 0; ti < 5; ti++) h += oaqCellHTML(g, topRow[ti], playSeat, sel);
+  h += oaqCellHTML(g, quanR, playSeat, sel);
+  for (var bi = 0; bi < 5; bi++) h += oaqCellHTML(g, botRow[bi], playSeat, sel);
+  h += '</div>';
+  if (botPl) h += '<div class=\"center baloo\" style=\"font-size:19px\">Hàng của ' + esc(botPl.name) + pileTxt(botPl) + (g.turn === botPl.seat && g.phase === 'oaq' ? ' · <b>◀ đang rải</b>' : '') + '</div>';
+  if (sel != null) {
+    var leftDir = colOf[(sel + 1 + 12) % 12] < colOf[sel] ? 1 : -1;
+    h += '<div class=\"center\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn green\" data-cmd=\"oaqDir\" data-dir=\"' + leftDir + '\" data-forseat=\"' + playSeat + '\">⬅ Rải trái</button> <button type=\"button\" class=\"btn blue\" data-cmd=\"oaqDir\" data-dir=\"' + (-leftDir) + '\" data-forseat=\"' + playSeat + '\">Rải phải ➡</button></div>';
+  }
+  return h;
+}
+function humBoardHTML(v, g, playSeat, legal, flip, small) {
+  // SVG board for Co Hum. The view carries the graph (pos + edges);
+  // the pen hangs below the main square, so the board never flips —
+  // the tiger's pen stays at the bottom for both players.
+  var pos = (g.graph && g.graph.pos) || [], edges = (g.graph && g.graph.edges) || [];
+  var pts = g.pts || [];
+  var playable = playSeat != null && g.turn === playSeat && g.phase === 'hum';
+  if (playable) S.hmLegalFor = { seat: playSeat, moves: legal || [] };
+  var sel = (S.hmSel != null && S.hmSelFor === playSeat) ? S.hmSel : null;
+  var tgts = {};
+  if (sel != null && legal) for (var li = 0; li < legal.length; li++) if (legal[li].from === sel) tgts[legal[li].to] = legal[li];
+  var X = function (pt) { return 14 + pos[pt][0] * 24; };
+  var Y = function (pt) { return 14 + pos[pt][1] * 24; };
+  var linhPl = null;
+  (v.players || []).forEach(function (pl) { if (pl.seat === g.linhSeat) linhPl = pl; });
+  var linhCol = linhPl ? COLORS[linhPl.color] : '#888';
+  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:rgba(255,255,255,.10);border-radius:14px\">';
+  for (var ei = 0; ei < edges.length; ei++) h += '<line x1=\"' + X(edges[ei][0]) + '\" y1=\"' + Y(edges[ei][0]) + '\" x2=\"' + X(edges[ei][1]) + '\" y2=\"' + Y(edges[ei][1]) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
+  if (g.lastMove) {
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+  }
+  for (var pt = 0; pt < 45; pt++) {
+    var pc = pts[pt] || 0;
+    var inner = '';
+    if (tgts[pt]) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (tgts[pt].cap != null ? 13 : 10) + '\" fill=\"' + (tgts[pt].cap != null ? 'rgba(255,80,80,.55)' : 'rgba(255,201,61,.55)') + '\"/>';
+    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
+    if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#FFF\">L</text>';
+    else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.5\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#111111\">H</text>';
+    if (playable) h += '<g data-cmd=\"hmSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
+    else h += '<g>' + inner + '</g>';
+  }
+  return h + '</svg>';
+}
+function humSideHTML(v, g) {
+  var linhPl = null, humPl = null;
+  (v.players || []).forEach(function (pl) {
+    if (pl.seat === g.linhSeat) linhPl = pl;
+    if (pl.seat === g.humSeat) humPl = pl;
+  });
+  var linhLeft = 16 - (g.cap || 0);
+  var h = '<div class=\"chside\">';
+  h += '<div class=\"baloo\" style=\"font-size:19px\">🐷 LÍNH — ' + esc(linhPl ? linhPl.name : '') + (g.turn === g.linhSeat ? ' ◀ đang đi' : '') + '</div>';
+  h += '<div>Còn <b>' + linhLeft + '</b> lính trên bàn. Vây hùm hết nước đi là thắng.</div>';
+  h += '<div class=\"baloo\" style=\"font-size:19px;margin-top:10px\">🐯 HÙM — ' + esc(humPl ? humPl.name : '') + (g.turn === g.humSeat ? ' ◀ đang đi' : '') + '</div>';
+  h += '<div>Đã ăn <b>' + (g.cap || 0) + '/8</b> lính. Ăn đủ 8 là thắng.</div>';
+  return h + '</div>';
+}
+function ctuBoardHTML(v, g, playSeat, legal, flip, small) {
+  // SVG board for Co Chieu Tuong: 5x5 points, grid + both diagonals.
+  var pts = g.pts || [];
+  var playable = playSeat != null && g.turn === playSeat && g.phase === 'ctu';
+  if (playable) S.ctLegalFor = { seat: playSeat, moves: legal || [] };
+  var sel = (S.ctSel != null && S.ctSelFor === playSeat) ? S.ctSel : null;
+  var tgts = {};
+  if (sel != null && legal) for (var li = 0; li < legal.length; li++) if (legal[li].from === sel) tgts[legal[li].to] = legal[li];
+  var X = function (pt) { var c = flip ? 4 - (pt % 5) : pt % 5; return 14 + c * 24; };
+  var Y = function (pt) { var r = flip ? 4 - Math.floor(pt / 5) : Math.floor(pt / 5); return 14 + r * 24; };
+  var colOf = {};
+  (v.players || []).forEach(function (pl) { var sd = g.sideOf ? g.sideOf[pl.seat] : null; if (sd != null) colOf[sd] = COLORS[pl.color]; });
+  var turnSide = g.sideOf ? g.sideOf[g.turn] : 0;
+  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 124\" style=\"background:rgba(255,255,255,.10);border-radius:14px\">';
+  var k;
+  for (k = 0; k < 5; k++) {
+    h += '<line x1=\"' + X(k) + '\" y1=\"' + Y(k) + '\" x2=\"' + X(20 + k) + '\" y2=\"' + Y(20 + k) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
+    h += '<line x1=\"' + X(k * 5) + '\" y1=\"' + Y(k * 5) + '\" x2=\"' + X(k * 5 + 4) + '\" y2=\"' + Y(k * 5 + 4) + '\" stroke=\"rgba(20,20,30,.35)\" stroke-width=\"2\"/>';
+  }
+  for (var dr = 0; dr < 4; dr++) for (var dc = 0; dc < 4; dc++) {
+    var a = dr * 5 + dc, b = (dr + 1) * 5 + dc + 1, c2 = (dr + 1) * 5 + dc, d2 = dr * 5 + dc + 1;
+    h += '<line x1=\"' + X(a) + '\" y1=\"' + Y(a) + '\" x2=\"' + X(b) + '\" y2=\"' + Y(b) + '\" stroke=\"rgba(20,20,30,.22)\" stroke-width=\"1.6\"/>';
+    h += '<line x1=\"' + X(c2) + '\" y1=\"' + Y(c2) + '\" x2=\"' + X(d2) + '\" y2=\"' + Y(d2) + '\" stroke=\"rgba(20,20,30,.22)\" stroke-width=\"1.6\"/>';
+  }
+  if (g.lastMove) {
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"11\" fill=\"rgba(255,201,61,.45)\"/>';
+  }
+  for (var pt = 0; pt < 25; pt++) {
+    var pc = pts[pt] || 0;
+    var side = pc === 0 ? -1 : pc <= 2 ? 0 : 1;
+    var isT = pc === 2 || pc === 4;
+    var inner = '';
+    if (tgts[pt]) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (tgts[pt].cap != null ? 13 : 10) + '\" fill=\"' + (tgts[pt].cap != null ? 'rgba(255,80,80,.55)' : 'rgba(255,201,61,.55)') + '\"/>';
+    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
+    if (pc !== 0) {
+      var col = colOf[side] || '#888';
+      if (g.check && isT && side === turnSide) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"16\" fill=\"none\" stroke=\"#FF5252\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + (Y(pt) - 19) + '\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"800\" fill=\"#FF5252\">CHIẾU!</text>';
+      if (isT) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"' + col + '\" stroke=\"#FFC93D\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#FFF\">T</text>';
+      else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + col + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#FFF\">Q</text>';
+    }
+    if (playable) h += '<g data-cmd=\"ctSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
+    else h += '<g>' + inner + '</g>';
+  }
+  return h + '</svg>';
+}
+function ctuSideHTML(v, g) {
+  var rows = ['', ''];
+  var counts = [0, 0];
+  (g.pts || []).forEach(function (pc) { if (pc === 1 || pc === 2) counts[0]++; else if (pc === 3 || pc === 4) counts[1]++; });
+  (v.players || []).forEach(function (pl) {
+    var sd = g.sideOf ? g.sideOf[pl.seat] : null;
+    if (sd == null) return;
+    rows[sd] = '<div class=\"baloo\" style=\"font-size:19px\">' + (sd === 0 ? '⭐' : '🌙') + ' ' + esc(pl.name) + (g.turn === pl.seat ? ' ◀ đang đi' : '') + '</div><div>Còn <b>' + counts[sd] + '</b> quân (1 Tướng + ' + (counts[sd] - 1) + ' Quân).</div>';
+  });
+  var h = '<div class=\"chside\">' + rows[0] + '<div style=\"margin-top:10px\">' + rows[1] + '</div>';
+  h += '<div style=\"margin-top:10px\">Chiếu bí hoặc làm đối thủ hết nước đi là thắng. Tướng không bao giờ bị ăn.</div>';
+  return h + '</div>';
+}
 function nguaBoardHTML(v, g) {
   var B = g.board; if (!B) return '';
   var CELL = 100 / 15;
@@ -3329,6 +3677,14 @@ function viewSig(v) {
     } else if (g.id === 'co-vua') {
       gp = pl ? [g.id, g.phase, g.turn, g.board, g.result, g.myLegal]
         : [g.id, g.phase, g.turn, g.board, g.result, g.log];
+    } else if (g.id === 'co-caro') {
+      gp = [g.id, g.phase, g.turn, g.board, g.result, g.lastMove, g.winLine];
+    } else if (g.id === 'o-an-quan') {
+      gp = [g.id, g.phase, g.turn, g.cells, g.piles, g.result, g.lastEvent];
+    } else if (g.id === 'co-hum') {
+      gp = [g.id, g.phase, g.turn, g.pts, g.cap, g.result, g.lastMove, S.hmSel, S.hmSelFor];
+    } else if (g.id === 'chieu-tuong') {
+      gp = [g.id, g.phase, g.turn, g.pts, g.check, g.result, g.lastMove, S.ctSel, S.ctSelFor];
     } else if (g.id === 'dua-may-bay') {
       gp = pl ? [g.id, g.phase, g.myGate, g.gatesDone, g.finOrder, g.lastRound]
         : [g.id, g.phase, g.lastRound];
@@ -5064,7 +5420,7 @@ function homeHTML() {
   h += '<p id="idNote" class="small" style="display:none;margin:2px 0 0"></p>';
   h += '<p><button class="btn pink" data-cmd="joinOwn" style="font-size:22px">🖥️ Vào và chơi ngay trên máy này</button></p>';
   h += '<p style="margin-top:0"><button class="btn ghost" data-cmd="join" style="font-size:19px">🎮 Vào làm tay cầm — xem màn hình chung</button></p></div>';
-  h += '<p class="center muted small" style="margin-top:14px">21 game — 15 đấu · 6 hợp tác · phòng tới 12 người</p>';
+  h += '<p class="center muted small" style="margin-top:14px">25 game — 19 đấu · 6 hợp tác · phòng tới 12 người</p>';
   return h;
 }
 function playerHTML(v) {
@@ -5464,6 +5820,44 @@ function playerGame(v) {
       h += '</div>';
       h += '<p class="center">' + (noTV(v) ? 'Xem bàn cờ ngay tại đây nhé!' : 'Xem bàn cờ trên TV nhé!') + '</p>';
     }
+  } else if (g.id === \'co-caro\') {
+    if (g.phase === \'caroEnd\' && g.result) {
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'caro\') {
+      var myMkP = g.marks ? g.marks[S.seat] : 0;
+      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN (\' + (myMkP === 1 ? \'X đỏ\' : \'O xanh\') + \')\' : \'Lượt của đối thủ — đợi họ đi…\') + \'</div>\';
+      h += caroBoardHTML(g, S.seat, myMkP === 2, true);
+      h += \'<p class="center small">Chạm ô trống để đặt quân. Nối đủ 5 quân thẳng hàng (ngang, dọc, chéo) là thắng.</p>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+  } else if (g.id === \'o-an-quan\') {
+    if (g.phase === \'oaqEnd\' && g.result) {
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'🤝 HOÀ!\') + \'</div>\';
+      if (g.lastEvent) h += \'<p class="center">\' + esc(g.lastEvent) + \'</p>\';
+    } else if (g.phase === \'oaq\') {
+      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'🪨 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ — đợi họ rải…\') + \'</div>\';
+      if (g.lastEvent) h += \'<p class="center small">\' + esc(g.lastEvent) + \'</p>\';
+      h += oaqBoardHTML(v, g, S.seat, g.mySide === 1, true);
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+  } else if (g.id === \'co-hum\') {
+    if (g.phase === \'humEnd\' && g.result) {
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'hum\') {
+      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN (\' + (g.mySide === \'hum\' ? \'🐯 Hùm\' : \'🐷 Lính\') + \')\' : \'Lượt của đối thủ — đợi họ đi…\') + \' · Hùm đã ăn \' + (g.cap || 0) + \'/8 lính</div>\';
+      h += humBoardHTML(v, g, S.seat, g.myLegal || [], false, true);
+      h += \'<p class="center small">Chạm quân của bạn rồi chạm điểm đích. Hùm nhảy qua lính kề để ăn quân.</p>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
+  } else if (g.id === \'chieu-tuong\') {
+    if (g.phase === \'ctuEnd\' && g.result) {
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+    } else if (g.phase === \'ctu\') {
+      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN\' : \'Lượt của đối thủ — đợi họ đi…\') + (g.check && g.turn === S.seat ? \' · <span style="color:#FF8A8A">TƯỚNG CỦA BẠN ĐANG BỊ CHIẾU!</span>\' : \'\') + \'</div>\';
+      h += ctuBoardHTML(v, g, S.seat, g.myLegal || [], g.mySide === 1, true);
+      h += \'<p class="center small">Chạm quân của bạn rồi chạm điểm đích. Chỉ Tướng mới ăn quân, nhảy qua quân đệm của mình.</p>\';
+      h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
+    }
   } else if (g.id === 'co-vua') {
     if (g.phase === 'chessEnd' && g.result) {
       h += '<div class="center baloo" style="font-size:24px">' + (g.result.winner ? (g.result.winner === S.seat ? '🏆 BẠN THẮNG — ' : '🏆 Đối thủ thắng — ') + esc(g.result.reason) + '!' : '🤝 HOÀ — ' + esc(g.result.reason)) + '</div>';
@@ -5579,6 +5973,7 @@ function playerGame(v) {
   // moves LEFT. One mapping line, in their own keys, under the
   // pad of every pad game.
   if (h.indexOf('padwrap') >= 0 && typeof window !== 'undefined' && window.innerWidth >= 1100) h += '<p class="center small" style="margin-top:6px">⌨️ Bàn phím máy này cũng chơi được: WASD hoặc mũi tên: di chuyển · F = nút A · G = nút B · Q = nút X · E = nút Y</p>';
+  if (h.indexOf('data-disc') >= 0) h += '<div class="center" style="margin-top:6px"><button class="btn small" data-cmd="tiltToggle">📐 Nghiêng máy: ' + (TILT.on ? 'Bật' : 'Tắt') + '</button></div>';
   return h + '</div>';
 }
 // ---------------------------------------------------------------------
@@ -5676,7 +6071,7 @@ function tryJoin(code, name, attempt, pref) {
 // navigation) keep the plain click path, as do clicks with no press
 // before them (keyboard / assistive tech).
 // ---------------------------------------------------------------------
-var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1, lkTlCard: 1, lkTlPlay: 1, lkTlPass: 1, lkTlClear: 1, lkAim: 1, lkFace: 1, lkWeapon: 1, lkFire: 1, aimStep: 1, aimFace: 1, myAimStep: 1, myAimFace: 1, myWeapon: 1, myFire: 1 };
+var GAME_CMDS = { tap: 1, answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, myAnswer: 1, myVote: 1, myWolf: 1, myWitchSave: 1, myWitchDone: 1, myWitchClear: 1, myRoll: 1, myMove: 1, mySymbol: 1, myChoose: 1, myTlCard: 1, myTlPlay: 1, myTlPass: 1, myTlClear: 1, lkChatSend: 1, lkTlCard: 1, lkTlPlay: 1, lkTlPass: 1, lkTlClear: 1, lkAim: 1, lkFace: 1, lkWeapon: 1, lkFire: 1, aimStep: 1, aimFace: 1, myAimStep: 1, myAimFace: 1, myWeapon: 1, myFire: 1, crSq: 1, oaqSq: 1, oaqDir: 1, hmSq: 1, ctSq: 1 };
 var cmdGuard = {};
 function findCmdNode(node) {
   while (node && node !== document.body) { if (node.getAttribute && node.getAttribute('data-cmd')) return node; node = node.parentNode; }
@@ -5905,6 +6300,79 @@ function runCmd(node) {
       var canC = false;
       for (var mj2 = 0; mj2 < movesC.length; mj2++) if (movesC[mj2].from === sqN) canC = true;
       S.chSel = canC ? sqN : null; S.chSelFor = forSeatC;
+      sfxTap();
+      S.sig = ''; render();
+      S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+    }
+  } else if (cmd === 'crSq') {
+    var cellR = +node.getAttribute('data-cell'), forSeatR = +node.getAttribute('data-forseat');
+    sfxTap();
+    var bodyR = { action: 'caroMove', cell: cellR };
+    if (S.role === 'player') act(bodyR); else localAct(forSeatR, bodyR);
+  } else if (cmd === 'oaqSq') {
+    var cellQ = +node.getAttribute('data-cell'), forSeatQ = +node.getAttribute('data-forseat');
+    if (S.oaqSel === cellQ && S.oaqSelFor === forSeatQ) S.oaqSel = null;
+    else { S.oaqSel = cellQ; S.oaqSelFor = forSeatQ; }
+    sfxTap();
+    S.sig = ''; render();
+    S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+  } else if (cmd === 'oaqDir') {
+    var dirQ = +node.getAttribute('data-dir'), forSeatQ2 = +node.getAttribute('data-forseat');
+    if (S.oaqSel == null || S.oaqSelFor !== forSeatQ2) return;
+    var bodyQ = { action: 'oaqMove', cell: S.oaqSel, dir: dirQ };
+    S.oaqSel = null;
+    sfxTap();
+    if (S.role === 'player') act(bodyQ); else localAct(forSeatQ2, bodyQ);
+  } else if (cmd === 'tiltToggle') {
+    if (TILT.on) { tiltStop(); sfxTap(); }
+    else if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(function (st) {
+        if (st === 'granted') tiltStart(false);
+        else toast('Máy không cấp quyền cảm biến — dùng đĩa chạm');
+      }).catch(function () { toast('Máy không cấp quyền cảm biến — dùng đĩa chạm'); });
+    } else tiltStart(false);
+  } else if (cmd === 'hmSq') {
+    var ptH = +node.getAttribute('data-pt'), forSeatH = +node.getAttribute('data-forseat');
+    var LFH = S.hmLegalFor;
+    if (!LFH || LFH.seat !== forSeatH) return;
+    var movesH = LFH.moves || [], sentH = false;
+    if (S.hmSel != null && S.hmSelFor === forSeatH) {
+      for (var ih = 0; ih < movesH.length; ih++) {
+        if (movesH[ih].from === S.hmSel && movesH[ih].to === ptH) {
+          var bodyH = { action: 'humMove', from: S.hmSel, to: ptH };
+          S.hmSel = null; sfxTap();
+          if (S.role === 'player') act(bodyH); else localAct(forSeatH, bodyH);
+          sentH = true; break;
+        }
+      }
+    }
+    if (!sentH) {
+      var canH = false;
+      for (var jh = 0; jh < movesH.length; jh++) if (movesH[jh].from === ptH) canH = true;
+      S.hmSel = canH ? ptH : null; S.hmSelFor = forSeatH;
+      sfxTap();
+      S.sig = ''; render();
+      S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+    }
+  } else if (cmd === 'ctSq') {
+    var ptT = +node.getAttribute('data-pt'), forSeatT = +node.getAttribute('data-forseat');
+    var LFT = S.ctLegalFor;
+    if (!LFT || LFT.seat !== forSeatT) return;
+    var movesT = LFT.moves || [], sentT = false;
+    if (S.ctSel != null && S.ctSelFor === forSeatT) {
+      for (var it = 0; it < movesT.length; it++) {
+        if (movesT[it].from === S.ctSel && movesT[it].to === ptT) {
+          var bodyT = { action: 'ctMove', from: S.ctSel, to: ptT };
+          S.ctSel = null; sfxTap();
+          if (S.role === 'player') act(bodyT); else localAct(forSeatT, bodyT);
+          sentT = true; break;
+        }
+      }
+    }
+    if (!sentT) {
+      var canT = false;
+      for (var jt = 0; jt < movesT.length; jt++) if (movesT[jt].from === ptT) canT = true;
+      S.ctSel = canT ? ptT : null; S.ctSelFor = forSeatT;
       sfxTap();
       S.sig = ''; render();
       S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
@@ -6221,6 +6689,7 @@ function discApply(pid, bits) {
   }
 }
 function discDown(pid, node, cx, cy) {
+  if (S.discPointers['tilt']) discApply('tilt', ''); // a real thumb overrides tilt until it lifts
   S.discPointers[pid] = { node: node, bits: '' };
   discApply(pid, discBits(node, cx, cy));
   paintDiscs();
@@ -6231,6 +6700,65 @@ function discUp(pid) {
   discApply(pid, '');
   delete S.discPointers[pid];
   paintDiscs();
+}
+// Round 85 (user order): tilt-to-move, modelled on Bloop Party's
+// motion controls. The phone is held sideways like a controller and
+// tilting it steers through the EXACT same path as the disc: the
+// tilt vector becomes a synthetic disc position fed through
+// discBits/discApply under the reserved pointer id 'tilt', so every
+// movement game works with zero engine changes and the knob follows
+// the tilt. Calibration = the pose of the first sensor event after
+// enabling; dead zone 7 degrees, full deflection at 24 degrees. A
+// real thumb on the disc overrides tilt until it lifts (discDown
+// zeroes the tilt bits, the handler stays quiet while any real disc
+// pointer is down). The choice persists in localStorage (np_tilt);
+// on iOS the permission is only ever requested from the toggle tap,
+// so a restored preference there stays off until the next tap.
+var TILT = { on: false, cal: null, got: false, timer: null, listening: false, silent: false };
+function tiltWrap(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+function tiltHandler(ev) {
+  if (!TILT.on) return;
+  TILT.got = true;
+  if (ev.beta == null || ev.gamma == null) return;
+  if (!TILT.cal) { TILT.cal = { beta: ev.beta, gamma: ev.gamma }; return; }
+  for (var k in S.discPointers) if (k !== 'tilt') return; // thumb is driving
+  var node = document.querySelector('.disc');
+  if (!node) { if (S.discPointers['tilt']) discApply('tilt', ''); return; }
+  if (!S.discPointers['tilt']) S.discPointers['tilt'] = { node: node, bits: '' };
+  S.discPointers['tilt'].node = node;
+  var db = tiltWrap(ev.beta - TILT.cal.beta), dg = tiltWrap(ev.gamma - TILT.cal.gamma);
+  var a = ((window.screen && screen.orientation && screen.orientation.angle) || 0) * Math.PI / 180;
+  var sx = dg * Math.cos(a) + db * Math.sin(a);
+  var sy = db * Math.cos(a) - dg * Math.sin(a);
+  var mag = Math.sqrt(sx * sx + sy * sy);
+  var r = node.getBoundingClientRect();
+  var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (mag < 0.001) { discApply('tilt', discBits(node, cx, cy)); return; }
+  var frac = Math.min(1, Math.max(0, (mag - 7) / 17));
+  discApply('tilt', discBits(node, cx + sx / mag * frac * (r.width / 2), cy + sy / mag * frac * (r.width / 2)));
+  paintDiscs();
+}
+function tiltLabel() { S.sig = ''; render(); }
+function tiltStart(silent) {
+  TILT.on = true; TILT.cal = null; TILT.got = false; TILT.silent = !!silent;
+  try { localStorage.setItem('np_tilt', '1'); } catch (e) {}
+  if (!TILT.listening) { window.addEventListener('deviceorientation', tiltHandler); TILT.listening = true; }
+  if (TILT.timer) clearTimeout(TILT.timer);
+  TILT.timer = setTimeout(function () {
+    if (TILT.on && !TILT.got) {
+      tiltStop();
+      if (!TILT.silent) toast('Máy không cấp quyền cảm biến — dùng đĩa chạm');
+    }
+  }, 2000);
+  tiltLabel();
+}
+function tiltStop() {
+  TILT.on = false; TILT.cal = null;
+  try { localStorage.setItem('np_tilt', '0'); } catch (e) {}
+  if (TILT.timer) { clearTimeout(TILT.timer); TILT.timer = null; }
+  if (S.discPointers['tilt']) { discApply('tilt', ''); delete S.discPointers['tilt']; }
+  var node = document.querySelector('.disc'); if (node) discKnobReset(node);
+  tiltLabel();
 }
 function paintDiscs() {
   var ds = document.querySelectorAll('.disc');
@@ -7042,6 +7570,9 @@ window.addEventListener('blur', function () {
   // cadence. The alarm stays armed as a backstop; advance() is
   // time-based, so pump + alarm together can never double-step
   // the simulation.
+  try {
+    if (localStorage.getItem('np_tilt') === '1' && !(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) tiltStart(true);
+  } catch (e) {}
   setInterval(function () {
     // Round 22: the pump drives the SERVER loop — in local mode the
     // server is not driving anything (S.view is the local view, but it
