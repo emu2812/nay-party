@@ -148,3 +148,13 @@ oaq-check 27/27, ctu-check 32/32, extracted page script
 `boottest/measure-r87polish.py` — FAILURES: none.
 
 Not deployed, not committed — review/deploy stays with the main agent.
+
+## Deploy (main agent, 2026-12-06)
+All 4 polish screenshots viewed by the main agent (OAQ courtyard +
+pills crisp; CTU fences/leaves visible, board deep purple; hum
+targets now small markers, centre cluster clean). Battery verified
+independently before polish: local-test 699 x3 green (2 soccer-flake
+crashes = documented harness bound), deep-drive 589/0, hostile
+125/0, caro/oaq/hum/ctu 34+27+23+32. Art pushed first (raw URLs all
+200), then deployed: build c1f36eb896, commit 1049428. Live page
+verified to reference all 4 new backdrops.
