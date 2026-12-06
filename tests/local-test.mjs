@@ -586,7 +586,8 @@ async function main() {
   // Audit I: the four new games, driven deterministically in 2-human
   // rooms (no bots -> no bot RNG). Every expectation below is computed
   // by hand from the engine constants: spawn ring radius 5.5 (seat 1 at
-  // (5.5,0), seat 2 at (-5.5,0)), MOVE_STEP 0.5/tick, pickup radius 1.3,
+  // (5.5,0), seat 2 at (-5.5,0)), MOVE_STEP 0.5/tick, pickup radius 0.85
+  // (Round 88B: was 1.3 — pickup radii now match the drawn sprites),
   // SHOVE_RANGE 2.7. Splat cell indices account for IEEE reality:
   // 9.6/1.6 == 5.999999999999999, so y=0 lands in row 5, not row 6.
   console.log('Audit I: new games — hand-computed deterministic drives');
@@ -647,9 +648,11 @@ async function main() {
       const byId = v.game.stars.slice().sort((a, b) => a.id - b.id);
       assert(byId.length === 2 && byId[0].x === 5.33 && byId[0].y === 0 && byId[1].x === -5.33 && byId[1].y === 0 && !byId[0].gold && !byId[1].gold,
         'steal: forced spawns land at (5.33,0) and (-5.33,0) (ellipse-mapped), got ' + JSON.stringify(v.game.stars));
-      // H1 at (7.33,0): three ticks left at 1/3 u/tick put it at
-      // (6.33,0), 1.0 from star1 (pickup radius 1.3) -> banks exactly 1.
-      v = await padTicks(stDrv, st1.playerToken, { l: true }, 3);
+      // H1 at (7.33,0): four ticks left at 1/3 u/tick put it at
+      // (5.99,0), 0.66 from star1 (pickup radius 0.85 since Round
+      // 88B; three ticks would stop 1.0 away and bank nothing)
+      // -> banks exactly 1.
+      v = await padTicks(stDrv, st1.playerToken, { l: true }, 4);
       await stDrv.pAct(st1.playerToken, { action: 'pad', pad: {} });
       assert(v.game.banked[1] === 1 && v.game.banked[2] === 0, 'steal: flying over a normal star banks exactly 1');
       // Golden star spawns on tick 48 at (0,2.25) (y scaled by 3/4).
@@ -691,18 +694,19 @@ async function main() {
   let cv = await pumpD(crDrv, 125, (s) => s.game && s.game.phase === 'crown', 'crown begins');
   assert(cv.game.crown.holder === null && cv.game.crown.x === 0 && cv.game.crown.y === 0, 'crown: rests at the centre, unheld');
   // H1 walks left 1/3 u per 125ms from x=7.33: it first comes within
-  // the 1.3 grab radius of the crown -> pickup, and the pickup itself
+  // the grab radius of the crown -> pickup, and the pickup itself
   // scores +1 (the accumulator then adds +1 per 250ms held).
-  // SMOOTH3: driveSeat still steps 125ms = 2 ticks, so the fresh
-  // holder takes one 0.15 holder-speed tick before the read and the
-  // observed x is 1.01 rather than the old tick lattice's exact 1.0.
+  // Round 88B: the grab radius is 0.78 (was 1.3 — pickup radii now
+  // match the drawn sprites), so the lattice stop is x=0.66 instead
+  // of the old ~1.01, and every downstream position in this block
+  // shifts by the same -0.35.
   cv = await driveSeat(crDrv, cr1.playerToken, 1, () => ({ x: 0, y: 0 }), { until: (s) => s.game.crown.holder === 1 });
-  assert(cv.game.blobs[1].x >= 0.9 && cv.game.blobs[1].x <= 1.31 && cv.game.hold[1] === 1, 'crown: pickup inside the grab radius scores +1 (hold == 1), got x=' + cv.game.blobs[1].x + ' hold=' + cv.game.hold[1]);
+  assert(cv.game.blobs[1].x >= 0.4 && cv.game.blobs[1].x <= 0.79 && cv.game.hold[1] === 1, 'crown: pickup inside the grab radius scores +1 (hold == 1), got x=' + cv.game.blobs[1].x + ' hold=' + cv.game.hold[1]);
   // Holder speed is 0.85 x 1/3 = 0.2833 per 125ms (Round 41 Bloop
-  // port): 20 padTicks right from x~1.02 lands at ~6.69.
+  // port): 20 padTicks right from x~0.66 lands at ~6.33.
   cv = await padTicks(crDrv, cr1.playerToken, { r: true }, 20);
   await crDrv.pAct(cr1.playerToken, { action: 'pad', pad: {} });
-  assert(Math.abs(cv.game.blobs[1].x - 6.69) <= 0.03, 'crown: holder moves at 0.2833 per 125ms (x == 6.69 after 20 padTicks), got ' + cv.game.blobs[1].x);
+  assert(Math.abs(cv.game.blobs[1].x - 6.33) <= 0.03, 'crown: holder moves at 0.2833 per 125ms (x == 6.33 after 20 padTicks), got ' + cv.game.blobs[1].x);
   const holdBefore = cv.game.hold[1];
   cv = await padTicks(crDrv, cr1.playerToken, {}, 40);
   assert(cv.game.hold[1] - holdBefore === 5, 'crown: 40 quiet padTicks (5s) as holder add exactly 5 hold points (+1/s, Bloop rate)');
@@ -713,13 +717,14 @@ async function main() {
   cv = await padTicks(crDrv, cr2.playerToken, { a: true }, 1);
   await crDrv.pAct(cr2.playerToken, { action: 'pad', pad: {} });
   // The crown flies ~1/5 of the arena (6.4) past the victim along
-  // the shove line (Bloop port): victim at 6.69 -> crown at (13.09, 0).
-  assert(cv.game.crown.holder === null && Math.abs(cv.game.crown.x - 13.09) <= 0.05 && Math.abs(cv.game.crown.y) <= 0.05,
-    'crown: a shove drops the crown at (13.09, 0), got ' + JSON.stringify(cv.game.crown));
+  // the shove line (Bloop port): victim at 6.33 -> crown at (12.73, 0).
+  assert(cv.game.crown.holder === null && Math.abs(cv.game.crown.x - 12.73) <= 0.05 && Math.abs(cv.game.crown.y) <= 0.05,
+    'crown: a shove drops the crown at (12.73, 0), got ' + JSON.stringify(cv.game.crown));
   // Lockout is loser-only, 0.8s: still unheld after 3 more pad steps
   // (H2 is far from the landing spot), and H1 — knocked ~3.6u to
-  // ~10.3, about 2.8 from the crown — steps right and re-grabs once
-  // the lock lapses.
+  // ~9.9, about 2.8 from the crown — steps right and re-grabs once
+  // the lock lapses (7 steps at 1/3u to get inside the 0.78 radius,
+  // inside the 8-step budget).
   cv = await padTicks(crDrv, cr1.playerToken, {}, 3);
   assert(cv.game.crown.holder === null, 'crown: pickup lockout still holds 3 ticks after the drop');
   for (let stepIn = 0; stepIn < 8 && cv.game.crown.holder !== 1; stepIn++) {
@@ -994,8 +999,13 @@ async function main() {
   await boxSpot(bx2.playerToken, 2, 1);
   const crateB = (await bxDrv.state()).game.crate;
   bv = await bothTicks(bxDrv, bx1.playerToken, { r: true }, bx2.playerToken, { r: true }, 10);
-  assert(Math.abs(bv.game.crate.x - (crateB.x + 2.8)) <= 0.05 && Math.abs(bv.game.crate.y - crateB.y) <= 0.05,
-    'box: two players aligned move the crate +2.8 in 10 beats (7 full push-ticks at 0.4 while the formation closes into the band), got ' + JSON.stringify(bv.game.crate));
+  // Round 88B: was +2.8 (7 full push-ticks at 0.4). The body-block
+  // distance shrank 2.4 -> 2.02 (crate face + visible body radius),
+  // so the pusher spots (2.33 from the centre) now start OUTSIDE
+  // contact: the formation first closes ~0.3u, then pushes for more
+  // of the 10 beats — measured +3.4 on the deterministic drive.
+  assert(Math.abs(bv.game.crate.x - (crateB.x + 3.4)) <= 0.05 && Math.abs(bv.game.crate.y - crateB.y) <= 0.05,
+    'box: two players aligned move the crate +3.4 in 10 beats (Round 88B geometry: spots start outside the 2.02 contact distance, close, then push), got ' + JSON.stringify(bv.game.crate));
   // Delivery: route the players onto the crate's left flank ONE AT
   // A TIME (the other parked), then press straight in with fixed {r}
   // pads in 10-beat chunks, re-routing whenever a chunk stalls.
@@ -1004,10 +1014,12 @@ async function main() {
   // routing diagonally while in contact pushes the crate alone, in
   // whatever direction it happens to steer. Axis-only routing has
   // magnitude 1 < 1.2, and with the other player parked (intent 0)
-  // the crate provably cannot move during a route. The ±0.71 spots
-  // are also 1.42 apart — inside the 1.6 blob-separation distance —
-  // so no simultaneous homing can ever settle both players; the
-  // press-in formation only exists dynamically, while both press.
+  // the crate provably cannot move during a route. (The ±0.71 spots
+  // are 1.42 apart — inside the OLD 1.6 separation distance when this
+  // was written; Round 88B separation is 0.84, so simultaneous homing
+  // can settle now, but the one-at-a-time routing is kept: it is the
+  // diagonal-push magnitude argument above that actually matters.)
+  // The press-in formation only exists dynamically, while both press.
   async function routeOneBox(seat, dySign, maxIter) {
     const tokSelf = seat === 1 ? bx1.playerToken : bx2.playerToken;
     const tokOther = seat === 1 ? bx2.playerToken : bx1.playerToken;
@@ -1036,8 +1048,10 @@ async function main() {
     // player above the crate takes the upper (-0.71) lane, the other
     // the lower. Fixed seat lanes deadlock after the aligned push:
     // P1 ends the push UNDER the crate but owns the upper lane, so it
-    // must cross P2's lane — and the lanes are 1.42 apart, inside the
-    // 1.6 separation distance, so the crossing can never complete.
+    // must cross P2's lane. (The lanes are 1.42 apart; under the old
+    // 1.6 separation the crossing could never complete. Round 88B
+    // separation is 0.84, so crossing is possible now — the dynamic
+    // lane re-assignment below is kept either way.)
     const sR = await bxDrv.state();
     if (!sR.game) break;
     const lane1 = sR.game.blobs[1].y <= sR.game.blobs[2].y ? -1 : 1;
@@ -1737,16 +1751,20 @@ async function main() {
     'temple: the blue pool is SAFE for Nước (inverse of red)');
   tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.hearts === 3, 'the green pool kills nuoc');
   assert(tv.game.chars[2].x === 13.5, 'temple: the green pool kills BOTH elements — Nước respawns too');
-  tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.chars[2].x <= 2.2, 'nuoc approaches the green pool');
+  tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.chars[2].x <= 2.0, 'nuoc approaches the green pool'); // Round 88B: 2.2 -> 2.0, mirror of the Lửa approach below (gem radius 0.95)
   await padTicksO(tpDrv, tp2.playerToken, { l: true, u: true }, 1);
   tv = await padTicksO(tpDrv, tp2.playerToken, { l: true }, 6);
   assert(tv.game.hearts === 3 && tv.game.chars[2].ground === true,
     'temple: a clean jump clears a pool (feet-box test), landed at x ' + tv.game.chars[2].x);
   tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.hearts === 2, 'the red pool kills nuoc');
   assert(tv.game.chars[2].x === 13.5, 'temple: the red pool kills Nước — respawned');
-  tv = await leg(tpDrv, tp1.playerToken, { r: true }, (s) => s.game.chars[1].x >= -2.2, 'lua approaches the green pool');
+  tv = await leg(tpDrv, tp1.playerToken, { r: true }, (s) => s.game.chars[1].x >= -2.0, 'lua approaches the green pool');
   await padTicksO(tpDrv, tp1.playerToken, { r: true, u: true }, 1);
   tv = await padTicksO(tpDrv, tp1.playerToken, { r: true }, 6);
+  // Round 88B: the approach leg stops at -2.0 (was -2.2) — the gem
+  // grab radius is 0.95 now (was 1.15), and from -2.2 the jump's
+  // closest pass is 1.02, just outside it; from -2.0 the pass is
+  // ~0.84, comfortably inside.
   assert(tv.game.hearts === 2 && tv.game.gemCount.lua === 2,
     'temple: Lửa jumps the green pool and grabs the gem floating over it');
   tv = await leg(tpDrv, tp1.playerToken, { r: true }, (s) => s.game.hearts === 1, 'the blue pool kills lua');
@@ -1925,7 +1943,10 @@ async function main() {
   // the old build's first tick). The window that both survives and
   // collects is takeoff x in [1.97, 2.2]: the gem is picked up on
   // tick 2-3 of the arc. 2.15 lands the leg inside that window.
-  gv = await leg(tgDrv, tg2.playerToken, { l: true }, (s) => s.game.chars[2].x <= 2.15, 'V: nuoc approaches the green pool');
+  // Round 88B: the gem radius is 0.95 (was 1.15), so the collect
+  // edge of the window moved in — the leg now stops at 2.05, still
+  // inside the survival window, with the arc's closest pass ~0.87.
+  gv = await leg(tgDrv, tg2.playerToken, { l: true }, (s) => s.game.chars[2].x <= 2.05, 'V: nuoc approaches the green pool');
   await padTicksO(tgDrv, tg2.playerToken, { l: true, u: true }, 1);
   gv = await padTicksO(tgDrv, tg2.playerToken, { l: true }, 6);
   assert(gv.game.gemCount.nuoc === 2, 'temple Vàng run: Nước jumps the green pool and takes its floating gem (2/5)');
@@ -1972,7 +1993,7 @@ async function main() {
     'temple Vàng run: Nước holds all 5 blue gems and the gate open (5/5)');
   // Lửa gem run (5 red gems), ending on button 2.
   gv = await leg(tgDrv, tg1.playerToken, { r: true }, (s) => s.game.gemCount.lua === 1, 'V: lua takes the bottom red gem');
-  gv = await leg(tgDrv, tg1.playerToken, { r: true }, (s) => s.game.chars[1].x >= -2.2, 'V: lua approaches the green pool');
+  gv = await leg(tgDrv, tg1.playerToken, { r: true }, (s) => s.game.chars[1].x >= -2.05, 'V: lua approaches the green pool'); // Round 88B: -2.2 -> -2.05, mirror of the Nước approach above (gem radius 0.95)
   await padTicksO(tgDrv, tg1.playerToken, { r: true, u: true }, 1);
   gv = await padTicksO(tgDrv, tg1.playerToken, { r: true }, 6);
   assert(gv.game.gemCount.lua === 2, 'temple Vàng run: Lửa jumps the green pool and takes its floating gem (2/5)');
@@ -2671,8 +2692,8 @@ async function main() {
       await drv.act({ action: 'startGame', game: 'da-bong' });
       let v = await pumpD(drv, 125, (s) => s.game && s.game.phase === 'soccer', 'soccer begins');
       assert(v.game.teams[1] === 'do' && v.game.teams[2] === 'xanh', 'soccer: odd seat is Đỏ, even seat is Xanh');
-      assert(v.game.ball.x === 0 && v.game.ball.y === 7.45 && v.game.blobs[1].x === -4 && v.game.blobs[1].team === 'do',
-        'soccer: kickoff formation — ball at (0, 7.45), Đỏ forward at -4');
+      assert(v.game.ball.x === 0 && v.game.ball.y === 7.28 && v.game.blobs[1].x === -4 && v.game.blobs[1].team === 'do',
+        'soccer: kickoff formation — ball at (0, 7.28), Đỏ forward at -4'); // Round 88B: 7.45 -> 7.28 = 8 - SOCCER_BALL_R (0.72, the drawn radius)
       assert(v.game.scoreboard.do === 0 && v.game.scoreboard.xanh === 0, 'soccer: scoreboard starts 0-0');
       // P2 idles at +4 in the lane: lob the first kick over P2's head.
       let lobbed = false, gv = null;
@@ -2695,8 +2716,8 @@ async function main() {
         'soccer: goalInfo credits Đỏ, scored by seat 1, not an own goal — ' + JSON.stringify(gv.game.goalInfo));
       assert(gv.game.scoreboard.do === 1 && gv.game.scoreboard.xanh === 0, 'soccer: scoreboard 1-0 after the goal');
       v = await pumpD(drv, 125, (s) => s.game && s.game.phase === 'soccer', 'kickoff reset');
-      assert(v.game.ball.x === 0 && v.game.ball.y === 7.45 && v.game.blobs[1].x === -4 && v.game.blobs[2].x === 4,
-        'soccer: after the celebration the kickoff resets ball and formation');
+      assert(v.game.ball.x === 0 && v.game.ball.y === 7.28 && v.game.blobs[1].x === -4 && v.game.blobs[2].x === 4,
+        'soccer: after the celebration the kickoff resets ball and formation'); // Round 88B: ball rest height follows SOCCER_BALL_R 0.72
       v = await pumpD(drv, 125, (s) => s.phase === 'results', 'soccer match ends', 2400);
       assert(v.lastGame.points[1] === 300 && v.lastGame.points[2] === 50,
         'soccer: 1-0 win pays 300 to Đỏ and 50 to Xanh, got ' + JSON.stringify(v.lastGame.points));

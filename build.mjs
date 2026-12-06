@@ -16,10 +16,12 @@ const engineSrc = engine1 + engine2;
 // The browser copy runs inside an IIFE: the page already owns global
 // names the engine also uses (TL_RANKS and friends), so the engine
 // must not declare anything in the page's global scope. It publishes
-// exactly five entry points the local-play runtime calls.
+// exactly the entry points the local-play runtime calls (Round 88B
+// added rtcSeqAccept: the host page's WebRTC/relay pad guard is the
+// engine's own function, so the page and the tests share one rule).
 const engineBrowser = '(function () {\n'
   + engineSrc.replace(/^export /gm, '')
-  + '\nwindow.__NP_ENGINE = { newRoom: newRoom, hostDispatch: hostDispatch, playerAction: playerAction, advance: advance, buildView: buildView };\n})();\n';
+  + '\nwindow.__NP_ENGINE = { newRoom: newRoom, hostDispatch: hostDispatch, playerAction: playerAction, advance: advance, buildView: buildView, rtcSeqAccept: rtcSeqAccept };\n})();\n';
 const hash = createHash('sha256').update(engineBrowser).digest('hex').slice(0, 10);
 
 if (!main.includes('/*__ENGINE_BUNDLE__*/')) throw new Error('main.mjs is missing the /*__ENGINE_BUNDLE__*/ marker');

@@ -471,7 +471,7 @@ function beginRound(room) {
     g.blobs = {}; g.botIntent = {}; g.fly = { gates: {}, clouds: [], finOrder: [], rings: [flyRingPos(), flyRingPos(), flyRingPos()], leadSeat: null };
     g.flyVar = layoutPick(room, 'dua-may-bay', 6);
     const nClouds = g.flyVar === 1 ? 10 : g.flyVar === 2 ? 9 : g.flyVar === 3 ? 13 : g.flyVar === 4 ? 16 : g.flyVar === 5 ? 20 : 7; // Round 49: variant 5 'Siêu bão' packs 20 // Round 43: +2 clouds each; Round 47: variant 4 'Mây dày' packs 16
-    for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 3.6 });
+    for (let ci = 0; ci < nClouds; ci++) g.fly.clouds.push({ x: Math.round((Math.random() * 24 - 12) * 10) / 10, y: Math.round((Math.random() * 12 - 6) * 10) / 10, r: 1.0 }); // Round 88B: was 3.6 — the storm is drawn as a ~1.1u emoji; planes were stunned by an invisible 7.2u-wide field. 1.0 = drawn r 0.55 + plane half 0.41
     room.players.forEach((p, i) => {
       g.blobs[p.seat] = { x: -12 + i * (24 / Math.max(1, room.players.length - 1 || 1)), y: 7.6, vx: 0, vy: 0, gates: 0, boost: 100, stun: 0, fin: 0, alive: true };
       if (room.players.length === 1) g.blobs[p.seat].x = 0;
@@ -864,9 +864,9 @@ function simulateTick(room) {
       const A = g.blobs[alive[i].seat], B = g.blobs[alive[j].seat];
       let dx = B.x - A.x, dy = B.y - A.y;
       let d = Math.hypot(dx, dy);
-      if (d < 1.6) {
+      if (d < 2 * BLOB_R) { // Round 88B: was 1.6 — pictures touch at 2 * BLOB_R
         if (d < 0.01) { dx = 1; dy = 0; d = 1; }
-        const push = (1.6 - d) / 2;
+        const push = (2 * BLOB_R - d) / 2;
         A.x -= (dx / d) * push; A.y -= (dy / d) * push;
         B.x += (dx / d) * push; B.y += (dy / d) * push;
       }
@@ -912,7 +912,7 @@ function simulateTick(room) {
     room.players.forEach((p) => {
       const b = g.blobs[p.seat];
       if (!b || !b.alive || b.out) return;
-      const d = Math.hypot(b.x, b.y), minD = g.pillar + 0.8;
+      const d = Math.hypot(b.x, b.y), minD = g.pillar + BLOB_R; // Round 88B: was + 0.8 (the old assumed radius)
       if (d < minD) {
         if (d < 0.01) { b.x = minD; b.y = 0; }
         else { b.x = b.x / d * minD; b.y = b.y / d * minD; }
@@ -1148,7 +1148,7 @@ function simulateDodgeTick(room) {
       if (!g.star) return;
       const b = g.blobs[p.seat];
       if (!b || !b.alive || b.lives >= DODGE_LIVES) return;
-      if (Math.hypot(b.x - g.star.x, b.y - g.star.y) < 1.1) {
+      if (Math.hypot(b.x - g.star.x, b.y - g.star.y) < 0.85) { // Round 88B: was 1.1 — drawn star r 0.39 + body 0.42 = 0.81
         b.lives += 1;
         g.star = null; g.starIn = 240;
       }
@@ -1271,7 +1271,12 @@ function applyMoves(room, moves, opts) {
     }
   });
 }
-function separateBlobs(room) {
+function separateBlobs(room, dist) {
+  // Round 88B: the separation distance is the two movers' VISIBLE
+  // radii summed — 2 * BLOB_R (0.84) for mascot blobs (they used to
+  // stop 1.6 apart, ~0.83u of air between the pictures); xe-tank
+  // passes 1.15 for its bigger drawn hulls (~0.55 half-extent each).
+  const sep = dist || 2 * BLOB_R;
   const g = room.game;
   const alive = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive);
   for (let i = 0; i < alive.length; i++) {
@@ -1279,9 +1284,9 @@ function separateBlobs(room) {
       const A = g.blobs[alive[i].seat], B = g.blobs[alive[j].seat];
       let dx = B.x - A.x, dy = B.y - A.y;
       let d = Math.hypot(dx, dy);
-      if (d < 1.6) {
+      if (d < sep) {
         if (d < 0.01) { dx = 1; dy = 0; d = 1; }
-        const push = (1.6 - d) / 2;
+        const push = (sep - d) / 2;
         A.x -= (dx / d) * push; A.y -= (dy / d) * push;
         B.x += (dx / d) * push; B.y += (dy / d) * push;
       }
@@ -1539,7 +1544,7 @@ function simulateStealTick(room) {
         const b = g.blobs[p.seat];
         if (!b || !b.alive) return;
         const d = Math.hypot(b.x - s.x, b.y - s.y);
-        if (d <= 1.3 && d < td) { td = d; taker = p.seat; }
+        if (d <= 0.85 && d < td) { td = d; taker = p.seat; } // Round 88B: was 1.3 — drawn star r 0.39 + body 0.42 = 0.81
       });
     }
     if (taker) g.banked[taker] = (g.banked[taker] || 0) + (s.gold ? 3 : 1);
@@ -1657,7 +1662,7 @@ function simulateCrownTick(room) {
       if (!b || !b.alive) return;
       if (g.crown.lockTicks > 0 && g.crown.lockSeat === p.seat) return; // only the loser waits
       const d = Math.hypot(b.x - g.crown.x, b.y - g.crown.y);
-      if (d <= 1.3 && d < td) { td = d; taker = p.seat; }
+      if (d <= 0.78 && d < td) { td = d; taker = p.seat; } // Round 88B: was 1.3 — drawn crown r 0.33 + body 0.42 = 0.75
     });
     if (taker) {
       g.crown.holder = taker;
@@ -1754,7 +1759,7 @@ function simulateSharedTick(room) {
   const b = g.shared;
   const ox = b.x, oy = b.y;
   const walls = g.mazeWalls || null;
-  if (walls) slideCircle(b, mx * STEP_X, my * STEP_Y, 0.8, walls, CLAMP_X, CLAMP_Y);
+  if (walls) slideCircle(b, mx * STEP_X, my * STEP_Y, 0.55, walls, CLAMP_X, CLAMP_Y); // Round 88B: the shared blob's drawn circle radius is 0.53 (svg circle 58px of the 66px box), not 0.8
   else { b.x += mx * STEP_X; b.y += my * STEP_Y; clampRect(b); }
   b.x = Math.round(b.x * 100) / 100; b.y = Math.round(b.y * 100) / 100;
   b.vx = Math.round((b.x - ox) * 100) / 100; b.vy = Math.round((b.y - oy) * 100) / 100;
@@ -1786,7 +1791,7 @@ function simulateSharedTick(room) {
     g.nextSwapTick += g.tickCount < 960 ? 224 : 128;
   }
   // Star touch scores for the team; 15 stars wins the match early.
-  if (g.star && Math.hypot(g.star.x - b.x, g.star.y - b.y) <= 1.3) {
+  if (g.star && Math.hypot(g.star.x - b.x, g.star.y - b.y) <= 0.95) { // Round 88B: was 1.3 — drawn star r 0.39 + shared visible r 0.53 = 0.92
     g.checks += 1;
     if (g.checks >= 15) { finishShared(room); return; }
     spawnSharedStar(room);
@@ -1965,7 +1970,7 @@ function simulateBoxTick(room) {
     let stepMul = 1;
     if (mv.dash && (mv.x || mv.y) && g.dashCd[p.seat] <= 0) { g.dashBoost[p.seat] = DASH_BOOST_TICKS; g.dashCd[p.seat] = DASH_CD_TICKS; }
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
-    slideCircle(b, mv.x * STEP_X * stepMul, mv.y * STEP_Y * stepMul, 0.8, g.walls, CLAMP_X, CLAMP_Y);
+    slideCircle(b, mv.x * STEP_X * stepMul, mv.y * STEP_Y * stepMul, BLOB_R, g.walls, CLAMP_X, CLAMP_Y); // Round 88B: was 0.8
   });
   separateBlobs(room);
   trackEnd(room, trk);
@@ -1976,7 +1981,7 @@ function simulateBoxTick(room) {
     const b = g.blobs[p.seat];
     if (!b || !b.alive) return;
     const dx = b.x - c.x, dy = b.y - c.y; const d = Math.hypot(dx, dy);
-    const minD = BOX_CRATE_R + 0.8;
+    const minD = BOX_CRATE_R + BLOB_R; // Round 88B: was + 0.8 — the crate face (drawn half 1.59) + body 0.36 touch at ~1.95
     if (d < minD) {
       const ux = d > 0.01 ? dx / d : 1, uy = d > 0.01 ? dy / d : 0;
       b.x = c.x + ux * minD; b.y = c.y + uy * minD;
@@ -1986,7 +1991,7 @@ function simulateBoxTick(room) {
   // summed intent of magnitude >= BOX_PUSH_MIN.
   const contact = room.players.filter((p) => {
     const b = g.blobs[p.seat];
-    return b && b.alive && Math.hypot(b.x - c.x, b.y - c.y) <= BOX_CRATE_R + 0.8 + 0.05;
+    return b && b.alive && Math.hypot(b.x - c.x, b.y - c.y) <= BOX_CRATE_R + BLOB_R + 0.05; // Round 88B: follows the body-block distance above
   });
   if (contact.length >= 2) {
     // Round 39: the A button is labelled "đẩy mạnh" (push hard) in
@@ -2134,7 +2139,7 @@ function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep, gridA
     if ((g.dashBoost[p.seat] || 0) > 0) stepMul = 3;
     if (walls) {
       const bx0 = b.x, by0 = b.y;
-      slideCircle(b, mv.x * STEP_X * stepMul, mv.y * (sqStep ? STEP_X : STEP_Y) * stepMul, rad || 0.8, walls, clampM, clampMY);
+      slideCircle(b, mv.x * STEP_X * stepMul, mv.y * (sqStep ? STEP_X : STEP_Y) * stepMul, rad || BLOB_R, walls, clampM, clampMY); // Round 88B: default radius is the visible blob radius
       // Grid-assist (Round 77, bomber only): a diagonal push into a
       // convex pillar corner cancels BOTH axis steps (each candidate
       // dips into the corner's radius disc) and the blob wedges —
@@ -2144,7 +2149,7 @@ function moveBlobsWalled(room, moves, walls, clampM, clampMY, rad, sqStep, gridA
       // drift step is free: the blob re-aligns to the corridor
       // middle and the next tick's step clears the corner.
       if (gridAssist && stepMul === 1) {
-        const rr = rad || 0.8;
+        const rr = rad || BLOB_R;
         if (mv.x && b.x === bx0) {
           const cy = bomCellY(bomRowOf(b.y));
           const dy = Math.sign(cy - b.y) * Math.min(Math.abs(cy - b.y), STEP_X * 0.6);
@@ -2260,7 +2265,7 @@ function stepShells(room, opts) {
         // Ghost slimes (Round 41) can only be hit while flickered
         // visible — shells pass straight through the hidden phase.
         if (sl.type === 'ghost' && !defGhostVis(sl, g.tickCount)) continue;
-        if (Math.hypot(sl.x - s.x, sl.y - s.y) <= sl.r + 0.35) {
+        if (Math.hypot(sl.x - s.x, sl.y - s.y) <= sl.r + 0.2) { // Round 88B: was + 0.35 — the drawn shell's bright core is ~0.16 radius; hits landed ~0.19u before contact
           const dmg = s.dmg || 1;
           sl.hp -= dmg;
           if (sl.hp <= 0 && !sl.dead) { sl.dead = true; g.kills += 1; g.xu = (g.xu || 0) + (sl.xu || 1); }
@@ -2321,8 +2326,8 @@ function simulateTankTick(room) {
     const mv = moves[p.seat]; const pad = g.pad[p.seat];
     if (mv && pad && pad.y && (mv.x || mv.y)) { mv.aimx = mv.x; mv.aimy = mv.y; mv.x = 0; mv.y = 0; if (g.aimMouse) delete g.aimMouse[p.seat]; }
   });
-  moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, CLAMP_X, CLAMP_Y, 0.65); // Round 76: tanks stop at their drawn hull (0.66 nose / 0.37 side), not the shared 0.8 circle
-  separateBlobs(room);
+  moveBlobsWalled(room, moves, g.tankBlocks || TANK_BLOCKS, FIELD_HW - 0.65, FIELD_HH - 0.65, 0.65); // Round 76: tanks stop at their drawn hull (0.66 nose / 0.37 side), not the shared 0.8 circle. Round 88B re-measured the drawn hull at ~0.55 half-extent: 0.65 stays (gap +0.10, inside tolerance). Clamp is the tank's own radius, not the blob CLAMP (which shrank with BLOB_R).
+  separateBlobs(room, 1.15); // Round 88B: two drawn hulls (~0.55 each) touch at ~1.1, not 1.6
   processGuns(room, moves);
   stepShells(room, { walls: g.tankBlocks || TANK_BLOCKS, hitPlayers: true, ricochet: true });
   tickInvuln(room);
@@ -2575,7 +2580,7 @@ function simulateBomberTick(room) {
     const mv = moves[p.seat]; const st = g.stats && g.stats[p.seat];
     if (mv && st && st.speedMul !== 1) { mv.x *= st.speedMul; mv.y *= st.speedMul; }
   });
-  moveBlobsWalled(room, moves, bomberWalls(room), 14.2, 8.2, 0.8, true, true); // the grid spans [-15,15]x[-9,9], blobs keep 0.8 off the edge. Round 76: sqStep — bomber cells are square (2x2u), so vertical speed equals horizontal (the shared STEP_Y is 9/16 of STEP_X, which made upward/downward escapes mathematically impossible inside the old fuse). Round 77: gridAssist — diagonal corner wedges unstick via centre-line drift
+  moveBlobsWalled(room, moves, bomberWalls(room), 15 - BLOB_R, 9 - BLOB_R, BLOB_R, true, true); // the grid spans [-15,15]x[-9,9]. Round 88B: blob radius/clamp 0.8 -> BLOB_R (the visible body is 0.384 half-width; escapes only get MORE room, so Round 77's survival tuning still holds). Round 76: sqStep — bomber cells are square (2x2u), so vertical speed equals horizontal (the shared STEP_Y is 9/16 of STEP_X, which made upward/downward escapes mathematically impossible inside the old fuse). Round 77: gridAssist — diagonal corner wedges unstick via centre-line drift
   separateBlobs(room);
   // Item pickups: stepping onto a dropped item applies it at once.
   if (g.items && g.items.length) {
@@ -3574,7 +3579,7 @@ function flyTick(room) {
     // Boost rings (Round 41): fly through one to refill the boost
     // meter completely; the ring then relocates.
     (g.fly.rings || []).forEach((rg) => {
-      if (Math.hypot(rg.x - b.x, rg.y - b.y) < 1.8) {
+      if (Math.hypot(rg.x - b.x, rg.y - b.y) < 1.0) { // Round 88B: was 1.8 — the ring is drawn ~1.0u wide (r 0.5) + plane half 0.41
         b.boost = 100;
         const np = flyRingPos(); rg.x = np.x; rg.y = np.y;
       }
@@ -3584,7 +3589,7 @@ function flyTick(room) {
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
     const A = g.blobs[alive[i].seat], B = g.blobs[alive[j].seat];
     let dx = B.x - A.x, dy = B.y - A.y; let d = Math.hypot(dx, dy);
-    if (d < 1.6) { if (d < 0.01) { dx = 1; dy = 0; d = 1; } const push = (1.6 - d) / 2; A.x -= dx / d * push; A.y -= dy / d * push; B.x += dx / d * push; B.y += dy / d * push; }
+    if (d < 2 * BLOB_R) { if (d < 0.01) { dx = 1; dy = 0; d = 1; } const push = (2 * BLOB_R - d) / 2; A.x -= dx / d * push; A.y -= dy / d * push; B.x += dx / d * push; B.y += dy / d * push; } // Round 88B: was 1.6 (planes touch at ~0.84)
   }
   trackEnd(room, trk);
   if (g.fly.finOrder.length >= room.players.length) finishFly(room);
@@ -4789,7 +4794,7 @@ function simulateDefendTick(room) {
     if (!g.buyPrevX) g.buyPrevX = {};
     g.buyPrevX[p.seat] = xNow;
     if (!edge || !b || !b.alive) return;
-    const pad = (g.pads || []).find((pd) => Math.hypot(pd.x - b.x, pd.y - b.y) <= 1.4);
+    const pad = (g.pads || []).find((pd) => Math.hypot(pd.x - b.x, pd.y - b.y) <= 0.95); // Round 88B: was 1.4 — the pad is drawn 1.0u wide (half 0.5) + body 0.42; building from 0.5u off the pad looked wrong
     if (!pad) return;
     if (pad.level === 0 && g.xu >= DEF_BUILD_COST) { pad.level = 1; g.xu -= DEF_BUILD_COST; g.lastBuyAt = g.tickCount; }
     else if (pad.level === 1 && g.xu >= DEF_UPGRADE_COST) { pad.level = 2; g.xu -= DEF_UPGRADE_COST; g.lastBuyAt = g.tickCount; }
@@ -4831,7 +4836,13 @@ function simulateDefendTick(room) {
     const spd = sl.speed * (g.tickCount < (sl.slowUntil || 0) ? (sl.slowMul || 1) : 1);
     sl.vx = -(sl.x / d) * spd; sl.vy = -(sl.y / d) * spd;
     sl.x += sl.vx; sl.y += sl.vy;
-    if (Math.hypot(sl.x, sl.y) <= 1.35) {
+    // Round 88B: the crystal is drawn as a RECT ~1.97 x 1.42u, but
+    // the leak test was a 1.35 radial around its centre — slimes
+    // vanished into the crystal up to 0.38u before touching it on
+    // x-approaches. Leak now when the slime's circle reaches the
+    // crystal rect (half extents 0.99 x 0.71, as drawn).
+    const cdx = Math.max(Math.abs(sl.x) - 0.99, 0), cdy = Math.max(Math.abs(sl.y) - 0.71, 0);
+    if (Math.hypot(cdx, cdy) <= sl.r + 0.05) {
       sl.dead = true; sl.leaked = true;
       g.crystal.hp -= sl.leak;
       if (g.crystal.hp <= 0) crystalDown = true;
@@ -5367,7 +5378,7 @@ function simulateTempleTick(room) {
     }
     if (heartsGone) return;
     (g.gems || []).forEach((gm) => {
-      if (!gm.taken && gm.el === c.el && Math.hypot(gm.x - c.x, gm.y - c.y) < 1.15) {
+      if (!gm.taken && gm.el === c.el && Math.hypot(gm.x - c.x, gm.y - c.y) < 0.95) { // Round 88B: was 1.15. The pool gems float 0.8 above the standing centre to be grabbed MID-JUMP: on the design jump trajectory the closest centre approach is 1.02 (measured), where the char's head/shoulder (AABB top corner) is ~0.5 from the gem centre. 0.95 collects on that jump with the pictures nearly touching; a ground run still cannot collect (centre distance 0.8 but the ground there is the lethal pool itself, and the side gems sit 0.2 off their floors' centres). A first-pass 0.68 (gem r + half-width) made the pool gems effectively uncollectable — corrected to 0.95.
         gm.taken = true;
         g.gemCount[c.el] = (g.gemCount[c.el] || 0) + 1;
       }
@@ -5570,6 +5581,22 @@ function soccerKick(room, seat) {
   let vx = SOCCER_KICK_VX, vy = SOCCER_KICK_VY;
   if (pad.u) { vx *= 0.8; vy = 0.425; } // lob it
   else if (pad.d) { vx *= 1.15; vy = 0.125; } // low drive
+  else {
+    // Round 88B: a BOT shooting in the attacking third uses the low
+    // drive. Bot pads carry no u/d, so bots only ever lobbed — and
+    // on the old build bot matches were actually decided by a
+    // wall-clip teleport exploit (ball centre entering the goal's
+    // side wall reappeared on top of the arena; every sampled
+    // pristine bot goal was that own-goal). With the ball at its
+    // true radius the exploit is closed, so bots need a legitimate
+    // finish: the low drive stays in the goal mouth's true window
+    // (under the bar, past a drawn-out goalie).
+    const pl = playerAt(room, seat);
+    if (pl && pl.type === 'bot') {
+      const atk = soccerTeam(seat) === 'do' ? 1 : -1;
+      if ((g.face[seat] || 1) === atk && Math.abs(ball.x) > 7) { vx *= 1.15; vy = 0.125; }
+    }
+  }
   ball.vx = (g.face[seat] || 1) * vx;
   ball.vy = -vy;
   g.lastTouch = seat;
@@ -5602,20 +5629,41 @@ function stepSoccerBall(room) {
         }
       }
     } else {
-      ball.y = s.y - SOCCER_BALL_R;
-      if (ball.vy > 0) ball.vy = -ball.vy * SOCCER_BALL_REST;
+      // Centre INSIDE the rect: eject along the smallest penetration
+      // axis. Round 88B: the old code always teleported the ball to
+      // the rect's TOP (ball.y = s.y - R) — a ball clipping into the
+      // goal's side wall reappeared on top of the arena wall and the
+      // ensuing chaos was, measurably, how most bot-match "goals"
+      // happened on the old build. With the ball at its true radius
+      // the centre can no longer enter, the exploit closed, and this
+      // branch is now just a safety net with sane physics.
+      const penL = ball.x - s.x, penR = (s.x + s.w) - ball.x, penT = ball.y - s.y, penB = (s.y + s.h) - ball.y;
+      const m = Math.min(penL, penR, penT, penB);
+      if (m === penL) { ball.x = s.x - SOCCER_BALL_R; if (ball.vx > 0) ball.vx = -ball.vx * SOCCER_BALL_REST; }
+      else if (m === penR) { ball.x = s.x + s.w + SOCCER_BALL_R; if (ball.vx < 0) ball.vx = -ball.vx * SOCCER_BALL_REST; }
+      else if (m === penT) { ball.y = s.y - SOCCER_BALL_R; if (ball.vy > 0) ball.vy = -ball.vy * SOCCER_BALL_REST; }
+      else { ball.y = s.y + s.h + SOCCER_BALL_R; if (ball.vy < 0) ball.vy = -ball.vy * SOCCER_BALL_REST; }
     }
   }
   // Player contact: dribble pushes, body blocks and jumping headers.
+  // Round 88B: the contact box is the DRAWN mascot, not the shared
+  // PLAT AABB. Soccer players are drawn 0.95 wide x 1.2 tall with
+  // their feet at the AABB's bottom (centre +0.9) — the old contact
+  // box reached 0.6u above the visible head, so with the ball at its
+  // true radius (0.72) shots died on empty air over the goalie and
+  // bot matches stopped scoring (controlled A/B: pristine finished
+  // 3/4 bot matches, the radius-only build 1/6; the ball never got
+  // past |x| 15.7 in the goal band). Contact box now: half-width
+  // 0.48, from centre -0.3 (head top) to centre +0.9 (feet).
   room.players.forEach((p) => {
     const b = g.blobs[p.seat];
     if (!b) return;
-    const nx = Math.max(b.x - PLAT_HW, Math.min(ball.x, b.x + PLAT_HW));
-    const ny = Math.max(b.y - PLAT_HH, Math.min(ball.y, b.y + PLAT_HH));
+    const nx = Math.max(b.x - 0.48, Math.min(ball.x, b.x + 0.48));
+    const ny = Math.max(b.y - 0.3, Math.min(ball.y, b.y + PLAT_HH));
     const dx = ball.x - nx, dy = ball.y - ny;
     const d = Math.hypot(dx, dy);
     if (d >= SOCCER_BALL_R) return;
-    if (d < 0.001) { ball.x = b.x + (g.face[p.seat] || 1) * (PLAT_HW + SOCCER_BALL_R); return; }
+    if (d < 0.001) { ball.x = b.x + (g.face[p.seat] || 1) * (0.48 + SOCCER_BALL_R); return; }
     const ux = dx / d, uy = dy / d;
     ball.x = nx + ux * SOCCER_BALL_R;
     ball.y = ny + uy * SOCCER_BALL_R;
@@ -5665,7 +5713,7 @@ function botBrainSoccer(room, p) {
   if (isGoalie) {
     const home = -atk * 15.0;
     tx = home + Math.max(-2.2, Math.min(2.2, (ball.x - home) * 0.3));
-    if (Math.abs(ball.x - me.x) < 3.2 && Math.abs(ball.y - me.y) < 3) tx = ball.x; // charge a close ball
+    if (Math.abs(ball.x - me.x) < 2.6 && Math.abs(ball.y - me.y) < 3) tx = ball.x; // charge a close ball (Round 88B: 3.2 -> 2.6 — with legitimate finishes replacing the old wall-clip exploit, a goalie that commits at 3.2 smothers every attack; committing later leaves the far corner open more often)
   } else {
     let closest = true;
     room.players.forEach((q) => {
@@ -7006,6 +7054,7 @@ function hrSetup(room, gameId, prevPhase) {
   room.hostRun = { game: gameId, startedAt: now(), beatAt: now(), prev: prevPhase || room.phase };
   room._hrSeq = 0;
   room._hrQueue = [];
+  room._sig = { host: [], seats: {} }; // Round 88B: fresh peers per match — stale signaling never crosses matches
   room.guide = null; // the start consumed the how-to screen, like createGame
   room.phase = 'playing';
 }
@@ -7036,6 +7085,68 @@ function hrPrune(room, ack) {
     room._hrQueue = room._hrQueue.filter((e) => e.id > ack);
   }
 }
+// ---------------------------------------------------------------------------
+// Round 88B — WebRTC signaling queues + the pad sequence guard.
+// Signaling (SDP offer/answer, ICE candidates) rides the EXISTING
+// room channel as addressed frames: `to` is 'host' or a seat number.
+// Two delivery lanes carry the same frames — the Durable Object
+// forwards them socket-to-socket when both pages have live sockets,
+// and this storage queue is the guaranteed lane (drained by the
+// host's hrPull and by a player's /state, piggybacked as `_sig`).
+// Every frame carries the sender's monotonic `sid`; receivers dedupe
+// by sid, so a frame delivered by both lanes is applied once.
+// Queues live on the room record exactly like _hrQueue (the worker
+// and the DO both append; drains persist through the normal saves).
+// ---------------------------------------------------------------------------
+export function sigPush(room, to, frame) {
+  if (!room || !frame || typeof frame !== 'object') return null;
+  if (!room._sig || typeof room._sig !== 'object' || Array.isArray(room._sig)) room._sig = { host: [], seats: {} };
+  if (!Array.isArray(room._sig.host)) room._sig.host = [];
+  if (!room._sig.seats || typeof room._sig.seats !== 'object') room._sig.seats = {};
+  const q = to === 'host' ? room._sig.host : (room._sig.seats[to] || (room._sig.seats[to] = []));
+  q.push(frame);
+  // Signaling is a burst protocol (one SDP + a handful of ICE per
+  // peer); a queue longer than this is a dead conversation, and the
+  // oldest frames are the stalest — drop from the front.
+  if (q.length > 120) q.splice(0, q.length - 120);
+  return frame;
+}
+export function sigDrain(room, to) {
+  if (!room || !room._sig || typeof room._sig !== 'object') return [];
+  if (to === 'host') {
+    const q = Array.isArray(room._sig.host) ? room._sig.host : [];
+    room._sig.host = [];
+    return q;
+  }
+  const seats = room._sig.seats && typeof room._sig.seats === 'object' ? room._sig.seats : {};
+  const q = Array.isArray(seats[to]) ? seats[to] : [];
+  delete seats[to];
+  return q;
+}
+export function sigClear(room) {
+  if (room) delete room._sig;
+}
+// The cross-transport pad guard (Bloop's rule, forensics §2.3): a
+// pad STATE message carries the sender's per-seat monotonic seq;
+// the host applies a pad only when its seq is newer than the last
+// applied one for that seat — a stale snapshot arriving late over
+// the relay can never rewind a fresher state that came over RTC,
+// and head-of-line blocking is designed out (no acks, no resends).
+// `map` is a plain object owned by the caller (the host page's
+// mirror state), mutated in place: seat -> { seq, sig }, where sig
+// is the pad's bit pattern — the HTTP pad queue can deliver two
+// DIFFERENT snapshots under one seq (its edge-merge drain reuses
+// the latest base), so an equal seq with a different pattern is a
+// new state, not a duplicate. Unsequenced pads (older clients)
+// always pass and are not recorded.
+export function rtcSeqAccept(map, seat, seq, sig) {
+  if (!map || typeof seq !== 'number' || !isFinite(seq)) return true;
+  const cur = map[seat];
+  if (!cur) { map[seat] = { seq: seq, sig: sig || '' }; return true; }
+  if (seq > cur.seq) { cur.seq = seq; cur.sig = sig || ''; return true; }
+  if (seq === cur.seq && (sig || '') !== cur.sig) { cur.sig = sig || ''; return true; }
+  return false;
+}
 // The host page vanished mid-match (no heartbeat for over 3 s):
 // end the match where it stands rather than freezing the room.
 // Points are NOT banked — in this engine points only ever move via
@@ -7050,6 +7161,7 @@ function hrReap(room) {
   snapshotRanks(room);
   delete room.hostRun;
   room._hrQueue = [];
+  sigClear(room);
   room.phase = 'results';
   return true;
 }
@@ -7091,6 +7203,7 @@ function hostAction(room, body) {
       const prev = room.hostRun.prev;
       delete room.hostRun;
       room._hrQueue = [];
+      sigClear(room);
       if (room.phase === 'playing' && !room.game) room.phase = (prev === 'lobby' || prev === 'choosing' || prev === 'results' || prev === 'podium') ? prev : 'choosing';
     }
     return null;
@@ -7135,6 +7248,7 @@ function hostAction(room, body) {
     // state (marker + any un-acked input tail) goes with it.
     delete room.hostRun;
     room._hrQueue = [];
+    sigClear(room);
     return null;
   }
   if (a === 'addBot') {
@@ -7308,6 +7422,7 @@ function hostAction(room, body) {
     if (room.hostRun && !room.game && room.phase === 'playing') {
       delete room.hostRun;
       room._hrQueue = [];
+      sigClear(room);
       room.phase = 'choosing';
       return null;
     }
@@ -7414,7 +7529,7 @@ function padNudge(room, seat, prev, np, t) {
   if (g.id === 'xe-tank') {
     // The stepper's own wall slide (cover blocks + rect clamp);
     // facing deliberately untouched — ticks own it.
-    slideCircle(b, dx * STEP_X * frac, dy * STEP_Y * frac, 0.8, TANK_BLOCKS, CLAMP_X, CLAMP_Y);
+    slideCircle(b, dx * STEP_X * frac, dy * STEP_Y * frac, 0.65, TANK_BLOCKS, FIELD_HW - 0.65, FIELD_HH - 0.65); // Round 88B: was rad 0.8 + blob clamp — the nudge path now matches the tank stepper's own 0.65 hull radius
     return;
   }
   b.x += dx * STEP_X * frac; b.y += dy * STEP_Y * frac;

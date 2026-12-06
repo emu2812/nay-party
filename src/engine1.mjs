@@ -172,14 +172,23 @@ const MOVE_STEP = 0.125, DASH_CD_TICKS = 48, SHOVE_CD_TICKS = 24;
 // tuned feel of every arena game) is bit-identical to before.
 const FIELD_HW = 16, FIELD_HH = 9;
 const STEP_X = MOVE_STEP * 4 / 3, STEP_Y = MOVE_STEP * 3 / 4;
-const CLAMP_X = FIELD_HW - 0.8, CLAMP_Y = FIELD_HH - 0.8; // blob rect clamp (0.8 margin)
+// Round 88B ("các khối phải đúng" — collision must match the
+// picture): the mascot's opaque body measures 0.384u of half-width
+// inside its 1.143u sprite box (alpha bbox 42..214 of 256, identical
+// for every colour), so the blob's true visible radius is ~0.39, not
+// the 0.8 the engine historically assumed everywhere. BLOB_R is that
+// radius plus a small clearance; every blob-vs-world contact (field
+// clamp, wall slide, pillar stop, blob separation) now uses it, so
+// characters stop when their PICTURE touches, not 0.4u early.
+const BLOB_R = 0.42;
+const CLAMP_X = FIELD_HW - BLOB_R, CLAMP_Y = FIELD_HH - BLOB_R; // blob rect clamp (visible-radius margin)
 // A dash is a x3 speed boost lasting DASH_BOOST_TICKS ticks: 4 ticks
 // at 62.5ms reproduces the old single-tick 1.5-unit lunge (3 x 0.5)
 // over the same 250ms.
 const DASH_BOOST_TICKS = 4;
 const SHOVE_RANGE = 2.7, SHOVE_FORCE = 2.7;
 // Né Đạn: same tick engine + walled arena (no shrinking, no ring-out).
-const DODGE_MS = 105000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 1.35, INVULN_TICKS = 32;
+const DODGE_MS = 105000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 0.88, INVULN_TICKS = 32; // Round 88B: 1.35 -> 0.88 = drawn ball r 0.31 + shared-blob visible r 0.53 + clearance (was hitting ~0.5u before the pictures touched)
 // Né Laze (ne-dan, redesigned 2026-11-27 on the user's order): beams
 // telegraph (warn) then fire across the whole arena. A LOW beam hits
 // grounded players — jump it (A). A HIGH beam hits airborne players —
@@ -397,7 +406,7 @@ const CARO_TURN_MS = 120000, CARO_BOT_MS = 900, CARO_END_MS = 5000;
 const OAQ_TURN_MS = 120000, OAQ_BOT_MS = 900, OAQ_END_MS = 5000;
 const HUM_TURN_MS = 120000, HUM_BOT_MS = 900, HUM_END_MS = 5000;
 const CTU_TURN_MS = 120000, CTU_BOT_MS = 900, CTU_END_MS = 5000;
-const FLY_MS = 90000, FLY_GATES_WIN = 10, FLY_GATE_R = 6.5;
+const FLY_MS = 90000, FLY_GATES_WIN = 10, FLY_GATE_R = 2.2; // Round 88B: 6.5 -> 2.2 — the gate ring is drawn 1.5u wide; a 6.5u capture radius banked gates the plane visibly missed by ~5.8u. The page now draws the capture zone at exactly this radius.
 // Tiến Lên Miền Nam: 30s per turn (wall clock, like Cá Ngựa); bots act
 // ~1s into their turn; the winner banner holds 5s before results.
 const TL_TURN_MS = 30000, TL_BOT_MS = 900, TL_WIN_MS = 5000;
@@ -689,14 +698,14 @@ const SOCCER_MS = 120000, SOCCER_GOAL_MS = 2500;
 const SOCCER_RUN = 0.18, SOCCER_JUMP = 0.5175571;
 const SOCCER_KICK_CD = 12, SOCCER_KICK_VX = 0.44, SOCCER_KICK_VY = 0.31;
 const SOCCER_DASH_CD = 32, SOCCER_DASH_TICKS = 12, SOCCER_DASH_SPEED = 0.475;
-const SOCCER_BALL_R = 0.55, SOCCER_BALL_GRAV = 0.0225, SOCCER_BALL_REST = 0.62;
+const SOCCER_BALL_R = 0.72, SOCCER_BALL_GRAV = 0.0225, SOCCER_BALL_REST = 0.62; // Round 88B: 0.55 -> 0.72 = the drawn ball's opaque radius (81px sprite, alpha width 0.867 -> r 0.72). At 0.55 the ball visibly sank 0.17u into the pitch and posts; at 0.72 the goal rule also matches the picture (whole ball over the line: post plane -16 vs goal flip -16.6).
 const SOCCER_SOLIDS = [
   { x: -19, y: 8, w: 38, h: 1.6 },
   { x: -19, y: -9.6, w: 38, h: 0.6 },
   { x: -17, y: -9, w: 1, h: 14.4 },
   { x: 16, y: -9, w: 1, h: 14.4 },
-  { x: -19, y: 4.8, w: 3, h: 0.6 },
-  { x: 16, y: 4.8, w: 3, h: 0.6 },
+  { x: -19, y: 4.8, w: 3, h: 0.25 },
+  { x: 16, y: 4.8, w: 3, h: 0.25 }, // Round 88B: bar thickness 0.6 -> 0.25 — the drawn crossbar is a thin line (~0.15u), but the 0.6 slab plus the ball's true radius (0.72) sealed the goal mouth (bot matches stopped scoring: controlled A/B, pristine finished 3/4 vs 1/4). The bar's TOP stays at 4.8, so standing on it is unchanged.
   { x: -19, y: -9, w: 1, h: 17 },
   { x: 18, y: -9, w: 1, h: 17 },
 ];
@@ -718,7 +727,7 @@ const FROG_HEARTS = 4, FROG_PER_MS = 120000; // Round 43: shared hearts 5 -> 4
 // arithmetic is unchanged; apex ~5.80 vs ~6.30 before, clearance is
 // governed by range, not apex).
 const FROG_RUN = 0.1625, FROG_JUMP = 0.4657714, FROG_JUMP_CARRY = 0.6264857;
-const FROG_EAT_R = 1.25;
+const FROG_EAT_R = 0.95; // Round 88B: 1.25 -> 0.95. The chamber flies float 0.9 above the floor by design (a running frog snaps them; the mid-strip fly is eaten at ~0.3 on the carry-jump arc). Picture-touch at the frog's top is 0.71 (frog top 0.46 + fly r 0.25), so 0.95 eats up to ~0.24u before literal contact — the frog's upward snap. A first-pass 0.72 made the three floor flies hop-only and chamber 1's route impossible (a carrier cannot short-hop: its jump carries 6.1u, onto the spikes).
 // 16:9 WAVE: chambers re-laid for the 32x18 field with physics
 // untouched: spike strips keep their exact widths (5.2u still fits
 // between the solo jump range 4.55 and the carrier range 6.2), all

@@ -224,6 +224,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .aboost { position: absolute; left: -16px; top: 30px; width: 32px; height: 5px; border-radius: 3px; background: rgba(11,14,26,.45); overflow: hidden; }
 .aboost i { display: block; height: 100%; background: #FFC93D; }
 .agate { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 6px solid #fff; z-index: 2; pointer-events: none; }
+.agatezone { position: absolute; width: 13.75%; height: 24.44%; margin: -6.875% 0 0 -6.875%; border-radius: 50%; border: 2px dashed #fff; z-index: 1; pointer-events: none; } /* Round 88B: the fly gate's capture zone drawn at exactly FLY_GATE_R (2.2u diameter 4.4u = 13.75% of the 32u-wide field); margin % is width-based on both axes and the field is exactly 32:18, so -6.875% centres it on both axes */
 .aring2 { position: absolute; transform: translate(-50%, -50%); font-size: 40px; z-index: 1; pointer-events: none; opacity: .9; }
 .acloud { position: absolute; transform: translate(-50%, -50%); font-size: 44px; z-index: 1; opacity: .92; pointer-events: none; }
 .pgate { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; z-index: 2; pointer-events: none; }
@@ -390,6 +391,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .tdoor.nuoc { border-color: #5FC2FF; background: rgba(90,180,255,.35); }
 .achar { position: absolute; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; text-align: center; z-index: 3; pointer-events: none; }
 .achar svg { display: block; margin: 0 auto; }
+.ablob svg.swsvg { width: 198px; height: 95px; } /* Round 88B: wide swing canvas, same scale as the 95px fighter svg */
 .achar.home { filter: brightness(1.5); }
 /* --- Wave 5 stages ---------------------------------------------------------
    da-bong plays in a 32 x 18 space on the wide 16:9 field; can-goc in a
@@ -444,7 +446,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .bdoom { position: absolute; z-index: 1; width: 6.25%; height: 11.1111%; transform: translate(-50%, -50%); pointer-events: none; border-radius: 5px; background: #7F1D2D; border: 2px solid #FF6B81; color: #FFD9DE; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
 .pfield .bdoom { font-size: 8px; border-width: 1px; }
 .bsoft { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #96622A; border: 2px solid #FFD696; }
-.abomb { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; font-size: 30px; line-height: 1; animation: bombPulse .5s ease-in-out infinite alternate; }
+.abomb { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; font-size: 54px; line-height: 1; animation: bombPulse .5s ease-in-out infinite alternate; } /* Round 88B: 30px -> 54px — a solid bomb blocks its whole 2u cell (1.9u across); the picture now fills ~1.0u of it instead of 0.55u. The solid itself stays cell-sized (genre rule + Round 77 escape tuning) */
 .abpv { position: absolute; width: 6.25%; height: 11.1111%; z-index: 1; pointer-events: none; background: rgba(255,80,40,.24); border: 1.5px solid rgba(255,120,60,.6); border-radius: 4px; }
 .abomb .bsec { position: absolute; top: -7px; right: -11px; background: #141824; color: #FFD93D; font-size: 13px; font-weight: 800; line-height: 1.45; padding: 0 5px; border-radius: 999px; border: 1.5px solid rgba(255,217,61,.6); }
 .aitem { position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none; font-size: 25px; line-height: 1; background: #FFD93D; border: 3px solid #141824; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
@@ -614,6 +616,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .afield.pfield { width: 100%; margin: 0 auto 8px; }
 .afield.pfield.wide { width: 100%; }
 .pfield .ablob svg { width: 28px; height: 28px; }
+.pfield .ablob svg.swsvg { width: 58px; height: 28px; } /* Round 88B: swing canvas at the pfield scale */
 .pfield .afrog svg { width: 30px; height: 30px; }
 .pfield .achar svg { width: 26px; height: 26px; }
 .pfield .aname { font-size: 9px; padding: 0 5px; }
@@ -623,7 +626,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .pfield .aslime { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; }
 .pfield .aslime.big { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
 .pfield .abarrel { width: 19px; height: 5px; margin-top: -2.5px; }
-.pfield .abomb { font-size: 15px; }
+.pfield .abomb { font-size: 27px; } /* Round 88B: scaled with the host bomb (54px) */
 .pfield .astar { font-size: 15px; }
 .pfield .astar.gold { font-size: 22px; }
 .pfield .acrown svg { width: 27px; height: 27px; }
@@ -633,6 +636,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    gets desktop-sized movers on their field instead of phone-sized
    ones floating in a big arena. render() toggles #app.deskplay. */
 #app.deskplay .pfield .ablob svg { width: 46px; height: 46px; }
+#app.deskplay .pfield .ablob svg.swsvg { width: 96px; height: 46px; } /* Round 88B: swing canvas at the deskplay pfield scale */
 #app.deskplay .pfield .mascotimg { width: 48px; height: 48px; }
 #app.deskplay .pfield .afrog svg { width: 48px; height: 48px; }
 #app.deskplay .pfield .achar svg { width: 42px; height: 42px; }
@@ -642,7 +646,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 #app.deskplay .pfield .ashell { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
 #app.deskplay .pfield .aslime { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
 #app.deskplay .pfield .aslime.big { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
-#app.deskplay .pfield .abomb { font-size: 24px; }
+#app.deskplay .pfield .abomb { font-size: 43px; } /* Round 88B: scaled with the host bomb (54px) */
 #app.deskplay .pfield .astar { font-size: 26px; }
 #app.deskplay .pfield .astar.gold { font-size: 36px; }
 #app.deskplay .pfield .acrown svg { width: 44px; height: 44px; }
@@ -652,6 +656,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    game reads as a stage, not a thumbnail. Desktop online players
    additionally match the deskplay table above. */
 .pfield.onstage .ablob svg { width: 36px; height: 36px; }
+.pfield.onstage .ablob svg.swsvg { width: 75px; height: 36px; } /* Round 88B: swing canvas at the onstage scale */
 .pfield.onstage .mascotimg { width: 38px; height: 38px; }
 .pfield.onstage .afrog svg { width: 38px; height: 38px; }
 .pfield.onstage .achar svg { width: 33px; height: 33px; }
@@ -661,7 +666,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .pfield.onstage .ashell { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .pfield.onstage .aslime { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
 .pfield.onstage .aslime.big { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
-.pfield.onstage .abomb { font-size: 19px; }
+.pfield.onstage .abomb { font-size: 34px; } /* Round 88B: scaled with the host bomb (54px) */
 .pfield.onstage .astar { font-size: 20px; }
 .pfield.onstage .astar.gold { font-size: 28px; }
 .pfield.onstage .acrown svg { width: 34px; height: 34px; }
@@ -1220,7 +1225,22 @@ function stickSVG(colorName, pose, face) {
   else if (pose === 'atkh') { arms = f > 0 ? [[47, 14], [10, 30]] : [[1, 14], [38, 30]]; legs = [[13, 40], [35, 41]]; }
   else if (pose === 'hit') { arms = [[12, 10], [36, 10]]; legs = [[14, 40], [34, 40]]; }
   else { arms = [[15, 26], [33, 26]]; legs = [[17, 41], [31, 41]]; }
-  var s = '<svg width="95" height="95" viewBox="0 0 48 48">';
+  // Round 88B: swing poses get a WIDE canvas (viewBox -26..74) with
+  // a visible swoosh arc whose tip reaches 1.68u from the centre —
+  // the melee hit lands at 2.1u from centre, i.e. 1.67u from the
+  // victim's centre to its body edge, so the arc is what connects.
+  // Before this, damage landed ~0.87u before the fist visually
+  // arrived. The fighter stays centred in the wide svg (centre at
+  // 50%), so the twin's centring keeps it on the anchor.
+  var swing = (pose === 'atk' || pose === 'atkh');
+  var s = swing
+    ? '<svg class="swsvg" width="198" height="95" viewBox="-26 0 100 48">'
+    : '<svg width="95" height="95" viewBox="0 0 48 48">';
+  if (swing) {
+    var tipX = f > 0 ? 70 : -22, midX = f > 0 ? 46 : 2;
+    s += '<path d="M' + (24 - f * 10) + ' 31 Q ' + midX + ' ' + (pose === 'atkh' ? '-6' : '-2') + ' ' + tipX + ' ' + (pose === 'atkh' ? '8' : '11') + '" stroke="#FFFFFF" stroke-width="' + (pose === 'atkh' ? 5.5 : 3.5) + '" stroke-linecap="round" fill="none" opacity="' + (pose === 'atkh' ? '0.75' : '0.55') + '"/>';
+    s += '<path d="M' + (24 - f * 6) + ' 34 Q ' + (f > 0 ? 42 : 6) + ' 6 ' + (f > 0 ? 62 : -14) + ' 15" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.3"/>';
+  }
   s += '<g stroke="#26314B" stroke-width="5.5" stroke-linecap="round">';
   s += '<line x1="24" y1="29" x2="' + legs[0][0] + '" y2="' + legs[0][1] + '"/>';
   s += '<line x1="24" y1="29" x2="' + legs[1][0] + '" y2="' + legs[1][1] + '"/>';
@@ -1455,7 +1475,7 @@ function poll() {
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
+    if (v && v.ok) { if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -1535,7 +1555,7 @@ function versionCheck() {
 // server room remains the membership shell; when a local game ends,
 // its score deltas sync back in one small action.
 // ---------------------------------------------------------------------
-var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null };
+var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null, rtcSeqMap: null };
 function engReady() { return !!window.__NP_ENGINE; }
 // Invite QR (Round 74): the QR library (Arase, MIT) is served at
 // /qrcode.js and loaded lazily the first time a host lobby shows
@@ -1628,6 +1648,7 @@ function hostRunBegin(v, body) {
   }
   L.active = true; S.localActive = true; S.hostRun = true; L.synced = false; L.syncTries = 0; L.syncNextAt = 0;
   L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0;
+  L.rtcSeqMap = {}; // Round 88B: fresh pad-seq guard per match — it seeds from the first pad it sees, and the player's counter is monotonic for their whole tab session (persisted across reloads), so a reset guard can never shadow a live counter
   L.startScores = {};
   for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
   if (typeof requestAnimationFrame !== 'function') L.timer = setInterval(localTick, 31);
@@ -1640,6 +1661,10 @@ function hostRunBegin(v, body) {
   // these extra calls simply find nothing due.
   if (L.hrTimer) clearInterval(L.hrTimer);
   L.hrTimer = setInterval(function () { if (S.hostRun) { try { localTick(); } catch (e) {} } }, 250);
+  // Round 88B: open the direct WebRTC peers to the remote players
+  // (rtcHostService keeps them up from here; seats whose NATs
+  // refuse a direct path simply stay on the relay).
+  try { rtcHostEnsurePeers(); } catch (e) {}
   toast('Ván này chạy ngay trên máy này, bạn bè nối vào qua máy chủ.');
   return true;
 }
@@ -1652,23 +1677,45 @@ function hrMaybeAdopt(v) {
   if (L.hrQuitAt && Date.now() - L.hrQuitAt < 5000) return;
   hostRunBegin(v, null);
 }
+// Apply ONE remote input body for ONE seat to the mirror — the
+// single funnel every host-run input crosses, whether it arrived
+// through the Round-86 relay queue or a Round-88B data channel.
+function hrApplyOne(seat, body) {
+  var E = window.__NP_ENGINE; if (!E || !L.room || !body) return false;
+  // Round 88B: pads carry the sender's per-seat seq on BOTH lanes
+  // (the RTC 'input' channel and the relay queue). The engine's
+  // guard (rtcSeqAccept) drops any snapshot that is not newer than
+  // the last one applied for that seat: a relayed pad can never
+  // rewind a fresher RTC state, and the same snapshot delivered
+  // twice can never double-latch an edge.
+  if (body.action === 'pad' && typeof body.seq === 'number') {
+    var seqOk = E.rtcSeqAccept ? E.rtcSeqAccept(L.rtcSeqMap || (L.rtcSeqMap = {}), seat, body.seq, rtcPadSig(body.pad)) : true;
+    if (!seqOk) return false;
+  }
+  var pl = null;
+  for (var j = 0; j < L.room.players.length; j++) if (L.room.players[j].seat === seat) { pl = L.room.players[j]; break; }
+  if (!pl) return false;
+  try { E.playerAction(L.room, pl, body); } catch (e) { return false; }
+  return true;
+}
 function hrApplyItems(items) {
   if (!items || !items.length || !L.room) return;
-  var E = window.__NP_ENGINE; if (!E) return;
+  if (!window.__NP_ENGINE) return;
   var sorted = items.slice().sort(function (a, b) { return a.id - b.id; });
   var applied = false;
   for (var i = 0; i < sorted.length; i++) {
     var it = sorted[i];
     if (!it || typeof it.id !== 'number' || it.id <= (L.hrAck || 0)) continue;
     L.hrAck = it.id;
-    var pl = null;
-    for (var j = 0; j < L.room.players.length; j++) if (L.room.players[j].seat === it.seat) { pl = L.room.players[j]; break; }
-    if (pl && it.body) { try { E.playerAction(L.room, pl, it.body); applied = true; } catch (e) {} }
+    if (it.body && hrApplyOne(it.seat, it.body)) applied = true;
   }
   if (applied) localApply();
 }
 function hrPump() {
   var t = Date.now();
+  // Round 88B: keep the direct WebRTC peers alive (create, re-offer
+  // unanswered ones, sample their stats) on the same frame clock.
+  try { rtcHostService(); } catch (e) {}
   // Input pull (HTTP lane). The WebSocket lane delivers the same
   // queue as {type:'input'} frames; entry ids dedupe the two.
   if (t - (L.hrPullAt || 0) >= 120) {
@@ -1676,6 +1723,7 @@ function hrPump() {
     api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull' }, function (v) {
       if (!S.hostRun) return;
       if (v && v.ok && v.hostRun === false) { localStop(); poll(); return; } // the server ended the match (this runner was reaped)
+      if (v && v.ok && v.sig) rtcSigScan(v.sig); // Round 88B: signaling drained with the pull
       if (v && v.ok && v.items) hrApplyItems(v.items);
     });
   }
@@ -1712,6 +1760,241 @@ function hrPump() {
     try { wsConn.send(JSON.stringify({ type: 'hrViews', views: views, ack: L.hrAck || 0 })); return; } catch (e) {}
   }
   api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0 }, function () {});
+}
+// ---------------------------------------------------------------------
+// Round 88B — WebRTC DIRECT transport (Bloop's topology, forensics
+// §2.2–2.3): in a host-run room the HOST page opens one
+// RTCPeerConnection per remote player. Two data channels per peer:
+// 'input' {ordered:false, maxRetransmits:0} carries pad STATE
+// messages stamped with the player's per-seat monotonic seq (the
+// host drops any seq that is not newer — head-of-line blocking is
+// designed out, exactly Bloop's rule); 'control' {ordered:true}
+// carries the discrete game actions (moves, votes, chat, cannon
+// aim/fire, quiz answers) that must never be lost. On the same home
+// network the data path is the LAN itself; across the internet it
+// is still peer-to-peer. ICE is public STUN only — completely free,
+// NO TURN: a pair whose NATs refuse a direct path simply never
+// connects, and that seat keeps the Round-86 relay (which never
+// went away). An RTC failure is NEVER a disconnect (Round 80): it
+// only changes which lane the next input takes.
+// Signaling rides the existing room channel: SDP/ICE frames go over
+// the room WebSocket when it is open, else as an HTTP rtcSignal
+// action; the server forwards them socket-to-socket AND queues
+// them (drained via hrPull on the host, _sig on a player's
+// /state), and every frame carries a sender sid that receivers
+// dedupe — a frame delivered by both lanes is applied once.
+// ---------------------------------------------------------------------
+var RTC_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+var rtcSidN = 0;
+var rtcSigSeen = {};
+var rtcPeers = {};     // host side: seat -> peer record
+var rtcPeerWait = {};  // host side: seat -> do-not-recreate-before timestamp (failed pairs back off)
+var rtcMe = null;      // player side: my single peer record
+function rtcCandJson(c) { try { return c.toJSON ? c.toJSON() : c; } catch (e) { return c; } }
+function rtcSignal(frame) {
+  if (!S.code || !S.token) return;
+  frame.type = 'rtc';
+  frame.sid = ++rtcSidN;
+  if (wsOpen()) { try { wsConn.send(JSON.stringify(frame)); return; } catch (e) {} }
+  var f = { kind: frame.kind, sid: frame.sid };
+  if (frame.sdp) f.sdp = frame.sdp;
+  if (frame.candidate) f.candidate = frame.candidate;
+  var body = { role: S.role, token: S.token, action: 'rtcSignal', frame: f };
+  if (frame.to != null) body.to = frame.to;
+  api('/api/rooms/' + S.code + '/action', body, function () {});
+}
+function rtcSigAccept(key, sid) {
+  if (!sid) return true;
+  var s = rtcSigSeen[key];
+  if (!s) s = rtcSigSeen[key] = {};
+  if (s[sid]) return false;
+  s[sid] = 1;
+  var ks = Object.keys(s);
+  if (ks.length > 240) {
+    ks.sort(function (a, b) { return a - b; });
+    for (var i = 0; i < ks.length - 240; i++) delete s[ks[i]];
+  }
+  return true;
+}
+function rtcSigScan(frames) {
+  if (!frames || !frames.length) return;
+  for (var i = 0; i < frames.length; i++) {
+    var fr = frames[i];
+    if (!fr) continue;
+    try { if (S.role === 'host') rtcHostSignal(fr); else rtcPlayerSignal(fr); } catch (e) {}
+  }
+}
+function rtcPadSig(pad) {
+  if (!pad) return '';
+  return (pad.u ? '1' : '0') + (pad.d ? '1' : '0') + (pad.l ? '1' : '0') + (pad.r ? '1' : '0') + (pad.a ? '1' : '0') + (pad.b ? '1' : '0') + (pad.x ? '1' : '0') + (pad.y ? '1' : '0');
+}
+function rtcAddIce(P, cand) {
+  if (!P || !cand) return;
+  if (P.pc.remoteDescription && P.pc.remoteDescription.type) P.pc.addIceCandidate(cand).catch(function () {});
+  else P.pendingIce.push(cand);
+}
+function rtcFlushIce(P) {
+  var q = P.pendingIce || []; P.pendingIce = [];
+  for (var i = 0; i < q.length; i++) { try { P.pc.addIceCandidate(q[i]).catch(function () {}); } catch (e) {} }
+}
+// --- host side -------------------------------------------------------
+function rtcHostSignal(fr) {
+  if (!S.hostRun || !fr || fr.seat == null) return;
+  if (!rtcSigAccept('p' + fr.seat, fr.sid)) return;
+  var P = rtcPeers[fr.seat];
+  if (!P) { rtcHostEnsurePeers(); P = rtcPeers[fr.seat]; if (!P) return; }
+  if (fr.kind === 'answer' && fr.sdp) {
+    P.gotAnswer = true;
+    P.pc.setRemoteDescription(fr.sdp).then(function () { rtcFlushIce(P); }).catch(function () {});
+  } else if (fr.kind === 'ice' && fr.candidate) {
+    rtcAddIce(P, fr.candidate);
+  }
+}
+function rtcHostEnsurePeers() {
+  if (!S.hostRun || !L.room) return;
+  if (typeof RTCPeerConnection === 'undefined') return;
+  for (var i = 0; i < L.room.players.length; i++) {
+    var p = L.room.players[i];
+    if (p.type === 'human' && !p.local && !p.hostSeat && !rtcPeers[p.seat] && Date.now() >= (rtcPeerWait[p.seat] || 0)) rtcHostCreatePeer(p.seat);
+  }
+}
+function rtcHostCreatePeer(seat) {
+  var pc = null;
+  try { pc = new RTCPeerConnection(RTC_ICE); } catch (e) { return; }
+  var P = { pc: pc, seat: seat, pendingIce: [], gotAnswer: false, retries: 0, lastOfferAt: 0, statsAt: 0, tele: null };
+  rtcPeers[seat] = P;
+  // Bloop's channel pair, verbatim configuration (forensics §2.3):
+  // control reliable+ordered, input fire-and-forget.
+  P.input = pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
+  P.control = pc.createDataChannel('control', { ordered: true });
+  P.input.onmessage = function (ev) { rtcHostPad(seat, ev.data); };
+  P.control.onmessage = function (ev) { rtcHostControl(seat, ev.data); };
+  pc.onicecandidate = function (ev) { if (ev.candidate) rtcSignal({ kind: 'ice', candidate: rtcCandJson(ev.candidate), to: seat }); };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      // Not a disconnect and not an error the player can see: the
+      // seat's inputs simply keep riding the relay. A failed pair
+      // backs off before one recreation attempt, so two hostile
+      // NATs cost a few signal frames a minute, never a stall.
+      try { pc.close(); } catch (e) {}
+      if (rtcPeers[seat] === P) delete rtcPeers[seat];
+      rtcPeerWait[seat] = Date.now() + 15000;
+    }
+  };
+  rtcHostOffer(P);
+}
+function rtcHostOffer(P) {
+  P.lastOfferAt = Date.now();
+  if (!P.pc || P.pc.signalingState === 'closed') return;
+  P.pc.createOffer().then(function (off) { return P.pc.setLocalDescription(off); }).then(function () {
+    if (P.pc.localDescription) rtcSignal({ kind: 'offer', sdp: rtcCandJson(P.pc.localDescription), to: P.seat });
+  }).catch(function () {});
+}
+function rtcHostPad(seat, data) {
+  if (!S.hostRun || !L.room) return;
+  var m = null; try { m = JSON.parse(data); } catch (e) { return; }
+  if (!m || !m.pad) return;
+  if (hrApplyOne(seat, { action: 'pad', pad: m.pad, seq: m.seq })) localApply();
+}
+function rtcHostControl(seat, data) {
+  if (!S.hostRun || !L.room) return;
+  var m = null; try { m = JSON.parse(data); } catch (e) { return; }
+  if (!m || !m.body || !m.body.action) return;
+  if (hrApplyOne(seat, m.body)) localApply();
+}
+function rtcHostService() {
+  if (!S.hostRun) return;
+  rtcHostEnsurePeers();
+  var t = Date.now();
+  for (var seat in rtcPeers) {
+    var P = rtcPeers[seat]; if (!P) continue;
+    // An offer the polls may have eaten (a drained signal queue is
+    // destructive): re-offer a few times, then let the relay be
+    // the answer for this seat — silently, by design.
+    if (!P.gotAnswer && P.lastOfferAt && t - P.lastOfferAt > 3000 && P.retries < 3) { P.retries++; rtcHostOffer(P); }
+    if (P.pc.connectionState === 'connected' && t - (P.statsAt || 0) > 5000) {
+      P.statsAt = t;
+      rtcReadStats(P);
+    }
+  }
+}
+function rtcReadStats(P) {
+  if (!P.pc.getStats) return;
+  P.pc.getStats().then(function (stats) {
+    var pair = null; var locals = {};
+    stats.forEach(function (r) {
+      if (r.type === 'local-candidate') locals[r.id] = r;
+      if (r.type === 'candidate-pair' && typeof r.currentRoundTripTime === 'number' && (r.state === 'succeeded' || r.nominated)) { if (!pair || r.state === 'succeeded') pair = r; }
+    });
+    if (!pair) return;
+    var lc = locals[pair.localCandidateId];
+    var ctype = lc ? (lc.candidateType || '') : '';
+    P.tele = { relay: ctype === 'relay', rtt: Math.round(pair.currentRoundTripTime * 1000) };
+  }).catch(function () {});
+}
+// Compact per-player path readout for the host's meter line:
+// "BanXa: trực tiếp 12ms" when the peer is direct, "BanXa: qua máy
+// chủ" while a seat's inputs still ride the relay. No new panels.
+function rtcTeleText() {
+  var parts = [];
+  if (!S.view || !S.view.players) return '';
+  for (var i = 0; i < S.view.players.length; i++) {
+    var p = S.view.players[i];
+    if (p.type !== 'human' || p.local || p.hostSeat) continue;
+    var P = rtcPeers[p.seat];
+    if (P && P.tele && !P.tele.relay) parts.push(p.name + ': trực tiếp ' + P.tele.rtt + 'ms');
+    else if (P && P.tele && P.tele.relay) parts.push(p.name + ': qua máy chủ');
+    else if (P && P.pc.connectionState === 'connected') parts.push(p.name + ': trực tiếp');
+    else parts.push(p.name + ': qua máy chủ');
+  }
+  return parts.length ? ' · ' + parts.join(' · ') : '';
+}
+function rtcHostCloseAll() {
+  for (var seat in rtcPeers) { var P = rtcPeers[seat]; if (P && P.pc) { try { P.pc.close(); } catch (e) {} } }
+  rtcPeers = {};
+  rtcPeerWait = {};
+}
+// --- player side -----------------------------------------------------
+function rtcPlayerSignal(fr) {
+  if (!fr) return;
+  if (!rtcSigAccept('host', fr.sid)) return;
+  if (fr.kind === 'ice') { if (rtcMe) rtcAddIce(rtcMe, fr.candidate); return; }
+  if (fr.kind !== 'offer' || !fr.sdp) return;
+  if (typeof RTCPeerConnection === 'undefined') return;
+  // A fresh offer always wins: it means the host (re)started the
+  // runner or is retrying a pair that never answered.
+  if (rtcMe && rtcMe.pc) { try { rtcMe.pc.close(); } catch (e) {} rtcMe = null; }
+  var pc = null;
+  try { pc = new RTCPeerConnection(RTC_ICE); } catch (e) { return; }
+  var P = { pc: pc, input: null, control: null, pendingIce: [] };
+  rtcMe = P;
+  pc.ondatachannel = function (ev) {
+    if (ev.channel.label === 'input') P.input = ev.channel;
+    else if (ev.channel.label === 'control') P.control = ev.channel;
+  };
+  pc.onicecandidate = function (ev) { if (ev.candidate) rtcSignal({ kind: 'ice', candidate: rtcCandJson(ev.candidate) }); };
+  pc.setRemoteDescription(fr.sdp).then(function () {
+    rtcFlushIce(P);
+    return pc.createAnswer();
+  }).then(function (ans) { return pc.setLocalDescription(ans); }).then(function () {
+    if (pc.localDescription) rtcSignal({ kind: 'answer', sdp: rtcCandJson(pc.localDescription) });
+  }).catch(function () {});
+}
+function rtcPlayerClose() {
+  if (rtcMe && rtcMe.pc) { try { rtcMe.pc.close(); } catch (e) {} }
+  rtcMe = null;
+}
+// Send one discrete game action over the direct control channel.
+// Returns false — and the caller falls back to the relay — whenever
+// the channel is not provably open. Membership actions NEVER take
+// this lane: leaving the room and the display preference live on
+// the server room, not in the host's mirror.
+function rtcControlSend(body) {
+  if (!rtcMe || !rtcMe.control || rtcMe.control.readyState !== 'open') return false;
+  if (!rtcMe.pc || rtcMe.pc.connectionState !== 'connected') return false;
+  if (!body || !body.action) return false;
+  if (body.action === 'leave' || body.action === 'closeRoom' || body.action === 'setPref') return false;
+  try { rtcMe.control.send(JSON.stringify({ body: body })); return true; } catch (e) { return false; }
 }
 function localMirror() {
   var E = window.__NP_ENGINE; var v = S.view; if (!E || !v) return null;
@@ -1835,6 +2118,7 @@ function localStop() {
   if (L.hrTimer) { clearInterval(L.hrTimer); L.hrTimer = null; }
   L.active = false; S.localActive = false; L.room = null;
   S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = '';
+  rtcHostCloseAll(); L.rtcSeqMap = null; // Round 88B: peers belong to the match that just ended
   // A local game just ended: this is the exact moment a stale tab
   // must catch a newer build, before the next game starts.
   versionCheck();
@@ -1901,6 +2185,12 @@ function act(body, cb) {
     });
     return;
   }
+  // Round 88B: a remote player's discrete game verbs ride the
+  // direct WebRTC 'control' channel while it is open (ordered +
+  // reliable — a move, vote or answer must never be lost). The
+  // view still arrives by push exactly as it does for a relayed
+  // action, and any send failure falls through to the relay below.
+  if (S.role === 'player' && rtcControlSend(body)) { if (cb) cb({ ok: true }); return; }
   body.role = S.role; body.token = S.token;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
@@ -1916,6 +2206,10 @@ function act(body, cb) {
 // errors ('Bài không hợp lệ.'). Errors only toast, and the player's
 // card selection (S.tlSel) survives the rejection untouched.
 function tlSend(body) {
+  // Round 88B: Tiến Lên plays ride the direct control channel too
+  // (see act) — a rejected play still just leaves the state
+  // unchanged, exactly as a relayed one does in a host-run room.
+  if (rtcControlSend(body)) return;
   body.role = S.role; body.token = S.token;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
@@ -2041,6 +2335,11 @@ function wsEnsure() {
       // Round 86: relayed remote inputs for the match THIS page
       // runs (host-run). Ids dedupe them against the HTTP pull lane.
       if (S.hostRun) hrApplyItems(msg.items);
+    } else if (msg.type === 'rtc') {
+      // Round 88B: a WebRTC signaling frame on the instant lane
+      // (the same frame is also queued server-side — the sid
+      // dedupe in rtcHostSignal/rtcPlayerSignal applies it once).
+      if (S.role === 'host') rtcHostSignal(msg); else rtcPlayerSignal(msg);
     } else if (msg.type === 'pong') {
       if (msg.t) { S._rttH = S._rttH || []; S._rttH.push(Date.now() - msg.t); if (S._rttH.length > 10) S._rttH.shift(); }
     } else if (msg.type === 'error' && msg.error) {
@@ -5669,6 +5968,9 @@ function patchPositions(v) {
       var gItems = [];
       for (var gSeat in g.gatesMap) { var gm = g.gatesMap[gSeat]; var gp2 = playerOf(v, +gSeat); gItems.push({ id: gSeat, x: gm.x, y: gm.y, vx: 0, vy: 0, color: gp2 ? gp2.color : 0, n: g.gatesDone ? (g.gatesDone[gSeat] || 0) : 0 }); }
       syncDyn(gItems, 'agate-', 'agate', function (n, it) { n.style.borderColor = (it.n >= 7) ? '#FFD23E' : COLORS[it.color]; n.innerHTML = '<span id="agateN-' + it.id + '" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)"></span>'; });
+      // Round 88B: the capture zone under each gate, sized exactly
+      // FLY_GATE_R — what banks the gate is now what the player sees.
+      syncDyn(gItems, 'agatezone-', 'agatezone', function (n, it) { var hx = COLORS[it.color] || '#FFFFFF'; var rr = parseInt(hx.slice(1, 3), 16), gg = parseInt(hx.slice(3, 5), 16), bq = parseInt(hx.slice(5, 7), 16); n.style.background = 'rgba(' + rr + ',' + gg + ',' + bq + ',0.10)'; n.style.borderColor = 'rgba(' + rr + ',' + gg + ',' + bq + ',0.55)'; });
       for (var gSeat2 in g.gatesMap) setT(el('agateN-' + gSeat2), '' + ((g.gatesDone ? (g.gatesDone[gSeat2] || 0) : 0) + 1));
     }
   }
@@ -6007,7 +6309,7 @@ function tick() {
       var rttM = medM(S._rttH), gapM = pctOf(gapHistM, 0.9) || medM(gapHistM);
       var hN = 0, hW = 0;
       if (S._hitch) { var cutH = Date.now() - 10000; S._hitch = S._hitch.filter(function (h) { return h.t > cutH; }); hN = S._hitch.length; for (var hi = 0; hi < hN; hi++) if (S._hitch[hi].d > hW) hW = S._hitch[hi].d; }
-      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' : ' · TẠI CHỖ — không qua mạng') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
+      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' + rtcTeleText() : ' · TẠI CHỖ — không qua mạng') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       nmEl.style.display = '';
     }
@@ -6737,6 +7039,7 @@ function saveSession() {
 }
 function clearSession() {
   wsDrop();
+  rtcPlayerClose(); // Round 88B: the direct peer belongs to the session that just ended
   try { sessionStorage.removeItem('np_session'); } catch (e) {}
   S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; S.mixRoom = false; render();
 }
@@ -7537,13 +7840,29 @@ function sendPad() {
   }
   if (!S.code || S.role !== 'player') return;
   paintDiscs();
+  // Round 88B: every pad send on EVERY lane stamps the same
+  // per-player monotonic seq, and the direct WebRTC 'input'
+  // channel is preferred while it is open (unreliable + unordered
+  // by design — snapshots, not events; the host's seq guard drops
+  // anything that is not newer than the last applied state, so
+  // lanes can overlap without double-applying or rewinding). The
+  // counter persists across reloads of this tab: a fresh counter
+  // restarting at 1 would be judged stale by a host that already
+  // applied seq 500 from before the reload.
+  if (S.padSeq == null) { try { S.padSeq = +(sessionStorage.getItem('np_padseq') || 0) || 0; } catch (e) { S.padSeq = 0; } }
+  S.padSeq += 1;
+  try { sessionStorage.setItem('np_padseq', '' + S.padSeq); } catch (e) {}
+  var pseq = S.padSeq;
+  if (rtcMe && rtcMe.input && rtcMe.input.readyState === 'open') {
+    try { rtcMe.input.send(JSON.stringify({ seq: pseq, pad: S.padState })); padHttpDrop('me'); return; } catch (e) {}
+  }
   // The live channel carries pad snapshots with no HTTP round trip per
   // press; the HTTP send (tiny-ack path) remains the exact fallback
   // whenever the socket is down, stale (SMOOTH5), or a send throws.
   if (wsOpen() && !wsStale()) {
-    try { wsConn.send(JSON.stringify({ action: 'pad', pad: S.padState })); padHttpDrop('me'); return; } catch (e) {}
+    try { wsConn.send(JSON.stringify({ action: 'pad', pad: S.padState, seq: pseq })); padHttpDrop('me'); return; } catch (e) {}
   }
-  padHttpSend('me', '/api/rooms/' + S.code + '/action', { role: 'player', token: S.token, action: 'pad' }, S.padState);
+  padHttpSend('me', '/api/rooms/' + S.code + '/action', { role: 'player', token: S.token, action: 'pad', seq: pseq }, S.padState);
 }
 function padBitHeld(bit) {
   for (var k in S.padPointers) if (S.padPointers[k] === bit) return true;

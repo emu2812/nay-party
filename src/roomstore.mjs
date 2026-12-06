@@ -72,6 +72,27 @@ export class RoomStore {
       } catch (e) { /* a lost view push self-heals on the next one */ }
       return new Response(null, { status: 200 });
     }
+    if (path === '/hrsignal' && request.method === 'POST') {
+      // Round 88B: instant WebRTC signal delivery for the HTTP
+      // lane — the worker validated the sender and queued a copy
+      // already; this is only the fast path to the target's live
+      // sockets. Identity of the TARGET is just an address (the
+      // host, or one seat); a frame with nowhere to go is dropped
+      // silently because the queued copy still delivers.
+      try {
+        const data = await request.json().catch(() => null);
+        if (data && data.frame && typeof data.frame === 'object') {
+          const msg = JSON.stringify(data.frame);
+          for (const ws of this._sockets()) {
+            try {
+              const att = ws.deserializeAttachment() || {};
+              if (data.target === 'host' ? att.role === 'host' : (att.role === 'player' && att.seat === data.target)) ws.send(msg);
+            } catch (e) { /* one dead socket must not affect the others */ }
+          }
+        }
+      } catch (e) { /* signaling fast path must never fail the caller */ }
+      return new Response(null, { status: 200 });
+    }
     if (path === '/hrstate' && request.method === 'GET') {
       // Round 86: the worker's /state handler asks for a seat's
       // relayed host-run view (its HTTP fallback lane). Identity was
@@ -310,6 +331,41 @@ export class RoomStore {
           await this._saveIfChanged(loaded);
           this._broadcast(room);
           await this._syncAlarm(room);
+        }
+        return;
+      }
+      // Round 88B: WebRTC signaling frames ride this socket too
+      // (Bloop's model: the signaling channel is otherwise idle).
+      // A frame is forwarded to its addressee's sockets at once
+      // AND queued on the room record, so the recipient's poll
+      // lane (hrPull for the host, /state `_sig` for a player)
+      // still delivers it if the instant forward found no socket;
+      // receivers dedupe by sid. The sender's seat is stamped from
+      // the socket attachment — a frame never names its own seat.
+      // Signaling is not a game input: it never enters the relay
+      // queue and never dispatches.
+      if (body.type === 'rtc' && (body.kind === 'offer' || body.kind === 'answer' || body.kind === 'ice')) {
+        const frame = { type: 'rtc', kind: body.kind, sid: Number.isInteger(body.sid) ? body.sid : 0 };
+        if (typeof body.sdp === 'string' || (body.sdp && typeof body.sdp === 'object')) frame.sdp = body.sdp;
+        if (body.candidate && typeof body.candidate === 'object') frame.candidate = body.candidate;
+        let target = null;
+        if (att.role === 'host') {
+          const to = parseInt(body.to, 10);
+          if (Number.isInteger(to)) target = to;
+        } else {
+          frame.seat = att.seat;
+          target = 'host';
+        }
+        if (target !== null) {
+          sigPush(room, target, frame);
+          await this._saveIfChanged(loaded);
+          const msg = JSON.stringify(frame);
+          for (const s2 of this._sockets()) {
+            try {
+              const a2 = s2.deserializeAttachment() || {};
+              if (target === 'host' ? a2.role === 'host' : (a2.role === 'player' && a2.seat === target)) s2.send(msg);
+            } catch (e) { /* one dead socket must not affect the others */ }
+          }
         }
         return;
       }

@@ -108,18 +108,36 @@ export default {
         // host's own buildView on the host's clock, and re-stamping
         // it here would corrupt every mover anchor inside it.
         if (hrReap(room)) await saveRoom(env, room);
+        // Round 88B: a host-run player's pending WebRTC signals
+        // (the host's offer/ICE) piggyback on their state polls as
+        // _sig — the guaranteed delivery lane when the player's
+        // socket missed the instant forward. With nothing pending
+        // the relayed view is returned byte-verbatim as before.
+        let stateSig = null;
         if (room.hostRun && role !== 'host') {
+          const drained = sigDrain(room, seat);
+          if (drained.length) { stateSig = drained; await saveRoom(env, room); }
           try {
             const stub = roomStub(env, code);
             if (stub) {
               const r = await stub.fetch('https://room/hrstate?seat=' + seat);
-              if (r.ok) return new Response(await r.text(), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+              if (r.ok) {
+                const text = await r.text();
+                if (!stateSig) return new Response(text, { headers: { 'content-type': 'application/json; charset=utf-8' } });
+                try {
+                  const vw = JSON.parse(text);
+                  vw._sig = stateSig;
+                  return json(vw);
+                } catch (e) { return new Response(text, { headers: { 'content-type': 'application/json; charset=utf-8' } }); }
+              }
             }
           } catch (e) { /* fall through to the shell below */ }
         }
         advance(room);
         await saveRoom(env, room);
-        return json(buildView(room, role === 'host' ? 'host' : 'player', seat));
+        const stateView = buildView(room, role === 'host' ? 'host' : 'player', seat);
+        if (stateSig) stateView._sig = stateSig;
+        return json(stateView);
       }
 
       if (kind === 'ws' && request.method === 'GET') {
@@ -169,11 +187,52 @@ export default {
         }
         // Round 86: an action POST is a reap chance too.
         if (hrReap(room)) await saveRoom(env, room);
+        // Round 88B: WebRTC SIGNALING over the HTTP lane. An
+        // rtcSignal POST is not a game action and must never reach
+        // an engine or the input relay queue: the frame (SDP
+        // offer/answer or one ICE candidate, stamped with the
+        // sender's sid) joins the addressed signal queue — the
+        // guaranteed delivery lane — and is ALSO pushed to the
+        // target's live sockets through the Durable Object for
+        // zero-poll latency when both pages are socket-connected.
+        // Receivers dedupe by sid, so dual delivery is harmless.
+        // The player's seat is stamped HERE from the validated
+        // session, never taken from the frame.
+        if (body.action === 'rtcSignal' && body.frame && typeof body.frame === 'object'
+          && (body.frame.kind === 'offer' || body.frame.kind === 'answer' || body.frame.kind === 'ice')) {
+          const fr = { type: 'rtc', kind: body.frame.kind, sid: Number.isInteger(body.frame.sid) ? body.frame.sid : 0 };
+          if (typeof body.frame.sdp === 'string' && body.frame.sdp.length <= 16384) fr.sdp = body.frame.sdp;
+          else if (body.frame.sdp && typeof body.frame.sdp === 'object') fr.sdp = body.frame.sdp;
+          if (body.frame.candidate && typeof body.frame.candidate === 'object') fr.candidate = body.frame.candidate;
+          let target = null;
+          if (body.role === 'host') {
+            const to = parseInt(body.to, 10);
+            if (Number.isInteger(to) && room.players.some((p) => p.seat === to && p.type === 'human' && !p.local && !p.hostSeat)) { sigPush(room, to, fr); target = to; }
+          } else {
+            fr.seat = seat;
+            sigPush(room, 'host', fr);
+            target = 'host';
+          }
+          if (target !== null) {
+            await saveRoom(env, room);
+            try {
+              const stub = roomStub(env, code);
+              if (stub) await stub.fetch('https://room/hrsignal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target, frame: fr }) });
+            } catch (e) { /* the queued copy still delivers — the socket push is only the fast path */ }
+          }
+          return json({ ok: true });
+        }
         // Round 86: the host-run input PULL is read-only and must
         // bypass advance/dispatch entirely — it is the host page
         // asking for the relay queue, not a game action.
+        // Round 88B: the pull also drains the host's SIGNAL queue
+        // (WebRTC answers/ICE from players whose socket lane missed)
+        // — drained signals persist only when the drain is saved,
+        // which happens exactly when there was something to drain.
         if (body.role === 'host' && body.action === 'hrPull') {
-          return json({ ok: true, hostRun: !!room.hostRun, items: room._hrQueue || [], seq: room._hrSeq || 0 });
+          const sig = sigDrain(room, 'host');
+          if (sig.length) await saveRoom(env, room);
+          return json({ ok: true, hostRun: !!room.hostRun, items: room._hrQueue || [], seq: room._hrSeq || 0, sig });
         }
         advance(room);
         // Round 86: while a match is host-run, a PLAYER's action is
