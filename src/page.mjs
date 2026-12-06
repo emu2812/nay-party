@@ -423,7 +423,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .aslime.t-boss { width: 19.1%; margin: -9.55% 0 0 -9.55%; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/slime-boss.webp"); }
 .apad { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border: 2px dashed #F5CBA7; border-radius: 12px; background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; font-size: 26px; z-index: 1; pointer-events: none; }
 .apad.built { border-style: solid; border-color: #F39C12; background: rgba(0,0,0,.45); }
-.apadlv { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #FDEBD0; white-space: nowrap; }
+.apadlv { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #FDEBD0; white-space: nowrap; background: rgba(8,8,20,.68); padding: 0 5px; border-radius: 99px; }
 .aslime i { position: absolute; top: 32%; width: 5px; height: 7px; border-radius: 50%; background: #10331C; }
 .aslime i:first-child { left: 30%; } .aslime i:last-child { right: 30%; }
 .acrystal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; text-align: center; pointer-events: none; font-size: 44px; line-height: 1; }
@@ -658,7 +658,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
   background: repeating-linear-gradient(0deg, #A9711F 0 26px, #8A5518 26px 30px); border: 5px solid #5F3D0E; border-radius: 9px; }
 .agoal { position: absolute; z-index: 0; pointer-events: none; border: 3px dashed #3ED97E; border-radius: 10px;
   background: rgba(62,217,126,.14);
-  display: flex; align-items: center; justify-content: center; color: #8FF5B8; font-family: 'Baloo 2', cursive; font-weight: 800; letter-spacing: 2px; }
+  display: flex; align-items: center; justify-content: center; color: #0B3D21; font-family: 'Baloo 2', cursive; font-weight: 800; letter-spacing: 2px; }
 .awallseg { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px;
   background: #8A5A33; border: 2px solid #5B3A1E; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 2px, transparent 2px 14px); }
 .teambanner { background: #FFC93D; color: #4A2503; border-radius: 18px; padding: 14px 18px; margin: 10px 0;
@@ -773,7 +773,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .ablob .aname { bottom: calc(100% + 32px); }
 .achar .aname, .afrog .aname { bottom: 100%; margin-bottom: 1px; }
 .ablob .alives { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.ablob .admg { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; white-space: nowrap; }
+.ablob .admg { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; white-space: nowrap; background: rgba(8,8,20,.68); padding: 0 6px; border-radius: 99px; }
 .padwrap { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
 .acol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .udrow { display: flex; gap: 12px; }
