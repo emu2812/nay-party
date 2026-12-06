@@ -609,8 +609,26 @@ function padEdgeConsume(room) {
 // widens WHEN a press may arrive (up to 4 ticks early), never how
 // often the action itself repeats — every cooldown and state gate
 // keeps pacing exactly as before.
-function bufHit(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; return !!(pb && pb[bit] > 0); }
-function bufTake(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; if (pb) pb[bit] = 0; }
+// Round 88A: the buffer is now a FIFO QUEUE of presses per bit,
+// following Bloop's input-draining rule (edge inputs are consumed
+// at most one per slot per frame; surplus edges CARRY to the next
+// frame — never dropped, never doubled). Round 61's single stamp
+// overwrote itself, so two presses inside the window collapsed
+// into one action. Each queued press now carries its own TTL of
+// 20 ticks (1.25 s: covers ne-dan's full 15-tick jump gate — air
+// 10 + cooldown 15 — when pressed near the gate's start, and the
+// tail of longer gates like day-ra's 48-tick dash cooldown);
+// bufTake consumes the OLDEST press. The queue is capped at 8
+// pending presses per bit as a sanity bound (no human queues more
+// inside 1.25 s); past the cap the oldest press is dropped. Alias
+// bits feeding ONE verb (temple/soccer/frog jump = u|a|y) still
+// share the verb's slot: when the verb fires, one press is taken
+// from each alias bit, as in Round 61 — the carry guarantee is per
+// verb slot. Cooldowns and physics are unchanged.
+const PRESS_TTL_TICKS = 20, PRESS_QUEUE_CAP = 8;
+function bufHit(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; return !!(pb && pb[bit] && pb[bit].length > 0); }
+function bufTake(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; if (pb && pb[bit] && pb[bit].length) { pb[bit].shift(); if (!pb[bit].length) delete pb[bit]; } }
+function bufPush(pb, bit) { const q = pb[bit] || (pb[bit] = []); q.push(PRESS_TTL_TICKS); if (q.length > PRESS_QUEUE_CAP) q.shift(); }
 function advance(room) {
   playlistAutoStart(room);
   let guard = 0, stepped = 0;
@@ -1305,8 +1323,10 @@ function snapshotPad(room) {
   g.padPrev = snap;
   // Round 61: age the input buffer once per simulated tick (this
   // runs at the end of every simulate*Tick, inner catch-up loops
-  // included, so the 3-tick window is 3 real ticks everywhere).
-  if (g.pressBuf) for (const s2 in g.pressBuf) { const pb2 = g.pressBuf[s2]; for (const k2 in pb2) { pb2[k2] -= 1; if (pb2[k2] <= 0) delete pb2[k2]; } }
+  // included, so the window is real ticks everywhere).
+  // Round 88A: each queued press ages independently; expired
+  // presses fall out of the FIFO, live ones keep their order.
+  if (g.pressBuf) for (const s2 in g.pressBuf) { const pb2 = g.pressBuf[s2]; for (const k2 in pb2) { const q2 = pb2[k2]; if (!Array.isArray(q2)) { delete pb2[k2]; continue; } for (let i2 = q2.length - 1; i2 >= 0; i2--) { q2[i2] -= 1; if (q2[i2] <= 0) q2.splice(i2, 1); } if (!q2.length) delete pb2[k2]; } }
 }
 // Single-match ranking shared by the three games: most of `values` wins;
 // ties go to the earlier seat (stated rule, applied consistently).
@@ -7424,7 +7444,17 @@ function playerAction(room, player, body) {
     g.pad[seat] = np;
     if (!g.padEdge) g.padEdge = {};
     if (!g.padPhys) g.padPhys = {};
-    g.padPhys[seat] = np;
+    // Round 88A fix: padPhys must be a COPY of np, never the same
+    // object. padEdgeApply raises latched bits by mutating the
+    // stored pad; with both fields pointing at one object, the
+    // mutation also rewrote the "physical" state, so
+    // padEdgeConsume restored the bit to the LATCHED value — a
+    // tapped-and-released bit stayed stuck as a phantom held level
+    // in g.pad until the seat's next pad message (auto-rejump in
+    // dodge, stuck fire in the gun games). Found by the edge-carry
+    // audit: one tap produced a second jump 15 ticks later with an
+    // empty press queue.
+    g.padPhys[seat] = { u: np.u, d: np.d, l: np.l, r: np.r, a: np.a, b: np.b, x: np.x, y: np.y };
     const pe = g.padEdge[seat] || (g.padEdge[seat] = {});
     if (np.u && !prev.u) pe.u = 1;
     if (np.a && !prev.a) pe.a = 1;
@@ -7448,13 +7478,15 @@ function playerAction(room, player, body) {
     // press that lands a few ticks before the character can act
     // (still airborne, mid-swing, cooldown running) is remembered
     // instead of eaten by the one tick that saw it.
+    // Round 88A: stamps are queue pushes (see bufPush) — a second
+    // press inside the window no longer overwrites the first.
     if (!g.pressBuf) g.pressBuf = {};
     const pb = g.pressBuf[seat] || (g.pressBuf[seat] = {});
-    if (np.u && !prev.u) pb.u = 4;
-    if (np.a && !prev.a) pb.a = 4;
-    if (np.b && !prev.b) pb.b = 4;
-    if (np.x && !prev.x) pb.x = 4;
-    if (np.y && !prev.y) pb.y = 4;
+    if (np.u && !prev.u) bufPush(pb, 'u');
+    if (np.a && !prev.a) bufPush(pb, 'a');
+    if (np.b && !prev.b) bufPush(pb, 'b');
+    if (np.x && !prev.x) bufPush(pb, 'x');
+    if (np.y && !prev.y) bufPush(pb, 'y');
     padNudge(room, seat, prev, np, t);
     return null;
   }

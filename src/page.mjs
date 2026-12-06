@@ -674,6 +674,13 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .apillar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #4A3220; border: 4px solid #2A1A10; aspect-ratio: 1; z-index: 1; pointer-events: none; }
 /* FLAT: ringPulse removed — danger ring is a thicker solid border now. */
 .ablob { position: absolute; transform: translate(-50%, -50%); transition: left .18s linear, top .18s linear; text-align: center; z-index: 2; }
+/* Round 88A: the canvas mover layer — ONE canvas per field paints
+   every character mover (ablob/aplane/achar/afrog/sharedblob); the
+   DOM node stays as the state/bookkeeping twin but is not painted.
+   z-index 3 sits where achar/afrog already live; see ROUND88A_NOTES
+   for the two layering deltas this causes (bombs/blasts, fx). */
+.cvlay { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.cvhide { visibility: hidden !important; }
 /* Every frame-moved element gets its own compositor layer so the
    GPU moves it without repainting (Round 26 render diet). */
 .ablob, .aball, .ashell, .aring, .astar, .acrown, .acrate, .abomb, .aslime, .tgem, .ffly, .alaser { will-change: transform; }
@@ -4216,6 +4223,11 @@ function fxFlash(seat) {
 // the mover visibly grows/fades in at its new spot.
 function fxPop(node) {
   if (!node) return;
+  // Round 88A: a canvas-painted mover has no painted DOM visual to
+  // grow — record the pop on its raf entry and the canvas applies
+  // the same fade/grow over ~300 ms (see cvDrawMover).
+  var cvE = S.raf && S.raf[node.id];
+  if (cvE && cvE.cv && cvE._cvReady) { cvE._popAt = performance.now(); return; }
   var now = performance.now();
   if (node._popAt && now - node._popAt < 400) return;
   node._popAt = now;
@@ -4545,6 +4557,11 @@ function moverMode(node) {
 function writePos(e, rect) {
   var parent = e.el.parentElement;
   if (!parent) return;
+  // Round 88A: canvas-painted movers skip the DOM transform write
+  // entirely (that per-frame style write on dozens of nodes was the
+  // render cost); cvFlush paints them from e.x/e.y after the loop.
+  // Pose bookkeeping still runs — the canvas reads e._pose/e._face.
+  if (e.cv && e._cvReady) { poseTick(e); return; }
   // The field's size is cached across frames: measuring it forces
   // a synchronous layout of the whole page, and doing that inside
   // the frame loop (or at every mover spawn) is a steady tax on
@@ -4596,6 +4613,462 @@ function poseTick(e) {
       if (inner) inner.style.scale = face + ' 1';
     }
   }
+}
+// --- Round 88A: CANVAS MOVER LAYER + ADAPTIVE QUALITY GOVERNOR.
+// Bloop Party's client (forensics §3.3) draws the whole arena on ONE
+// canvas 2D and steps a measured quality governor down when draw
+// time breaks budget. We adopt both, scoped to the character movers:
+// every .ablob/.aplane/.achar/.afrog/#sharedblob is painted here
+// from the SAME sprite assets (mascot/frog/tank/plane webp files and
+// the stick/temple/shared-orb inline SVGs, rasterised once and
+// cached), with the same name/hearts/damage tags the DOM version
+// floats above the head. The DOM node remains as the mover's state
+// twin — patchPositions, poseTick, class toggles and text updates
+// keep working on it unchanged — but once its canvas descriptor is
+// ready the node is visibility:hidden and writePos stops writing
+// its transform: the per-frame cost of a mover becomes one
+// drawImage instead of a style recalc + composite of a DOM subtree.
+// Boards, HUD, panels, menus and every non-character mover (shells,
+// balls, bombs, crates, slimes, stars, crown) stay DOM, untouched.
+// If a 2d context cannot be created, cvOK() is false and nothing
+// changes at all — the DOM path is the automatic fallback.
+var CV = { ok: null, parents: [], svgCache: {}, scale: 1, win: [], refresh: 16.7, drawAvg: 0 };
+function cvOK() {
+  if (CV.ok !== null) return CV.ok;
+  CV.ok = false;
+  if (!RAF_OK) return CV.ok;
+  try {
+    var c = document.createElement('canvas');
+    CV.ok = !!(c && c.getContext && c.getContext('2d'));
+  } catch (err) { CV.ok = false; }
+  return CV.ok;
+}
+function cvKindOf(node) {
+  var id = node.id || '';
+  if (id === 'sharedblob') return 'shared';
+  if (id.indexOf('aplane-') === 0) return 'plane';
+  if (id.indexOf('achar-') === 0) return 'char';
+  if (id.indexOf('afrog-') === 0) return 'frog';
+  if (id.indexOf('ablob-') === 0) return 'blob';
+  return null;
+}
+function cvSeatOf(id) { var m = /-([0-9]+)$/.exec(id || ''); return m ? +m[1] : 0; }
+// Rasterise an inline SVG sprite once (at 3x its display size) and
+// cache it by its markup — stick figures re-rasterise only when the
+// pose markup actually changes (the cache key IS the markup).
+function cvRaster(svgEl, w, h) {
+  var key = svgEl.outerHTML;
+  var c = CV.svgCache[key];
+  if (c) return c;
+  c = CV.svgCache[key] = { ready: false, cv: null };
+  try {
+    var str = key;
+    if (str.indexOf('xmlns') < 0) str = str.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    var url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
+    var im = new Image();
+    im.onload = function () {
+      var oc = document.createElement('canvas');
+      oc.width = Math.max(1, Math.round(w * 3)); oc.height = Math.max(1, Math.round(h * 3));
+      var ox = oc.getContext('2d');
+      if (ox) { ox.drawImage(im, 0, 0, oc.width, oc.height); c.cv = oc; c.ready = true; }
+      URL.revokeObjectURL(url);
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); };
+    im.src = url;
+  } catch (err) { /* raster failed: the mover keeps its DOM paint */ }
+  return c;
+}
+function cvTextStyle(elm) {
+  // Snapshot the tag typography from the live node so the canvas
+  // tags match the DOM ones in every context (host stage, pfield,
+  // deskplay/onstage size variants are pure CSS — computed style
+  // already reflects them).
+  if (!elm) return null;
+  var cs = window.getComputedStyle ? getComputedStyle(elm) : null;
+  if (!cs) return null;
+  var r = elm.getBoundingClientRect();
+  return { font: cs.font, color: cs.color, bg: cs.backgroundColor, w: r.width, h: r.height, rad: parseFloat(cs.borderRadius) || 0, pl: parseFloat(cs.paddingLeft) || 0, pr: parseFloat(cs.paddingRight) || 0 };
+}
+function cvDescribe(e) {
+  var node = e.el, kind = e.cvKind;
+  var prevD = e.desc || null;
+  var d = e.desc = { kind: kind, sub: 'plain', img: null, raster: null, w: 0, h: 0, boxW: 0, boxH: 0, ready: false, rekey: null, prevRaster: prevD ? prevD.raster : null, prevImg: prevD ? prevD.img : null };
+  var nameEl = node.querySelector('.aname');
+  d.name = nameEl ? nameEl.textContent : '';
+  d.nameSt = cvTextStyle(nameEl);
+  var lvEl = node.querySelector('.alives');
+  d.livesEl = lvEl || null;
+  d.livesSt = cvTextStyle(lvEl);
+  if (kind === 'blob') {
+    var seat = cvSeatOf(node.id);
+    d.dmgEl = el('dmg-' + seat); d.dmgSt = cvTextStyle(d.dmgEl);
+    d.handEl = el('ahand-' + seat); d.handSt = cvTextStyle(d.handEl);
+    var fig = null, orb = null, big = null, img = null;
+    for (var i = 0; i < node.children.length; i++) {
+      var ch = node.children[i];
+      if (ch.id && ch.id.indexOf('fig-') === 0) fig = ch;
+      else if ((' ' + ch.className + ' ').indexOf(' orbwrap ') >= 0) orb = ch;
+      else if ((' ' + ch.className + ' ').indexOf(' bighead ') >= 0) big = ch;
+      else if (ch.tagName === 'IMG') img = ch;
+    }
+    if (fig && fig.querySelector('svg')) {
+      var fsvg = fig.querySelector('svg');
+      var fr = fsvg.getBoundingClientRect();
+      d.sub = 'stick'; d.figEl = fig; d.rekey = fig.dataset.pose || '';
+      d.w = fr.width || 95; d.h = fr.height || 95; d.boxW = d.w; d.boxH = d.h;
+      d.raster = cvRaster(fsvg, d.w, d.h);
+    } else if (orb) {
+      var timg = orb.querySelector('.tankimg');
+      d.barrelEl = orb.querySelector('.tankrot') || orb.querySelector('.abarrel');
+      if (timg) {
+        d.sub = 'tank'; d.img = timg;
+        var tr = timg.getBoundingClientRect();
+        d.w = tr.width || 62; d.h = tr.height || 62; d.boxW = d.w; d.boxH = d.h;
+      } else {
+        d.sub = 'defend'; d.img = orb.querySelector('img');
+        var dr = d.img ? d.img.getBoundingClientRect() : { width: 62, height: 62 };
+        d.w = dr.width || 62; d.h = dr.height || 62; d.boxW = d.w; d.boxH = d.h;
+      }
+    } else if (big) {
+      d.sub = 'soccer';
+      d.img = big.querySelector('img');
+      var body = big.querySelector('.bigheadbody');
+      d.shirt = body ? (body.style.background || '') : '';
+      var br = big.getBoundingClientRect();
+      d.boxW = br.width || 46; d.boxH = br.height || 54;
+      var hr = d.img ? d.img.getBoundingClientRect() : { width: 46, height: 46 };
+      d.w = hr.width || 46; d.h = hr.height || 46;
+    } else {
+      d.img = img || node.querySelector('img');
+      var pr = d.img ? d.img.getBoundingClientRect() : { width: 0, height: 0 };
+      d.w = pr.width || 62; d.h = pr.height || 62; d.boxW = d.w; d.boxH = d.h;
+    }
+  } else if (kind === 'char' || kind === 'shared') {
+    var svg = node.querySelector('svg');
+    if (svg) {
+      var sr = svg.getBoundingClientRect();
+      d.w = sr.width || (kind === 'char' ? 95 : 66); d.h = sr.height || (kind === 'char' ? 104 : 66);
+      d.boxW = d.w; d.boxH = d.h;
+      d.raster = cvRaster(svg, d.w, d.h);
+    }
+  } else if (kind === 'frog') {
+    var wrap = node.querySelector('.frogwrap');
+    d.img = node.querySelector('.frogimg');
+    var belly = node.querySelector('.frogbelly');
+    d.belly = belly ? (belly.style.background || '') : '';
+    d.rekey = node.dataset.st || '';
+    var wr = wrap ? wrap.getBoundingClientRect() : (d.img ? d.img.getBoundingClientRect() : { width: 46, height: 46 });
+    d.w = wr.width || 46; d.h = wr.height || 46; d.boxW = d.w; d.boxH = d.h;
+  } else if (kind === 'plane') {
+    var ic = node.querySelector('.aplaneIc');
+    d.icEl = ic || null;
+    d.img = ic ? ic.querySelector('img') : null;
+    var ir = d.img ? d.img.getBoundingClientRect() : { width: 57, height: 57 };
+    d.w = ir.width || 57; d.h = ir.height || 57;
+    d.boostEl = node.querySelector('.aboost i');
+  }
+  cvRefreshReady(e);
+}
+function cvRefreshReady(e) {
+  var d = e.desc; if (!d) return;
+  // Ready when the current sprite can be painted, or a previous
+  // sprite can stand in for it (pose/belly swaps never blink the
+  // mover), or there is no sprite at all (its img self-removed on
+  // error — the tags are the whole mover then).
+  var ready;
+  if (d.raster) ready = d.raster.ready || !!(d.prevRaster && d.prevRaster.ready);
+  else if (d.img) ready = !!(d.img.complete && d.img.naturalWidth > 0) || !!d.prevImg;
+  else ready = true;
+  d.ready = ready;
+  if (ready && !e._cvReady) {
+    e._cvReady = true;
+    e.el.classList.add('cvhide');
+  }
+}
+function cvAttach(e) {
+  var kind = cvKindOf(e.el);
+  if (!kind || !cvOK()) { e.cv = false; return; }
+  e.cv = true; e.cvKind = kind; e.cvZ = kind === 'plane' ? 5 : (kind === 'char' || kind === 'frog') ? 3 : 2;
+  e.cvSeq = CV.seq = (CV.seq || 0) + 1;
+  try { cvDescribe(e); } catch (err) { e.cv = false; e.desc = null; }
+}
+function cvRR(ctx, x, y, w, h, r) {
+  r = Math.min(r || 0, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function cvParseRot(elm) {
+  if (!elm) return 0;
+  var t = elm.style.transform || '';
+  var i = t.indexOf('rotate(');
+  if (i < 0) return 0;
+  var v = parseFloat(t.slice(i + 7));
+  return isFinite(v) ? v : 0;
+}
+// The pose classes' transform targets (page CSS, .ablob.pose-* /
+// .achar.pose-*): the canvas lerps toward them with a ~70 ms time
+// constant, standing in for the CSS transitions the DOM sprite had.
+function cvPoseTarget(pose) {
+  if (pose === 'r1') return { r: -7, sx: 1, sy: 1, ty: -2 };
+  if (pose === 'r2') return { r: 7, sx: 1, sy: 1, ty: 1 };
+  if (pose === 'air') return { r: 0, sx: 0.9, sy: 1.12, ty: 0 };
+  if (pose === 'fall') return { r: 0, sx: 1.08, sy: 0.92, ty: 0 };
+  if (pose === 'dash') return { r: 0, sx: 1.2, sy: 0.82, ty: 0 };
+  return { r: 0, sx: 1, sy: 1, ty: 0 };
+}
+function cvApplyPose(ctx, e, dt, isAir, isOut) {
+  // CSS composition on the sprite: the facing scale property
+  // applies first, then the transform list — and the .air rule
+  // (doubled-class specificity) beats .out, which beats .pose-*.
+  if (e._face) ctx.scale(e._face, 1);
+  if (isAir) { ctx.translate(0, -26); ctx.scale(1.1, 1.1); return; }
+  if (isOut) { ctx.rotate(-0.2793); ctx.scale(0.45, 0.45); return; }
+  var tg = cvPoseTarget(e._pose || '');
+  var pv = e._pv || (e._pv = { r: 0, sx: 1, sy: 1, ty: 0 });
+  var kk = 1 - Math.exp(-(dt || 16) / 70);
+  pv.r += (tg.r - pv.r) * kk; pv.sx += (tg.sx - pv.sx) * kk; pv.sy += (tg.sy - pv.sy) * kk; pv.ty += (tg.ty - pv.ty) * kk;
+  ctx.translate(0, pv.ty); ctx.rotate(pv.r * 0.0174533); ctx.scale(pv.sx, pv.sy);
+}
+function cvTag(ctx, cx, yEdge, text, st, topDown) {
+  if (!text || !st) return;
+  ctx.font = st.font;
+  var tw = ctx.measureText(text).width;
+  var w = Math.max(st.w || 0, tw + (st.pl || 0) + (st.pr || 0));
+  var h = st.h || 20;
+  var x = cx - w / 2, y = topDown ? yEdge : yEdge - h;
+  if (st.bg && st.bg !== 'transparent' && st.bg !== 'rgba(0, 0, 0, 0)') {
+    cvRR(ctx, x, y, w, h, Math.min(st.rad || 0, h / 2));
+    ctx.fillStyle = st.bg; ctx.fill();
+  }
+  ctx.fillStyle = st.color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, y + h / 2 + 1);
+}
+function cvDrawMover(ctx, e, rect, dt) {
+  var d = e.desc; if (!d) return;
+  var node = e.el;
+  var p = famPct(e.fam, e.x, e.y);
+  var cx = p[0] / 100 * rect.width, cy = p[1] / 100 * rect.height;
+  var op = parseFloat(node.style.opacity); if (!(op >= 0)) op = 1;
+  var popA = 1, popS = 1;
+  if (e._popAt) {
+    var pq = (performance.now() - e._popAt) / 300;
+    if (pq >= 1) e._popAt = 0;
+    else { popA = pq; if (d.kind === 'char' || d.kind === 'shared' || (d.kind === 'blob' && d.sub !== 'tank')) popS = 0.3 + 0.7 * pq; }
+  }
+  var isAir = node.classList.contains('air'), isOut = node.classList.contains('out');
+  var spr = null;
+  if (d.raster) spr = d.raster.ready ? d.raster.cv : (d.prevRaster ? d.prevRaster.cv : null);
+  else if (d.img) spr = (d.img.complete && d.img.naturalWidth > 0) ? d.img : d.prevImg;
+  ctx.save();
+  ctx.globalAlpha = op * popA;
+  // Airborne ground shadow (the .ablob.air ::after ellipse).
+  if (isAir && d.kind === 'blob') {
+    ctx.fillStyle = 'rgba(0,0,0,.48)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + d.boxH / 2 - 1, 24, 5, 0, 0, 6.2832); ctx.fill();
+  }
+  // ---- sprite ----
+  ctx.save();
+  if (isOut) ctx.globalAlpha = op * popA * 0.35;
+  if (d.sub === 'tank') {
+    // Wrapper rotate(facing) composed with the sprite's own CSS
+    // rotate(90deg): one rotation of facing+90 around the centre.
+    ctx.translate(cx, cy);
+    ctx.rotate((cvParseRot(d.barrelEl) + 90) * 0.0174533);
+    if (spr) ctx.drawImage(spr, -d.w / 2, -d.h / 2, d.w, d.h);
+  } else if (d.kind === 'plane') {
+    // .aplaneIc rotation (heading, kept on the twin as _hd) composed
+    // with the sprite's CSS rotate(45deg).
+    ctx.translate(cx, cy);
+    ctx.rotate(((d.icEl && d.icEl._hd ? d.icEl._hd : 0) + 45) * 0.0174533);
+    if (spr) ctx.drawImage(spr, -d.w / 2, -d.h / 2, d.w, d.h);
+  } else if (d.sub === 'soccer') {
+    // Shirt body first (never posed), then the head with the pose.
+    ctx.translate(cx, cy);
+    cvRR(ctx, -d.boxW / 2 + 9, d.boxH / 2 - 13, 28, 13, 5);
+    ctx.fillStyle = d.shirt || '#3FA9F5'; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.save();
+    ctx.translate(0, -d.boxH / 2 + d.h / 2); // the head's own centre
+    cvApplyPose(ctx, e, dt, isAir, isOut);
+    if (popS !== 1) ctx.scale(popS, popS);
+    if (spr) ctx.drawImage(spr, -d.w / 2, -d.h / 2, d.w, d.h);
+    ctx.restore();
+  } else {
+    ctx.translate(cx, cy);
+    if (d.kind === 'blob' || d.kind === 'char' || d.kind === 'shared') cvApplyPose(ctx, e, dt, isAir, isOut);
+    if (popS !== 1) ctx.scale(popS, popS);
+    if (spr) ctx.drawImage(spr, -d.w / 2, -d.h / 2, d.w, d.h);
+  }
+  ctx.restore();
+  // ---- sprite extras (unposed frame) ----
+  if (d.sub === 'defend' && d.barrelEl) {
+    ctx.save();
+    ctx.globalAlpha = op * popA;
+    ctx.translate(cx, cy);
+    ctx.rotate(cvParseRot(d.barrelEl) * 0.0174533);
+    cvRR(ctx, 0, -5.5, 42, 11, 4);
+    ctx.fillStyle = '#FFC93D'; ctx.fill();
+    ctx.restore();
+  }
+  if (d.kind === 'frog' && d.belly) {
+    ctx.save();
+    ctx.globalAlpha = op * popA;
+    ctx.beginPath(); ctx.ellipse(cx, cy + d.h * 0.325, d.w * 0.18, d.h * 0.135, 0, 0, 6.2832);
+    ctx.fillStyle = d.belly; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+    ctx.restore();
+  }
+  if (d.kind === 'plane' && d.boostEl) {
+    var bw = parseFloat(d.boostEl.style.width) || 0;
+    ctx.save();
+    ctx.globalAlpha = op * popA;
+    cvRR(ctx, cx - 16, cy + 30, 32, 5, 2.5);
+    ctx.fillStyle = 'rgba(11,14,26,.45)'; ctx.fill();
+    if (bw > 0) { cvRR(ctx, cx - 16, cy + 30, 32 * Math.min(100, bw) / 100, 5, 2.5); ctx.fillStyle = '#FFC93D'; ctx.fill(); }
+    ctx.restore();
+  }
+  // ---- tags above the head (Round 78 stack: damage closest to the
+  // sprite, hearts above it, name on top; temple/frog names sit
+  // directly on the sprite's top edge) ----
+  ctx.globalAlpha = op * popA;
+  if (d.kind === 'plane') {
+    cvTag(ctx, cx, cy + 27, d.name, d.nameSt, true);
+  } else if (d.kind === 'char' || d.kind === 'frog') {
+    cvTag(ctx, cx, cy - d.boxH / 2 - 1, d.name, d.nameSt, false);
+  } else {
+    cvTag(ctx, cx, cy - d.boxH / 2 - 32, d.name, d.nameSt, false);
+    if (d.livesEl && d.livesEl.textContent) cvTag(ctx, cx, cy - d.boxH / 2 - 16, d.livesEl.textContent, d.livesSt, false);
+    if (d.dmgEl && d.dmgEl.textContent) {
+      var dst = d.dmgSt;
+      if (dst && d.dmgEl.style.color) dst = { font: dst.font, color: d.dmgEl.style.color, bg: dst.bg, w: 0, h: dst.h, rad: dst.rad, pl: dst.pl, pr: dst.pr };
+      cvTag(ctx, cx, cy - d.boxH / 2 - 1, d.dmgEl.textContent, dst, false);
+    }
+    if (d.handEl && d.handEl.textContent && d.handSt) {
+      ctx.save();
+      var hop = parseFloat(d.handEl.style.opacity); if (!(hop >= 0)) hop = 1;
+      ctx.globalAlpha = op * popA * hop;
+      ctx.translate(cx - d.boxW / 2 + d.boxW * 0.62, cy - d.boxH / 2 + d.boxH * 0.34);
+      if ((d.handEl.style.transform || '').indexOf('-1') >= 0) ctx.scale(-1, 1);
+      ctx.font = d.handSt.font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(d.handEl.textContent, 0, 11);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+// The canvas bleeds past the field edges so name pills of movers
+// standing on the top/side rows paint over the stage border,
+// exactly where the DOM tags floated (overflow visible). Ancestor
+// clipping (the stage's rounded frame) bounds it the same way it
+// bounded the DOM tags.
+var CV_BLEED_X = 36, CV_BLEED_TOP = 76, CV_BLEED_BOT = 36;
+function cvParentEntry(parent) {
+  for (var i = 0; i < CV.parents.length; i++) if (CV.parents[i].parent === parent) return CV.parents[i];
+  var cnv = document.createElement('canvas');
+  cnv.className = 'cvlay';
+  cnv.style.left = (-CV_BLEED_X) + 'px';
+  cnv.style.top = (-CV_BLEED_TOP) + 'px';
+  try { if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative'; } catch (err) {}
+  parent.appendChild(cnv);
+  var ent = { parent: parent, canvas: cnv, ctx: cnv.getContext('2d'), rect: parent.getBoundingClientRect(), sw: '', sh: '' };
+  if (!ent.ctx) return null;
+  CV.parents.push(ent);
+  return ent;
+}
+function cvSizeCanvas(ent, rect) {
+  CV.dpr = Math.min(window.devicePixelRatio || 1, 2); // Bloop module 570: DPR capped at 2
+  var fullW = rect.width + CV_BLEED_X * 2, fullH = rect.height + CV_BLEED_TOP + CV_BLEED_BOT;
+  var needW = Math.max(1, Math.round(fullW * CV.dpr * CV.scale));
+  var needH = Math.max(1, Math.round(fullH * CV.dpr * CV.scale));
+  if (ent.canvas.width !== needW || ent.canvas.height !== needH) { ent.canvas.width = needW; ent.canvas.height = needH; }
+  var sw = fullW + 'px', sh = fullH + 'px';
+  if (ent.sw !== sw) { ent.sw = sw; ent.canvas.style.width = sw; }
+  if (ent.sh !== sh) { ent.sh = sh; ent.canvas.style.height = sh; }
+}
+// The quality governor — Bloop module 571's detector with their
+// exact constants: a frame is SLOW when its gap exceeds 25 ms AND
+// 1.6x the measured refresh interval; gaps >= 250 ms are ignored
+// (tab switches are not a quality signal); over a 60-frame window,
+// >= 45 slow frames AND an average canvas draw of >= 8 ms steps the
+// render scale down by x0.75 (floor 0.5). One addition on top of
+// Bloop (theirs only steps down within a session): a fully fast
+// window (<= 6 slow, draw < 4 ms) steps the scale back up one notch,
+// so a transient stall does not cost resolution for the whole match.
+function cvGovern(gap, drawMs, active) {
+  if (!active) return;
+  if (gap >= 250) return;
+  if (gap > 2 && gap < CV.refresh) CV.refresh = gap;
+  CV.win.push({ s: (gap > 25 && gap > 1.6 * CV.refresh) ? 1 : 0, d: drawMs });
+  if (CV.win.length < 60) return;
+  var slowN = 0, sum = 0;
+  for (var i = 0; i < 60; i++) { slowN += CV.win[i].s; sum += CV.win[i].d; }
+  CV.drawAvg = sum / 60;
+  CV.win.length = 0;
+  CV.refresh = 16.7; // re-measure next window (the min above tightens it)
+  if (slowN >= 45 && CV.drawAvg >= 8 && CV.scale > 0.5) CV.scale = Math.max(0.5, CV.scale * 0.75);
+  else if (slowN <= 6 && CV.drawAvg < 4 && CV.scale < 1) CV.scale = Math.min(1, CV.scale / 0.75);
+  S._cvScale = CV.scale;
+}
+function cvFlush(rawGap, dt) {
+  if (!CV.ok) return;
+  // Prune canvases whose field was rebuilt away.
+  for (var pi = CV.parents.length - 1; pi >= 0; pi--) if (!CV.parents[pi].parent.isConnected) CV.parents.splice(pi, 1);
+  var plist = [];
+  for (var id in S.raf) {
+    var e = S.raf[id];
+    if (!e.cv || !e.desc) continue;
+    // Sprite-content changes are announced by the patch layer on
+    // the twin (dataset.pose for the stick figure, dataset.st for
+    // the frog): re-describe and the raster cache does the rest.
+    try {
+      if (e.desc.sub === 'stick' && e.desc.figEl && (e.desc.figEl.dataset.pose || '') !== e.desc.rekey) cvDescribe(e);
+      else if (e.desc.kind === 'frog' && (e.el.dataset.st || '') !== e.desc.rekey) cvDescribe(e);
+      // The name pill can be zero-width at first describe (its text
+      // lands a render later): re-capture until it sticks, and follow
+      // later name changes. Without this the pill silently never
+      // appears for some movers (seen live on day-ra/dat-bom).
+      var nmEl = e.el.querySelector('.aname');
+      if (nmEl) {
+        if (!e.desc.name && nmEl.textContent) { e.desc.name = nmEl.textContent; var ns1 = cvTextStyle(nmEl); if (ns1) e.desc.nameSt = ns1; }
+        else if (e.desc.name && nmEl.textContent !== e.desc.name) { e.desc.name = nmEl.textContent; var nst2 = cvTextStyle(nmEl); if (nst2) e.desc.nameSt = nst2; }
+      }
+      cvRefreshReady(e);
+    } catch (err) {}
+    if (!e._cvReady) continue;
+    var parent = e.el.parentElement; if (!parent) continue;
+    var grp = null;
+    for (var gi = 0; gi < plist.length; gi++) if (plist[gi].parent === parent) { grp = plist[gi]; break; }
+    if (!grp) { grp = { parent: parent, list: [] }; plist.push(grp); }
+    grp.list.push(e);
+  }
+  if (!plist.length) { cvGovern(rawGap, 0, false); return; }
+  var t0 = performance.now();
+  var drawn = 0;
+  for (var g2 = 0; g2 < plist.length; g2++) {
+    var ent = cvParentEntry(plist[g2].parent);
+    if (!ent || !ent.ctx) continue;
+    var rect = (ent.parent.id === 'afield' && S.fieldRect) ? S.fieldRect : ent.rect;
+    if (!rect || !rect.width) { ent.rect = ent.parent.getBoundingClientRect(); rect = ent.rect; }
+    if (!rect || !rect.width) continue;
+    cvSizeCanvas(ent, rect);
+    var ctx = ent.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ent.canvas.width, ent.canvas.height);
+    var sc = CV.dpr * CV.scale;
+    ctx.setTransform(sc, 0, 0, sc, sc * CV_BLEED_X, sc * CV_BLEED_TOP);
+    var list = plist[g2].list;
+    list.sort(function (a, b) { return (a.cvZ - b.cvZ) || (a.cvSeq - b.cvSeq); });
+    for (var li = 0; li < list.length; li++) { cvDrawMover(ctx, list[li], rect, dt); drawn++; }
+  }
+  S._cvDrawn = drawn;
+  S._cvScale = CV.scale;
+  cvGovern(rawGap, performance.now() - t0, drawn > 0);
 }
 // --- SMOOTH4: client-side prediction for the viewer's OWN character.
 // A local keypress used to show on screen only after a full round
@@ -4698,6 +5171,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     var at0 = (S._anchorT || serverNow());
     var cls0 = ' ' + (node.className || '') + ' ';
     e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, px2: x, py2: y, atP2: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.min(Math.abs(vx), 0.6) : null, lastSpdY: vy ? Math.min(Math.abs(vy), 0.6) : null };
+    cvAttach(e); // Round 88A: decide canvas coverage once, at birth
     writePos(e);
     return;
   }
@@ -4835,6 +5309,17 @@ function moveEl(node, x, y, fam, vx, vy) {
 function rafLoop(ts) {
   requestAnimationFrame(rafLoop);
   var nowMs = typeof ts === 'number' ? ts : performance.now();
+  // Round 88A — ONE pipeline, Bloop's phase order (forensics §3.1):
+  // INPUT -> TICK -> DRAW -> OVERLAY, all inside this single rAF.
+  // INPUT: keyboard/disc events write the LK/S.padState levels the
+  // moment they land (event handlers, outside the frame); the local
+  // mirror and the host-run relay drain them in localTick below.
+  // TICK: localTick advances the in-page engine on this same clock.
+  // DRAW: the mover evaluation loop further down, then cvFlush
+  // paints the canvas mover layer. OVERLAY (meter, timer bars,
+  // countdown) deliberately stays in the 150 ms tick() — it is
+  // read-only UI text and has no business in the frame budget.
+  var rawGap = S.rafLast ? nowMs - S.rafLast : 16; // uncapped: the quality governor reads the true gap
   var dt = S.rafLast ? Math.min(100, nowMs - S.rafLast) : 16;
   S.rafLast = nowMs;
   // Round 22 — single clock: drive the local engine here, on the frame
@@ -5092,6 +5577,9 @@ function rafLoop(ts) {
     e.x = gx; e.y = gy;
     writePos(e, rect);
   }
+  // Round 88A — DRAW phase, second half: paint the canvas mover
+  // layer from the positions the evaluation above just settled.
+  cvFlush(rawGap, dt);
 }
 // Position + label sync for every arena-style game (blobs, cannonballs,
 // barrels, shells, slimes, stars, crown, paint grid, shared blob, crate,
