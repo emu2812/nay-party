@@ -186,3 +186,11 @@ Built exactly to the design above. Final web build (rig-verified): `f26aa97c7f`.
 - Full battery: local-test **699**, deep-drive **588–589 / 0 failures** (two runs; the count varies with match outcomes), discrim PASS, laser 21/21, chess 21/21, hostile 125/0, caro 34/34, oaq 27/27, hum 23/23, ctu 32/32, extracted page script `node --check` OK.
 - Rig browser proof `~/workspace/boottest/probe86.mjs`: **21 passed, 0 failed** (HTTP lane — the rig's fake DO has no WebSocket support). Day-ra: host-run engaged, the player's first relayed view arrived 456 ms after the start tap; a held remote pad first moved the blob on the host screen at 165 ms and travelled x 7.33 → 10.7; the player's own page showed their blob at 10.53; the player page received 25 distinct state updates in 3 s; a local keyboard seat's keydown became a rendered move on the host screen in 10 ms (in-page measure). Cờ Caro: the remote player's turn arrived through the relay and their stone landed on the host mirror board and in their own view with the same mark. Host vanish: closing the host page put the player on the aborted-results screen in 2,684 ms and settled the server room on results. Screenshots in `~/workspace/nay-party-shots/r86/` (host arena mid-match with the host-run netmeter label; the player's results screen after the vanish). 0 page errors throughout.
 - **Not proven here**: the WebSocket relay lane (needs the live deployment — the rig cannot carry it; it shares hrEnqueue/hrPrune and the same queue ids as the proven HTTP lane), and any real-machine/real-network timing. Rule-rejection feedback for remote players (e.g. an illegal-move toast) is not relayed back in this round — a rejected action simply does not change the state, same as a silent no-op; surfacing it is a possible follow-up.
+
+## Deploy (main agent, 2026-12-06)
+Reviewed: host-run proof screenshot viewed (netmeter "VAN CHAY TREN
+MAY NAY", remote player BanXa in arena); battery re-run independently
+— hostrun-check 39/39, local-test 699, deep-drive 588/0. Deployed
+build f26aa97c7f, commit 84354af. Live two-tab verification of the WS
+relay lane requested via cloud browser (the rig cannot prove WS);
+result recorded in the user report + MEMORY.
