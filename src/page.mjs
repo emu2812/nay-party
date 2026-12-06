@@ -3925,16 +3925,17 @@ function humBoardHTML(v, g, playSeat, legal, flip, small) {
   var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:rgba(255,255,255,.28);border-radius:14px\">';
   for (var ei = 0; ei < edges.length; ei++) h += '<line x1=\"' + X(edges[ei][0]) + '\" y1=\"' + Y(edges[ei][0]) + '\" x2=\"' + X(edges[ei][1]) + '\" y2=\"' + Y(edges[ei][1]) + '\" stroke=\"#101018\" stroke-width=\"2\"/>';
   if (g.lastMove) {
-    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
-    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    var lmR = pts[g.lastMove.to] === 2 ? 9.6 : 8.3;
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
   }
   for (var pt = 0; pt < 45; pt++) {
     var pc = pts[pt] || 0;
     var inner = '';
     if (tgts[pt]) { if (tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5\" fill=\"none\" stroke=\"#FF6B4A\" stroke-width=\"2.2\"/><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"2.2\" fill=\"#FF6B4A\"/>'; else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"4\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>'; }
-    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
-    if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"800\" fill=\"#1A1A1A\">L</text>';
-    else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"10\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.5\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"800\" fill=\"#111111\">H</text>';
+    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (pc === 2 ? 9.6 : 8.3) + '\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
+    if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5.7\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3\" text-anchor=\"middle\" font-size=\"7.5\" font-weight=\"800\" fill=\"#1A1A1A\">L</text>';
+    else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.2\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#111111\">H</text>';
     if (playable) h += '<g data-cmd=\"hmSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
     else h += '<g>' + inner + '</g>';
   }
@@ -3979,22 +3980,24 @@ function ctuBoardHTML(v, g, playSeat, legal, flip, small) {
     h += '<line x1=\"' + X(c2) + '\" y1=\"' + Y(c2) + '\" x2=\"' + X(d2) + '\" y2=\"' + Y(d2) + '\" stroke=\"rgba(255,255,255,.45)\" stroke-width=\"1.6\"/>';
   }
   if (g.lastMove) {
-    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
-    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"10\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    var lmPc = pts[g.lastMove.to] || 0;
+    var lmR = (lmPc === 2 || lmPc === 4) ? 11 : 9.5;
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
   }
   for (var pt = 0; pt < 25; pt++) {
     var pc = pts[pt] || 0;
     var side = pc === 0 ? -1 : pc <= 2 ? 0 : 1;
     var isT = pc === 2 || pc === 4;
     var inner = '';
-    if (tgts[pt] && tgts[pt].cap == null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>';
-    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
+    if (tgts[pt] && tgts[pt].cap == null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"4.5\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>';
+    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (isT ? 11 : 9.5) + '\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
     if (pc !== 0) {
       var col = colOf[side] || '#888';
-      if (g.check && isT && side === turnSide) { var chAbove = Y(pt) >= 40; var chY = chAbove ? Y(pt) - 19 : Y(pt) + 28; inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"16\" fill=\"none\" stroke=\"#FF5252\" stroke-width=\"3\"/><rect x=\"' + (X(pt) - 27) + '\" y=\"' + (chY - 11) + '\" width=\"54\" height=\"15\" rx=\"7.5\" fill=\"rgba(10,5,22,.85)\"/><text x=\"' + X(pt) + '\" y=\"' + chY + '\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#FF8A8A\">CHIẾU!</text>'; }
-      if (isT) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"11\" fill=\"' + col + '\" stroke=\"#FFC93D\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4.5\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#1A1A1A\">T</text>';
-      else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"9\" fill=\"' + col + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#1A1A1A\">Q</text>';
-      if (tgts[pt] && tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"13.5\" fill=\"none\" stroke=\"#FF8A5C\" stroke-width=\"2.5\"/>';
+      if (g.check && isT && side === turnSide) { var chAbove = Y(pt) >= 40; var chY = chAbove ? Y(pt) - 17 : Y(pt) + 26; inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12.5\" fill=\"none\" stroke=\"#FF5252\" stroke-width=\"3\"/><rect x=\"' + (X(pt) - 27) + '\" y=\"' + (chY - 11) + '\" width=\"54\" height=\"15\" rx=\"7.5\" fill=\"rgba(10,5,22,.85)\"/><text x=\"' + X(pt) + '\" y=\"' + chY + '\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"#FF8A8A\">CHIẾU!</text>'; }
+      if (isT) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"8.4\" fill=\"' + col + '\" stroke=\"#FFC93D\" stroke-width=\"3\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"4\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"800\" fill=\"#1A1A1A\">T</text>';
+      else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"6.9\" fill=\"' + col + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3\" text-anchor=\"middle\" font-size=\"8\" font-weight=\"800\" fill=\"#1A1A1A\">Q</text>';
+      if (tgts[pt] && tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (isT ? 11 : 9.5) + '\" fill=\"none\" stroke=\"#FF8A5C\" stroke-width=\"2.5\"/>';
     }
     if (playable) h += '<g data-cmd=\"ctSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
     else h += '<g>' + inner + '</g>';
