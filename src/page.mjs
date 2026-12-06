@@ -1411,7 +1411,7 @@ function poll() {
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); } noteOk(); return; }
+    if (v && v.ok) { S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -1485,12 +1485,13 @@ function versionCheck() {
 // seats, the host's own seat) plus bots, the game simulation runs IN
 // THIS PAGE from the shared engine (served at /engine.js) instead of
 // on the server. The picture then answers to this machine's frame
-// clock alone — a stalled network cannot touch it. Rooms with any
-// remote (phone) player keep the server path exactly as before. The
+// clock alone — a stalled network cannot touch it. Rooms WITH remote
+// players use the host-run relay further below (Round 86): the same
+// in-page engine runs the match, the server only relays. The
 // server room remains the membership shell; when a local game ends,
 // its score deltas sync back in one small action.
 // ---------------------------------------------------------------------
-var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0 };
+var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null };
 function engReady() { return !!window.__NP_ENGINE; }
 // Invite QR (Round 74): the QR library (Arase, MIT) is served at
 // /qrcode.js and loaded lazily the first time a host lobby shows
@@ -1534,6 +1535,139 @@ function localEligible() {
   if (v.playlist && v.playlist.active) return false;
   for (var i = 0; i < v.players.length; i++) { var p = v.players[i]; if (p.type === 'human' && !p.local && !p.hostSeat) return false; }
   return true;
+}
+// ---------------------------------------------------------------------
+// HOST-RUN (Round 86, the Bloop model): when the room HAS remote
+// humans, the match still runs in THIS page's engine — the server
+// room becomes a relay. Remote inputs arrive through the relay
+// queue (WebSocket {type:'input'} frames, plus an HTTP hrPull lane
+// carrying the same queue), are applied to the mirror with the very
+// same playerAction every input already flows through, and the
+// per-seat views the mirror produces are pushed back through the
+// server for fan-out. The heartbeat rides the view push; if this
+// page stops beating for over 3 s the server ends the match on the
+// current standings instead of freezing the room. Rooms whose
+// creator plays on the player page (S.hostPlayer) never engage —
+// they keep the server-run model, as do playlist rooms.
+// ---------------------------------------------------------------------
+function hostRunEligible() {
+  var v = S.view;
+  if (S.role !== 'host' || S.hostPlayer || !v || !v.players) return false;
+  if (v.playlist && v.playlist.active) return false;
+  for (var i = 0; i < v.players.length; i++) { var p = v.players[i]; if (p.type === 'human' && !p.local && !p.hostSeat) return true; }
+  return false;
+}
+function hrAbortSend() {
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrAbort' }, function (v) {
+    if (v && v.ok && !S.localActive) { S.view = v; S.sig = ''; render(); }
+  });
+}
+function hostRunBegin(v, body) {
+  if (S.localActive || !engReady() || !v || !v.hostRun) return false;
+  if (!body) body = { action: 'startGame', game: v.hostRun.game };
+  if (body.action !== 'replay' && !body.game) return false;
+  S.view = v; noteServerTime(v.serverNow); noteOk();
+  var room = localMirror();
+  if (!room) { hrAbortSend(); return false; }
+  // The server room already sits at 'playing' (the relay marker),
+  // but the mirror's own start gate wants the pre-start phase:
+  // a rematch starts from results, a fresh start from the chooser.
+  room.phase = body.action === 'replay' ? 'results' : 'choosing';
+  L.room = room;
+  var err = null;
+  try { err = localDispatch(body); } catch (e) { err = 'engine-error'; }
+  if (err || !room.game) {
+    L.room = null;
+    hrAbortSend();
+    if (err && err !== 'engine-error') toast(err);
+    return false;
+  }
+  L.active = true; S.localActive = true; S.hostRun = true; L.synced = false; L.syncTries = 0; L.syncNextAt = 0;
+  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0;
+  L.startScores = {};
+  for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
+  if (typeof requestAnimationFrame !== 'function') L.timer = setInterval(localTick, 31);
+  // Round 86: unlike a purely local game, a host-run match has
+  // OTHER people's screens depending on this page — if the host
+  // tab loses the foreground, the browser starves its rAF loop
+  // and the runner would stall (and be reaped) through no fault of
+  // the players. A slow backup timer keeps the sim + relay alive
+  // in that case; advance() is time-based, so while rAF is healthy
+  // these extra calls simply find nothing due.
+  if (L.hrTimer) clearInterval(L.hrTimer);
+  L.hrTimer = setInterval(function () { if (S.hostRun) { try { localTick(); } catch (e) {} } }, 250);
+  toast('Ván này chạy ngay trên máy này, bạn bè nối vào qua máy chủ.');
+  return true;
+}
+// A host view carrying the hostRun marker reaches an idle host page
+// (the start response was lost, or this tab reloaded mid-match):
+// adopt the runner role rather than leaving friends in a shell.
+function hrMaybeAdopt(v) {
+  if (!v || !v.hostRun || S.localActive) return;
+  if (S.role !== 'host' || S.hostPlayer || !engReady()) return;
+  if (L.hrQuitAt && Date.now() - L.hrQuitAt < 5000) return;
+  hostRunBegin(v, null);
+}
+function hrApplyItems(items) {
+  if (!items || !items.length || !L.room) return;
+  var E = window.__NP_ENGINE; if (!E) return;
+  var sorted = items.slice().sort(function (a, b) { return a.id - b.id; });
+  var applied = false;
+  for (var i = 0; i < sorted.length; i++) {
+    var it = sorted[i];
+    if (!it || typeof it.id !== 'number' || it.id <= (L.hrAck || 0)) continue;
+    L.hrAck = it.id;
+    var pl = null;
+    for (var j = 0; j < L.room.players.length; j++) if (L.room.players[j].seat === it.seat) { pl = L.room.players[j]; break; }
+    if (pl && it.body) { try { E.playerAction(L.room, pl, it.body); applied = true; } catch (e) {} }
+  }
+  if (applied) localApply();
+}
+function hrPump() {
+  var t = Date.now();
+  // Input pull (HTTP lane). The WebSocket lane delivers the same
+  // queue as {type:'input'} frames; entry ids dedupe the two.
+  if (t - (L.hrPullAt || 0) >= 120) {
+    L.hrPullAt = t;
+    api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull' }, function (v) {
+      if (!S.hostRun) return;
+      if (v && v.ok && v.hostRun === false) { localStop(); poll(); return; } // the server ended the match (this runner was reaped)
+      if (v && v.ok && v.items) hrApplyItems(v.items);
+    });
+  }
+  // View push + heartbeat: at most one push per 75 ms, and only
+  // when the game state actually moved (a cheap signature over the
+  // mirror) — a quiet turn-based position costs one beat a second.
+  var due = t - (L.hrPushAt || 0) >= 75;
+  var beatDue = t - (L.hrBeatAt || 0) >= 1000;
+  if (!due && !beatDue) return;
+  var E = window.__NP_ENGINE; if (!E || !L.room) return;
+  var sig = '';
+  try {
+    var sc = [];
+    for (var s2 = 0; s2 < L.room.players.length; s2++) sc.push(L.room.players[s2].score || 0);
+    sig = L.room.phase + '|' + JSON.stringify(L.room.game) + '|' + sc.join(',');
+  } catch (e) { sig = ''; }
+  var changed = sig !== L.hrSig;
+  if (!changed && !beatDue) return;
+  L.hrSig = sig; L.hrPushAt = t; L.hrBeatAt = t;
+  var views = {};
+  if (changed) {
+    if (!L.hrViewCache) L.hrViewCache = {};
+    for (var i = 0; i < L.room.players.length; i++) {
+      var p = L.room.players[i];
+      if (p.type !== 'human' || p.local || p.hostSeat) continue;
+      var vw = null;
+      try { vw = E.buildView(L.room, 'player', p.seat); } catch (e) { vw = null; }
+      if (!vw) continue;
+      var key = JSON.stringify(Object.assign({}, vw, { serverNow: 0 }));
+      if (L.hrViewCache[p.seat] !== key) { L.hrViewCache[p.seat] = key; views[p.seat] = vw; }
+    }
+  }
+  if (wsOpen() && wsConn) {
+    try { wsConn.send(JSON.stringify({ type: 'hrViews', views: views, ack: L.hrAck || 0 })); return; } catch (e) {}
+  }
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0 }, function () {});
 }
 function localMirror() {
   var E = window.__NP_ENGINE; var v = S.view; if (!E || !v) return null;
@@ -1632,6 +1766,10 @@ function localTick() {
   // this stamp the stale-view watchdog would reload the page mid-game
   // the moment the network went quiet.
   S.lastOkAt = Date.now();
+  // Round 86: while this page runs a match for remote friends, the
+  // relay pump rides the same frame clock: pull their inputs, push
+  // their views, beat the heartbeat.
+  if (S.hostRun && L.room.phase === 'playing') { try { hrPump(); } catch (e) {} }
   if (L.room.phase === 'playing') L.wasPlaying = true;
   if (L.room.phase === 'results' && !L.synced && Date.now() >= (L.syncNextAt || 0)) { L.synced = true; localSyncResults(); }
   else if (L.room.phase === 'lobby') localStop();
@@ -1650,7 +1788,9 @@ function localSyncResults() {
 }
 function localStop() {
   if (L.timer) { clearInterval(L.timer); L.timer = null; }
+  if (L.hrTimer) { clearInterval(L.hrTimer); L.hrTimer = null; }
   L.active = false; S.localActive = false; L.room = null;
+  S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = '';
   // A local game just ended: this is the exact moment a stale tab
   // must catch a newer build, before the next game starts.
   versionCheck();
@@ -1681,6 +1821,15 @@ function act(body, cb) {
       return;
     }
     if (body.action === 'toChoosing' || body.action === 'quitToChoosing') L.pendingStart = null;
+    // Round 86: quitting a host-run match must also end it on the
+    // server (its room holds only the relay marker, no game) —
+    // fire the server action alongside the mirror dispatch below,
+    // and stamp the quit so the adoption net does not immediately
+    // re-engage on the not-yet-updated server view.
+    if (body.action === 'quitToChoosing' && S.hostRun) {
+      L.hrQuitAt = Date.now();
+      api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'quitToChoosing' }, function () {});
+    }
     var lerr = null;
     try { lerr = localDispatch(body); } catch (e) { lerr = null; }
     if (lerr) toast(lerr);
@@ -1689,6 +1838,24 @@ function act(body, cb) {
   }
   if ((body.action === 'startGame' || body.action === 'quickStart' || body.action === 'replay') && !S.localActive && engReady() && localEligible()) {
     if (localStart(body)) { if (cb) cb({ ok: true }); return; }
+  }
+  // Round 86: a room WITH remote humans — ask the server to mark
+  // the match host-run (hr: 1) and, when the marker comes back,
+  // run it in this page's engine. If the server declines (playlist
+  // room, a race), its answer is an ordinary started view and is
+  // applied exactly like a normal server start.
+  if ((body.action === 'startGame' || body.action === 'quickStart' || body.action === 'replay') && !S.localActive && engReady() && hostRunEligible()) {
+    var hbody = {};
+    for (var hk in body) hbody[hk] = body[hk];
+    hbody.hr = 1; hbody.role = S.role; hbody.token = S.token;
+    api('/api/rooms/' + S.code + '/action', hbody, function (v) {
+      if (v && v.ok && v.hostRun) { hostRunBegin(v, body); if (cb) cb({ ok: true }); return; }
+      if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
+      else if (v && v.error && v.error.indexOf('Phiên ') === 0) clearSession();
+      else if (v && v.error) toast(v.error);
+      if (cb) cb(v);
+    });
+    return;
   }
   body.role = S.role; body.token = S.token;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
@@ -1825,6 +1992,11 @@ function wsEnsure() {
       S.lastStateAt = gapNow;
       S.lastWsAt = gapNow;
       S.failN = 0; S.failSince = 0; if (!S.localActive) { S.view = msg.view; noteServerTime(msg.view.serverNow); render(); patchPositions(msg.view); } noteOk();
+      hrMaybeAdopt(msg.view);
+    } else if (msg.type === 'input' && msg.items) {
+      // Round 86: relayed remote inputs for the match THIS page
+      // runs (host-run). Ids dedupe them against the HTTP pull lane.
+      if (S.hostRun) hrApplyItems(msg.items);
     } else if (msg.type === 'pong') {
       if (msg.t) { S._rttH = S._rttH || []; S._rttH.push(Date.now() - msg.t); if (S._rttH.length > 10) S._rttH.shift(); }
     } else if (msg.type === 'error' && msg.error) {
@@ -5309,7 +5481,7 @@ function tick() {
       var rttM = medM(S._rttH), gapM = pctOf(gapHistM, 0.9) || medM(gapHistM);
       var hN = 0, hW = 0;
       if (S._hitch) { var cutH = Date.now() - 10000; S._hitch = S._hitch.filter(function (h) { return h.t > cutH; }); hN = S._hitch.length; for (var hi = 0; hi < hN; hi++) if (S._hitch[hi].d > hW) hW = S._hitch[hi].d; }
-      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · TẠI CHỖ — không qua mạng' + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
+      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' : ' · TẠI CHỖ — không qua mạng') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       nmEl.style.display = '';
     }

@@ -6,6 +6,13 @@ export class RoomStore {
     // Instance-local on purpose — hibernation may drop it, and the worst
     // case is one duplicate state message per socket after a wake.
     this.lastSent = new Map();
+    // Round 86: host-run relay store — seat -> the latest per-seat
+    // view the host page pushed for that seat. Instance-local like
+    // lastSent on purpose: relayed views never touch DO storage (they
+    // are big and churn at push cadence), and a cold instance simply
+    // serves the buildView shell until the host's next push (<=75 ms
+    // later) refills it.
+    this.hrViews = new Map();
   }
   async fetch(request) {
     this._lastDrive = Date.now();
@@ -37,9 +44,44 @@ export class RoomStore {
     if (path === '/poke' && request.method === 'POST') {
       try {
         const loaded = await this._loadRoom();
-        if (loaded) { this._broadcast(loaded.room); await this._syncAlarm(loaded.room); }
+        if (loaded) {
+          // Round 86: a worker-side contact is also a reap chance,
+          // and inputs that arrived over HTTP are sitting in the
+          // storage queue — hand them to the host socket now (the
+          // host dedupes by id against its HTTP hrPull lane).
+          if (hrReap(loaded.room)) await this._saveIfChanged(loaded);
+          if (loaded.room.hostRun) this._forwardQueue(loaded.room, loaded.room._hrQueue || []);
+          this._broadcast(loaded.room); await this._syncAlarm(loaded.room);
+        }
       } catch (e) { /* a poke must never fail the caller's request */ }
       return new Response(null, { status: 200 });
+    }
+    if (path === '/hrviews' && request.method === 'POST') {
+      // Round 86: the worker's /action handler forwards a host-run
+      // view push (host action hrPush) here so the fan-out lives in
+      // exactly one place — this instance's relay store + broadcast.
+      try {
+        const data = await request.json().catch(() => null);
+        const views = data && data.views && typeof data.views === 'object' ? data.views : {};
+        for (const k of Object.keys(views)) {
+          const s = parseInt(k, 10);
+          if (Number.isInteger(s) && views[k] && typeof views[k] === 'object') this.hrViews.set(s, views[k]);
+        }
+        const loaded = await this._loadRoom();
+        if (loaded && loaded.room.hostRun) this._broadcast(loaded.room);
+      } catch (e) { /* a lost view push self-heals on the next one */ }
+      return new Response(null, { status: 200 });
+    }
+    if (path === '/hrstate' && request.method === 'GET') {
+      // Round 86: the worker's /state handler asks for a seat's
+      // relayed host-run view (its HTTP fallback lane). Identity was
+      // already validated by the worker, exactly like /get and /put.
+      const seat = parseInt(new URL(request.url).searchParams.get('seat') || '', 10);
+      const vw = Number.isInteger(seat) ? this.hrViews.get(seat) : null;
+      if (!vw) return new Response(null, { status: 404 });
+      return new Response(JSON.stringify(vw), {
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
     }
     return new Response(null, { status: 404 });
   }
@@ -84,9 +126,37 @@ export class RoomStore {
   // clock field differs on every buildView call and would defeat the
   // compare, pushing every tick to every socket. A dead socket is
   // contained here — it can never break the broadcast or a save.
+  // Round 86: relay queued inputs to every host socket. The host
+  // applies only ids above its last applied one, so re-delivery of
+  // the un-acked tail (poke drains, reconnects) is harmless.
+  _forwardQueue(room, items) {
+    if (!items || !items.length) return;
+    let msg = null;
+    try { msg = JSON.stringify({ type: 'input', items }); } catch (e) { return; }
+    for (const ws of this._sockets()) {
+      try {
+        const att = ws.deserializeAttachment() || {};
+        if (att.role === 'host') ws.send(msg);
+      } catch (e) { /* one dead socket must not affect the others */ }
+    }
+  }
   _sendState(ws, room) {
     try {
       const att = ws.deserializeAttachment() || {};
+      if (room.hostRun) {
+        // Round 86: the match runs in the host's browser. The host
+        // socket gets nothing (it renders its own engine locally);
+        // a player socket gets its relayed view when the host has
+        // pushed one, else the buildView shell (phase 'playing',
+        // game null, hostRun marker) until the first push lands.
+        if (att.role === 'host') return;
+        const view = (att.seat != null && this.hrViews.get(att.seat)) || buildView(room, 'player', att.seat || null);
+        const diffKey = JSON.stringify(Object.assign({}, view, { serverNow: 0 }));
+        if (this.lastSent.get(ws) === diffKey) return;
+        this.lastSent.set(ws, diffKey);
+        ws.send(JSON.stringify({ type: 'state', view }));
+        return;
+      }
       const view = buildView(room, att.role === 'host' ? 'host' : 'player', att.seat || null);
       const diffKey = JSON.stringify(Object.assign({}, view, { serverNow: 0 }));
       if (this.lastSent.get(ws) === diffKey) return;
@@ -106,7 +176,7 @@ export class RoomStore {
     try {
       const st = this.state && this.state.storage;
       if (!st || typeof st.setAlarm !== 'function' || typeof st.getAlarm !== 'function') return;
-      const want = !!((room && room.game) || (room && room.phase === 'results' && room.playlistNextAt)) && this._sockets().length > 0;
+      const want = !!((room && room.game) || (room && room.hostRun) || (room && room.phase === 'results' && room.playlistNextAt)) && this._sockets().length > 0;
       const current = await st.getAlarm();
       if (want && current === null) {
         // Metronome arming: the next wake is scheduled off the PREVIOUS
@@ -220,6 +290,39 @@ export class RoomStore {
         if (this._lastPumpAt && nowT - this._lastPumpAt < 20) return;
         this._lastPumpAt = nowT;
       }
+      // Round 86: a host-run view push from the host socket. It is
+      // the runner's heartbeat + input acknowledgement + view
+      // fan-out in one frame, and never dispatches into an engine —
+      // there is no server-side game to dispatch into.
+      if (body.type === 'hrViews' && att.role === 'host') {
+        if (room.hostRun) {
+          // The beat lives on the stored room (the reaper reads it
+          // from every contact path); move it at most twice a second
+          // so a 13 Hz push cadence does not become a write storm.
+          if (Date.now() - (room.hostRun.beatAt || 0) >= 500) room.hostRun.beatAt = Date.now();
+          hrPrune(room, body.ack);
+          if (body.views && typeof body.views === 'object') {
+            for (const k of Object.keys(body.views)) {
+              const s = parseInt(k, 10);
+              if (Number.isInteger(s) && body.views[k] && typeof body.views[k] === 'object') this.hrViews.set(s, body.views[k]);
+            }
+          }
+          await this._saveIfChanged(loaded);
+          this._broadcast(room);
+          await this._syncAlarm(room);
+        }
+        return;
+      }
+      // Round 86: every other contact is a reap chance — a host-run
+      // match whose runner stopped beating ends here instead of
+      // freezing. (The hrViews branch above runs first on purpose:
+      // a heartbeat frame is itself proof of life and re-stamps the
+      // beat before any reaper may look at it.)
+      if (hrReap(room)) {
+        await this._saveIfChanged(loaded);
+        this._broadcast(room);
+        await this._syncAlarm(room);
+      }
       // The HTTP action pipeline, verbatim: advance, dispatch, advance,
       // save (even on error — the first advance may have moved the sim),
       // then push the fresh personalized views to every socket.
@@ -229,7 +332,16 @@ export class RoomStore {
       // seconds at the platform level) and asks the object to advance
       // and broadcast NOW, inside this message handler — the handler
       // path has never shown the alarm path's stalls. No dispatch.
-      const err = body.action === 'tick' ? null : (att.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body));
+      // Round 86: while a match is host-run, a PLAYER's message is
+      // not dispatched either — it is queued for relay to the host's
+      // engine and forwarded to the host socket at once. The save +
+      // broadcast below still run (the queue lives on the room).
+      let err = null;
+      if (body.action === 'tick') err = null;
+      else if (att.role !== 'host' && room.hostRun) {
+        const entry = hrEnqueue(room, player.seat, body);
+        if (entry) this._forwardQueue(room, [entry]);
+      } else err = att.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body);
       if (err) {
         await this._saveIfChanged(loaded);
         try { ws.send(JSON.stringify({ type: 'error', error: err })); } catch (e) { /* socket dying */ }
@@ -254,11 +366,21 @@ export class RoomStore {
         for (const ws of sockets) this._bye(ws);
         return;
       }
+      // Round 86: reap BEFORE the no-sockets disarm below — a
+      // host-run match whose runner vanished must end even when
+      // every socket has already gone (otherwise the room would sit
+      // in 'playing' until its TTL with nobody left to notice).
+      if (hrReap(loaded.room)) {
+        await this._saveIfChanged(loaded);
+        this._broadcast(loaded.room);
+        await this._syncAlarm(loaded.room, this._alarmFor || 0);
+        return;
+      }
       if (sockets.length === 0) { await this._syncAlarm(null); return; }
       // A pending playlist auto-start also keeps the alarm alive: the
       // room sits in results with no game, but the intermission
       // deadline must fire on time even if nobody polls.
-      const active = !!loaded.room.game || (loaded.room.phase === 'results' && !!loaded.room.playlistNextAt);
+      const active = !!loaded.room.game || !!loaded.room.hostRun || (loaded.room.phase === 'results' && !!loaded.room.playlistNextAt);
       if (!active) { await this._syncAlarm(null); return; }
       advance(loaded.room);
       // Save BEFORE broadcasting: a broadcast failure (contained per

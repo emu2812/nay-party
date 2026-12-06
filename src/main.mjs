@@ -100,6 +100,23 @@ export default {
           if (!p) return fail('Phiên tay cầm không hợp lệ.', 403);
           seat = p.seat;
         }
+        // Round 86: a poll is a reap chance, and while a match is
+        // host-run a player's state IS the view the host pushed for
+        // their seat (relayed through the Durable Object's memory) —
+        // the server-side room has no game to build one from. The
+        // relayed view is returned VERBATIM: it was built by the
+        // host's own buildView on the host's clock, and re-stamping
+        // it here would corrupt every mover anchor inside it.
+        if (hrReap(room)) await saveRoom(env, room);
+        if (room.hostRun && role !== 'host') {
+          try {
+            const stub = roomStub(env, code);
+            if (stub) {
+              const r = await stub.fetch('https://room/hrstate?seat=' + seat);
+              if (r.ok) return new Response(await r.text(), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+            }
+          } catch (e) { /* fall through to the shell below */ }
+        }
         advance(room);
         await saveRoom(env, room);
         return json(buildView(room, role === 'host' ? 'host' : 'player', seat));
@@ -150,11 +167,40 @@ export default {
           if (!player) return fail('Phiên tay cầm không hợp lệ.', 403);
           seat = player.seat;
         }
+        // Round 86: an action POST is a reap chance too.
+        if (hrReap(room)) await saveRoom(env, room);
+        // Round 86: the host-run input PULL is read-only and must
+        // bypass advance/dispatch entirely — it is the host page
+        // asking for the relay queue, not a game action.
+        if (body.role === 'host' && body.action === 'hrPull') {
+          return json({ ok: true, hostRun: !!room.hostRun, items: room._hrQueue || [], seq: room._hrSeq || 0 });
+        }
         advance(room);
-        const err = body.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body);
+        // Round 86: while a match is host-run, a PLAYER's action is
+        // not dispatched into an engine (there is no server game) —
+        // it joins the relay queue for the host's in-page engine.
+        // The poke below makes the Durable Object forward it to the
+        // host socket; the host's hrPull lane is the second copy.
+        let err = null;
+        if (body.role !== 'host' && room.hostRun) {
+          hrEnqueue(room, seat, body);
+          err = null;
+        } else {
+          err = body.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body);
+        }
         if (err) { await saveRoom(env, room); pokeRoom(env, code, ctx); return fail(err); }
         advance(room);
         await saveRoom(env, room);
+        // Round 86: a host-run VIEW PUSH (host action hrPush) carries
+        // per-seat views that belong in the Durable Object's relay
+        // store — forward them before the poke so the broadcast the
+        // poke triggers already serves the fresh views.
+        if (body.role === 'host' && body.action === 'hrPush' && body.views && typeof body.views === 'object') {
+          try {
+            const stub = roomStub(env, code);
+            if (stub) await stub.fetch('https://room/hrviews', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ views: body.views }) });
+          } catch (e) { /* a lost push self-heals on the next one */ }
+        }
         pokeRoom(env, code, ctx);
         // Pad snapshots are fire-and-forget: clients ignore this response
         // body (the web page's sendPad callback is empty; views arrive via

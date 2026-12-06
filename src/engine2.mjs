@@ -6858,7 +6858,7 @@ function buildView(room, role, seat) {
     gap = { topSeat: st[0], secondSeat: st[1], diff: liveScore(room, playerAt(room, st[0])) - liveScore(room, playerAt(room, st[1])) };
   }
   const view = {
-    ok: true, serverNow: t, code: room.code, phase: room.phase, guide: room.guide || null, localPlay: room.localPlay ? true : undefined, screen: room.screen || 'tv', mode: room.mode || (room.screen === 'none' ? 'online' : 'tv'), players, standings: st, gap,
+    ok: true, serverNow: t, code: room.code, phase: room.phase, guide: room.guide || null, localPlay: room.localPlay ? true : undefined, hostRun: room.hostRun ? { game: room.hostRun.game } : undefined, screen: room.screen || 'tv', mode: room.mode || (room.screen === 'none' ? 'online' : 'tv'), players, standings: st, gap,
     bubble: room.bubble && room.bubble.until > t ? { seat: room.bubble.seat, text: room.bubble.text } : null,
     // The 25-game catalog is chooser furniture (lobby/choosing and the
     // results/podium/final screens that lead back to it). During play
@@ -6964,6 +6964,75 @@ function playlistView(room, t) {
 // hostAction exactly as before. The rejection text mentions keyboards
 // because that is the original relay; it only ever fires for
 // phone/bot/empty targets, never for the host's own seat.
+// ---------------------------------------------------------------------------
+// Round 86 — HOST-RUN matches (the Bloop model): when a room has a real
+// host page AND remote humans, the match itself runs in the host
+// browser's in-page engine; this server room stays the membership
+// shell + relay + scorekeeper. room.hostRun marks the arrangement;
+// NO room.game is ever created server-side for such a match. Remote
+// inputs queue in room._hrQueue (entries {id, seat, body}, ids from
+// room._hrSeq) and the host applies them to its mirror via the very
+// same playerAction every input already flows through; the host
+// pushes per-seat buildView results back for fan-out and folds the
+// final scores in through syncLocalResults (extended below).
+// ---------------------------------------------------------------------------
+// May a start engage host-run right now? Playlist rooms are excluded
+// (their intermission auto-start lives in advance() on a server-side
+// game), as is a room already playing or already host-running.
+function hrGate(room) {
+  return !room.game && !room.playlist && !room.playlistNextAt && !room.hostRun;
+}
+function hrSetup(room, gameId, prevPhase) {
+  room.hostRun = { game: gameId, startedAt: now(), beatAt: now(), prev: prevPhase || room.phase };
+  room._hrSeq = 0;
+  room._hrQueue = [];
+  room.guide = null; // the start consumed the how-to screen, like createGame
+  room.phase = 'playing';
+}
+// Append one remote player's input to the relay queue. Pads are
+// state snapshots and the only high-frequency entries; when the cap
+// is exceeded the oldest pads drop first, discrete actions last —
+// a dropped pad costs one snapshot, a dropped answer costs a turn.
+function hrEnqueue(room, seat, body) {
+  if (!room.hostRun) return null;
+  if (!Array.isArray(room._hrQueue)) room._hrQueue = [];
+  const entry = { id: (room._hrSeq = (room._hrSeq || 0) + 1), seat, body };
+  room._hrQueue.push(entry);
+  if (room._hrQueue.length > 600) {
+    const kept = [];
+    let drop = room._hrQueue.length - 600;
+    for (const e of room._hrQueue) {
+      if (drop > 0 && e.body && e.body.action === 'pad') { drop--; continue; }
+      kept.push(e);
+    }
+    room._hrQueue = kept.length > 600 ? kept.slice(kept.length - 600) : kept;
+  }
+  return entry;
+}
+// Drop every queued input the host has confirmed applying.
+function hrPrune(room, ack) {
+  if (!Array.isArray(room._hrQueue) || !Number.isInteger(ack)) return;
+  if (room._hrQueue.length && room._hrQueue[0].id <= ack) {
+    room._hrQueue = room._hrQueue.filter((e) => e.id > ack);
+  }
+}
+// The host page vanished mid-match (no heartbeat for over 3 s):
+// end the match where it stands rather than freezing the room.
+// Points are NOT banked — in this engine points only ever move via
+// endGame (server matches) or syncLocalResults (host-reported
+// deltas), and a dead host reported nothing, so the standings are
+// literally the current totals. Returns true when it fired.
+function hrReap(room) {
+  if (!room || !room.hostRun) return false;
+  if (now() - (room.hostRun.beatAt || 0) <= 3000) return false;
+  const gameId = room.hostRun.game;
+  room.lastGame = { id: gameId, name: GAMES[gameId] ? GAMES[gameId].name : gameId, points: {}, standings: standingsOf(room), teamResult: null, aborted: true };
+  snapshotRanks(room);
+  delete room.hostRun;
+  room._hrQueue = [];
+  room.phase = 'results';
+  return true;
+}
 function hostDispatch(room, body) {
   if (Number.isInteger(body.forSeat)) {
     const target = room.players.find((p) => p.seat === body.forSeat && (p.local || p.hostSeat));
@@ -6981,16 +7050,43 @@ function hostAction(room, body) {
     if (body.on === true) room.localPlay = true; else if (body.on === false) delete room.localPlay;
     return null;
   }
+  if (a === 'hrPush') {
+    // Round 86: a host-run view push doubles as the runner's
+    // heartbeat and its input acknowledgement. The views themselves
+    // are fanned out by the transport layer (the Durable Object's
+    // in-memory relay store, fed by main.mjs / roomstore) — the
+    // engine only owns the beat and the queue pruning.
+    if (!room.hostRun) return 'Không có ván máy chủ nào đang chạy.';
+    room.hostRun.beatAt = now();
+    hrPrune(room, body.ack);
+    return null;
+  }
+  if (a === 'hrAbort') {
+    // Round 86: the host page engaged host-run but its in-page
+    // engine could not start the match (or the host backed out
+    // before the first frame): hand the room back to the phase it
+    // was in, so the next start tap is an ordinary server start.
+    // Idempotent — a late or duplicate abort is a no-op.
+    if (room.hostRun) {
+      const prev = room.hostRun.prev;
+      delete room.hostRun;
+      room._hrQueue = [];
+      if (room.phase === 'playing' && !room.game) room.phase = (prev === 'lobby' || prev === 'choosing' || prev === 'results' || prev === 'podium') ? prev : 'choosing';
+    }
+    return null;
+  }
   if (a === 'syncLocalResults') {
     // A locally-played game finished on the host page: fold its
     // per-seat score deltas into the room totals and mirror the
     // results phase, so every surface agrees on the standings.
     if (room.game) return 'Đang có ván trên máy chủ.';
-    // Only a room whose host page actually ran a local game may sync
-    // one. Without this gate any stray or repeated call (the page
+    // Only a room whose host page actually ran the game in-page may
+    // sync one — a pure local game (localPlay) or a Round-86
+    // host-run match (hostRun) — same trust model, same folding.
+    // Without this gate any stray or repeated call (the page
     // retries up to 5x on a lost response!) would fold the deltas
     // AGAIN or shove a fresh room into a fake results phase.
-    if (!room.localPlay) return 'Không có ván tại chỗ nào đang chờ đồng bộ.';
+    if (!room.localPlay && !room.hostRun) return 'Không có ván tại chỗ nào đang chờ đồng bộ.';
     // Bots the local game added (quickStart fill) join the server
     // roster first, so their deltas land and a rematch sees the
     // same headcount the local game played with.
@@ -7015,6 +7111,10 @@ function hostAction(room, body) {
     room.phase = 'results';
     room.playlistNextAt = null;
     delete room.localPlay;
+    // Round 86: a host-run match is fully folded in — the relay
+    // state (marker + any un-acked input tail) goes with it.
+    delete room.hostRun;
+    room._hrQueue = [];
     return null;
   }
   if (a === 'addBot') {
@@ -7130,6 +7230,11 @@ function hostAction(room, body) {
     const nSeats = room.players.length;
     if (nSeats < minSeats(body.game)) return GAMES[body.game].name + ' cần ít nhất ' + minSeats(body.game) + ' người chơi mới chơi được (thêm Máy hoặc rủ thêm bạn).';
     if (nSeats > maxSeats(body.game)) return GAMES[body.game].name + ' chỉ chơi được tối đa ' + maxSeats(body.game) + ' người chơi — phòng đang có ' + nSeats + ' người, xoá bớt Máy hoặc chọn game khác nhé.';
+    // Round 86: an eligible host page asked to run this match in
+    // its own engine (hr: 1) — set the relay marker instead of a
+    // server game. Checked BEFORE clearPlaylist: a playlist room
+    // must never slip into host-run via the clear below.
+    if (body.hr === 1 && hrGate(room)) { hrSetup(room, body.game, room.phase); return null; }
     clearPlaylist(room); // manual navigation cancels any playlist
     createGame(room, body.game);
     return null;
@@ -7150,6 +7255,9 @@ function hostAction(room, body) {
     }
     room.players.sort((x, y) => x.seat - y.seat);
     if (room.players.length < minSeats(body.game)) return GAMES[body.game].name + ' cần ít nhất ' + minSeats(body.game) + ' người chơi mới chơi được (thêm Máy hoặc rủ thêm bạn).';
+    // Round 86: host-run, as in startGame — the bot fill above has
+    // already finalized the roster the host's mirror will copy.
+    if (body.hr === 1 && hrGate(room)) { hrSetup(room, body.game, room.phase); return null; }
     clearPlaylist(room);
     createGame(room, body.game);
     return null;
@@ -7175,6 +7283,14 @@ function hostAction(room, body) {
     return null;
   }
   if (a === 'quitToChoosing') {
+    // Round 86: abandoning a host-run match — there is no server
+    // game to drop, just the relay marker and its input queue.
+    if (room.hostRun && !room.game && room.phase === 'playing') {
+      delete room.hostRun;
+      room._hrQueue = [];
+      room.phase = 'choosing';
+      return null;
+    }
     // Host-only mid-game escape: abandon the running game and land the
     // whole room on the chooser. Points are banked ONLY in endGame, so
     // dropping room.game here leaks nothing into cumulative scores —
@@ -7197,6 +7313,8 @@ function hostAction(room, body) {
     if (room.players.length < minSeats(room.lastGame.id) || room.players.length > maxSeats(room.lastGame.id)) {
       return 'Số người trong phòng đã thay đổi — ' + GAMES[room.lastGame.id].name + ' cần ' + minSeats(room.lastGame.id) + '–' + maxSeats(room.lastGame.id) + ' người chơi.';
     }
+    // Round 86: host-run rematch — same gate as startGame.
+    if (body.hr === 1 && hrGate(room)) { hrSetup(room, room.lastGame.id, room.phase); return null; }
     clearPlaylist(room); // manual navigation cancels any playlist
     createGame(room, room.lastGame.id);
     return null;
