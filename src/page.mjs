@@ -193,9 +193,9 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .crboard.small .crmk { font-size: 15px; }
 .crmk.x { color: #D81F3C; }
 .crmk.o { color: #1565D8; }
-.oqboard { display: grid; grid-template-columns: 0.85fr repeat(5, 1fr) 0.85fr; grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
+.oqboard { display: grid; grid-template-columns: minmax(0, 0.85fr) repeat(5, minmax(0, 1fr)) minmax(0, 0.85fr); grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
 .oqboard.small { max-width: 560px; }
-.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; }
+.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; }
 .oqboard.small .oqcell { min-height: 58px; }
 .oqcell.quan { background: #EFC65C; border-color: #6D4C1E; border-radius: 46px; grid-row: span 2; }
 .oqcell.sel { outline: 4px solid #FFC93D; outline-offset: -2px; }
@@ -211,6 +211,21 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .oqquan { font-size: 46px; line-height: 1.05; }
 .oqboard.small .oqquan { font-size: 27px; }
 .oqlab { font-size: 12px; font-weight: 700; opacity: .75; }
+/* Round 94: OAQ stage composition — the board group (banner, last-move,
+   row labels, board) is one centred column; the board sits on a backing
+   that hugs it instead of a stage-filling tint slab, and the player
+   stage's 'small' board scales fluidly to the full 1240px board on
+   desktop (it was hard-capped at 560px, which is why a remote player's
+   own screen showed a tiny board in a huge empty stage). */
+.stage.g-o-an-quan:has(> .oqcol) { display: flex; flex-direction: column; min-height: calc(100dvh - 178px); }
+.stage.g-o-an-quan .oqcol { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.stage.g-o-an-quan .oqwrap { width: 100%; max-width: 1288px; margin: 10px auto 0; background: rgba(56,30,10,.50); border: 2px solid rgba(255,205,120,.35); border-radius: 24px; padding: 16px 20px 18px; box-shadow: 0 12px 32px rgba(20,8,0,.35); box-sizing: border-box; }
+@media (max-width: 560px) { .stage.g-o-an-quan .oqwrap { padding: 12px 10px 14px; } }
+.stage.pstage .oqboard.small { max-width: min(1240px, 100%); }
+.stage.pstage .oqboard.small .oqcell { min-height: clamp(58px, 6.4vw, 120px); }
+.stage.pstage .oqboard.small .oqnum { font-size: clamp(19px, 1.7vw, 28px); }
+.stage.pstage .oqboard.small .oqquan { font-size: clamp(27px, 2.7vw, 46px); }
+.stage.pstage .oqboard.small .oqdots { font-size: clamp(10px, .8vw, 13px); }
 .hmboard { width: 100%; margin: 0 auto; flex: 0 0 auto; display: block; }
 .hmboard.small { max-width: 400px; }
 .hmboard text { user-select: none; pointer-events: none; font-family: 'Baloo 2', cursive; }
@@ -570,7 +585,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    plus a light uniform wash. Tint strengths set from the Round 87 audit
    numbers and re-measured on the fixed screenshots (ROUND87_NOTES.md). */
 .stage.g-co-caro { background-image: radial-gradient(118% 96% at 50% 42%, rgba(6,36,46,.94) 0, rgba(6,36,46,.94) 54%, rgba(6,36,46,.78) 76%, rgba(6,36,46,.58) 100%), linear-gradient(rgba(6,36,46,.30), rgba(6,36,46,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-caro.webp"); background-size: cover; background-position: center; }
-.stage.g-o-an-quan { background-image: radial-gradient(120% 100% at 50% 50%, rgba(40,16,5,.46) 0, rgba(40,16,5,.46) 55%, rgba(40,16,5,.32) 78%, rgba(40,16,5,.18) 100%), linear-gradient(rgba(40,16,5,.10), rgba(40,16,5,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-o-an-quan.webp"); background-size: cover; background-position: center 22%; }
+.stage.g-o-an-quan { background-image: radial-gradient(120% 100% at 50% 50%, rgba(40,16,5,.30) 0, rgba(40,16,5,.30) 55%, rgba(40,16,5,.20) 78%, rgba(40,16,5,.10) 100%), linear-gradient(rgba(40,16,5,.05), rgba(40,16,5,.05)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-o-an-quan.webp"); background-size: cover; background-position: center 22%; }
 .stage.g-co-hum { background-image: radial-gradient(115% 95% at 50% 45%, rgba(20,38,8,.88) 0, rgba(20,38,8,.88) 55%, rgba(20,38,8,.70) 78%, rgba(20,38,8,.48) 100%), linear-gradient(rgba(20,38,8,.20), rgba(20,38,8,.20)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-hum.webp"); background-size: cover; background-position: center; }
 .stage.g-chieu-tuong { background-image: radial-gradient(115% 95% at 50% 45%, rgba(34,12,60,.42) 0, rgba(34,12,60,.42) 55%, rgba(34,12,60,.28) 78%, rgba(34,12,60,.15) 100%), linear-gradient(rgba(34,12,60,.08), rgba(34,12,60,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-chieu-tuong.webp"); background-size: cover; background-position: center; }
 /* Round 87 polish: the OAQ/CTU tints above are lightened so the courtyard
@@ -3090,7 +3105,7 @@ function mySeatInner(v) {
       return h;
     }
     if (g.phase === \'oaq\') {
-      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'🪨 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ…\') + \'</p>\';
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.turn === seat ? \'🗿 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ…\') + \'</p>\';
       if (g.lastEvent) h += \'<p class="center small">\' + esc(g.lastEvent) + \'</p>\';
       h += oaqBoardHTML(v, g, seat, g.mySide === 1, true);
     }
@@ -3788,6 +3803,7 @@ function hostStage(v) {
     }
     h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,70vh,940px)">\' + caroBoardHTML(g, playSeatR, false, false) + \'</div>\' + caroSideHTML(v, g) + \'</div>\';
   } else if (g.id === \'o-an-quan\') {
+    h += \'<div class="oqcol">\';
     if (g.phase === \'oaqEnd\' && g.result) {
       var rwQ = g.result.winner ? playerOf(v, g.result.winner) : null;
       h += \'<div class="center baloo" style="font-size:30px">\' + (rwQ ? \'🏆 \' + esc(rwQ.name) + \' THẮNG Ô ĂN QUAN!\' : \'🤝 HOÀ Ô ĂN QUAN!\') + \'</div>\';
@@ -3803,7 +3819,7 @@ function hostStage(v) {
       var tpQ = playerOf(v, g.turn);
       if (tpQ && (tpQ.local || tpQ.hostSeat)) playSeatQ = g.turn;
     }
-    h += \'<div style="max-width:1240px;margin:6px auto 0">\' + oaqBoardHTML(v, g, playSeatQ, false, false) + \'</div>\';
+    h += \'<div class="oqwrap">\' + oaqBoardHTML(v, g, playSeatQ, false, false) + \'</div></div>\';
   } else if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
       var rwH = g.result.winner ? playerOf(v, g.result.winner) : null;
@@ -4104,7 +4120,7 @@ function oaqCellHTML(g, idx, playSeat, sel) {
   var cls = 'oqcell' + (isQ ? ' quan' : '') + (sel === idx ? ' sel' : '') + (isQ && !c.quan ? ' dead' : '');
   var inner = '';
   if (isQ) {
-    inner += c.quan ? '<div class=\"oqquan\">🪨</div><div class=\"oqlab\">QUAN · 10 điểm</div>' : '<div class=\"oqlab\">quan đã bị ăn</div>';
+    inner += c.quan ? '<div class=\"oqquan\">🗿</div><div class=\"oqlab\">QUAN · 10 điểm</div>' : '<div class=\"oqlab\">quan đã bị ăn</div>';
     if (c.dan) inner += '<div class=\"oqnum\">' + c.dan + '</div><div class=\"oqlab\">dân</div>';
   } else {
     inner += '<div class=\"oqnum\">' + c.dan + '</div>';
@@ -7162,15 +7178,17 @@ function playerGame(v) {
       h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
     }
   } else if (g.id === \'o-an-quan\') {
+    h += \'<div class="oqcol">\';
     if (g.phase === \'oaqEnd\' && g.result) {
       h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'🤝 HOÀ!\') + \'</div>\';
       if (g.lastEvent) h += \'<p class="center">\' + esc(g.lastEvent) + \'</p>\';
     } else if (g.phase === \'oaq\') {
-      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'🪨 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ — đợi họ rải…\') + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'🗿 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ — đợi họ rải…\') + \'</div>\';
       if (g.lastEvent) h += \'<p class="center small">\' + esc(g.lastEvent) + \'</p>\';
-      h += oaqBoardHTML(v, g, S.seat, g.mySide === 1, true);
+      h += \'<div class="oqwrap">\' + oaqBoardHTML(v, g, S.seat, g.mySide === 1, true) + \'</div>\';
       h += \'<div class="tbar"><i data-start="\' + (g.endsAt - (g.phaseDur || 120000)) + \'" data-end="\' + g.endsAt + \'" style="width:100%"></i></div>\';
     }
+    h += \'</div>\';
   } else if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
       h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
