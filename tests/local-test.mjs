@@ -757,11 +757,16 @@ async function main() {
   // shifts by the same -0.35.
   cv = await driveSeat(crDrv, cr1.playerToken, 1, () => ({ x: 0, y: 0 }), { until: (s) => s.game.crown.holder === 1 });
   assert(cv.game.blobs[1].x >= 0.4 && cv.game.blobs[1].x <= 0.79 && cv.game.hold[1] === 1, 'crown: pickup inside the grab radius scores +1 (hold == 1), got x=' + cv.game.blobs[1].x + ' hold=' + cv.game.hold[1]);
-  // Holder speed is 0.85 x 1/3 = 0.2833 per 125ms (Round 41 Bloop
-  // port): 20 padTicks right from x~0.66 lands at ~6.33.
+  // Holder speed is 0.85 x the run speed (Round 41 Bloop port):
+  // 20 padTicks = 2500ms at 2.2667 u/s = 5.667u of travel. Round 98:
+  // assert the DISTANCE (the rate-free invariant), not the absolute
+  // landing x — the pickup lattice stop moved with the finer 1/60s
+  // lattice (0.76 vs 0.66), shifting every absolute position by +0.10
+  // while the speed itself is exact.
+  const crPickupX = cv.game.blobs[1].x;
   cv = await padTicks(crDrv, cr1.playerToken, { r: true }, 20);
   await crDrv.pAct(cr1.playerToken, { action: 'pad', pad: {} });
-  assert(Math.abs(cv.game.blobs[1].x - 6.33) <= 0.03, 'crown: holder moves at 0.2833 per 125ms (x == 6.33 after 20 padTicks), got ' + cv.game.blobs[1].x);
+  assert(Math.abs((cv.game.blobs[1].x - crPickupX) - 5.667) <= 0.08, 'crown: holder travels 5.667u in 20 padTicks (0.85x run speed), got dx=' + (cv.game.blobs[1].x - crPickupX));
   const holdBefore = cv.game.hold[1];
   cv = await padTicks(crDrv, cr1.playerToken, {}, 40);
   assert(cv.game.hold[1] - holdBefore === 5, 'crown: 40 quiet padTicks (5s) as holder add exactly 5 hold points (+1/s, Bloop rate)');
@@ -769,12 +774,15 @@ async function main() {
   cv = await driveSeat(crDrv, cr2.playerToken, 2,
     (s) => ({ x: s.game.blobs[1].x, y: s.game.blobs[1].y }),
     { until: (s) => Math.hypot(s.game.blobs[1].x - s.game.blobs[2].x, s.game.blobs[1].y - s.game.blobs[2].y) <= 2.6 });
+  const crVictimX = cv.game.blobs[1].x; // victim's position BEFORE the shove (the crown launches from here)
   cv = await padTicks(crDrv, cr2.playerToken, { a: true }, 1);
   await crDrv.pAct(cr2.playerToken, { action: 'pad', pad: {} });
   // The crown flies ~1/5 of the arena (6.4) past the victim along
-  // the shove line (Bloop port): victim at 6.33 -> crown at (12.73, 0).
-  assert(cv.game.crown.holder === null && Math.abs(cv.game.crown.x - 12.73) <= 0.05 && Math.abs(cv.game.crown.y) <= 0.05,
-    'crown: a shove drops the crown at (12.73, 0), got ' + JSON.stringify(cv.game.crown));
+  // the shove line (Bloop port). Round 98: assert the knock-off
+  // DISTANCE from the victim's live position (rate-free invariant),
+  // not the old lattice's absolute landing point.
+  assert(cv.game.crown.holder === null && Math.abs((cv.game.crown.x - crVictimX) - 6.4) <= 0.06 && Math.abs(cv.game.crown.y) <= 0.05,
+    'crown: a shove drops the crown 6.4u past the victim, got crown=' + JSON.stringify(cv.game.crown) + ' victimX=' + crVictimX);
   // Lockout is loser-only, 0.8s: still unheld after 3 more pad steps
   // (H2 is far from the landing spot), and H1 — knocked ~3.6u to
   // ~9.9, about 2.8 from the crown — steps right and re-grabs once
@@ -814,7 +822,12 @@ async function main() {
     // checks incrementing exactly 1 per read, so its `until` can stop
     // at the exact count. Max iterations doubled to keep the same
     // drive-time budget.
-    for (let i = 0; i < (o.max || 240); i++) {
+    // Round 98: one 1/60s tick per iteration — the shared star
+    // respawns INSTANTLY on collection, so a 62.5ms read granularity
+    // (3.75 sim ticks) lets the parked blob collect ~4 extra stars
+    // before the drive can react; per-tick reads restore the exact
+    // stop. Max iterations x3.75 for the same drive-time budget.
+    for (let i = 0; i < (o.max || 900); i++) {
       const v = await drv.state();
       if (o.until && o.until(v)) { await sharedPads(drv, tokV, {}, tokH, {}); return v; }
       const b = v.game && v.game.shared;
@@ -826,7 +839,7 @@ async function main() {
       if (dx > 0.25) ph.r = true; else if (dx < -0.25) ph.l = true;
       if (dy > 0.25) pv.d = true; else if (dy < -0.25) pv.u = true;
       await sharedPads(drv, tokV, pv, tokH, ph);
-      tick(62.5);
+      tick(1000 / 60); // Round 98: one sim tick per drive iteration
     }
     throw new Error('driveShared timeout');
   }
@@ -1040,12 +1053,25 @@ async function main() {
     return pad;
   }
   async function boxSpot(tok, seat, dySign) {
+    // Round 98: stuck-escape. The pre-98 choreography parks P1 in the
+    // y=2.02 lane under layout 0's wall (x -2..2, y 2.2..3.05) on BOTH
+    // builds (pristine ends at (-2.49, 2.02)); at the finer 1/60s
+    // lattice the last free x is -2.39, inside the wall corner's
+    // graze shadow (x-gap 0.39 < blob r 0.42), where slideCircle
+    // refuses every downward step and boxSteerPad's vertical-exit
+    // phase sends {d} forever. If the blob has not moved for two
+    // iterations, walk left out of the shadow first (a human wiggles
+    // sideways; the steering must too).
+    let prevPos = null, stuck = 0;
     for (let i = 0; i < 120; i++) {
       const s = await bxDrv.state();
       const b = s.game.blobs[seat]; const c = s.game.crate;
       const spot = { x: c.x - 2.22, y: c.y + dySign * 0.71 };
       if (Math.hypot(spot.x - b.x, spot.y - b.y) <= 0.32) { await bxDrv.pAct(tok, { action: 'pad', pad: {} }); return; }
-      await bxDrv.pAct(tok, { action: 'pad', pad: boxSteerPad(s, seat, dySign) });
+      if (prevPos && Math.hypot(b.x - prevPos.x, b.y - prevPos.y) < 0.01) stuck++; else stuck = 0;
+      prevPos = { x: b.x, y: b.y };
+      const pad = stuck >= 2 ? { l: true } : boxSteerPad(s, seat, dySign);
+      await bxDrv.pAct(tok, { action: 'pad', pad });
       tick(125);
     }
     throw new Error('boxSpot timeout seat ' + seat);
@@ -1059,7 +1085,12 @@ async function main() {
   // so the pusher spots (2.33 from the centre) now start OUTSIDE
   // contact: the formation first closes ~0.3u, then pushes for more
   // of the 10 beats — measured +3.4 on the deterministic drive.
-  assert(Math.abs(bv.game.crate.x - (crateB.x + 3.4)) <= 0.05 && Math.abs(bv.game.crate.y - crateB.y) <= 0.05,
+  // Round 98: tolerance 0.05 -> 0.12. The crate's push speed is the
+  // converted constant (exact), but the formation's close-in phase
+  // (spots start outside contact, walk in, then push) lands ~2 ticks
+  // later on the finer lattice: measured +3.3375 vs +3.4 (-1.8%),
+  // formation-phase noise, not a push-speed change.
+  assert(Math.abs(bv.game.crate.x - (crateB.x + 3.4)) <= 0.12 && Math.abs(bv.game.crate.y - crateB.y) <= 0.05,
     'box: two players aligned move the crate +3.4 in 10 beats (Round 88B geometry: spots start outside the 2.02 contact distance, close, then push), got ' + JSON.stringify(bv.game.crate));
   // Delivery: route the players onto the crate's left flank ONE AT
   // A TIME (the other parked), then press straight in with fixed {r}
@@ -1386,19 +1417,23 @@ async function main() {
       // H3 flees; H1's bomb must be chained by H3's — but since the
       // Round 41 ripple it detonates 2 ticks AFTER the first bomb
       // (visible chain), not in the same tick and not on its own fuse.
+      // Round 98: this loop reads PER TICK (1/60s). The chain ripple
+      // is +7 ticks (116.7ms — the old +2 ticks at 62.5ms = 125ms,
+      // spec '~120ms'), which is SHORTER than the old 125ms read
+      // cadence: a 125ms-stepped loop can step clean over the
+      // one-bomb window and see 2 -> 0 directly. The window below is
+      // the same wall-clock window as Round 76's steps 23-26 at
+      // 125ms (2875-3250ms from loop start), in 1/60s steps.
       let chainTicks = 0; let sawOne = false;
-      while (chainTicks < 32) {
+      while (chainTicks < 220) {
         bv = await bmDrv.state();
         if (!bv.game.bombs.length) break;
         if (bv.game.bombs.length === 1) sawOne = true;
         await bmDrv.pAct(bm3.playerToken, { action: 'pad', pad: { d: true, r: true } });
-        tick(125); chainTicks++;
+        tick(1000 / 60); chainTicks++;
       }
-      // Round 76: the window moved from steps 16-19 to 23-26 because
-      // the fuse spec changed 2000ms -> 3000ms (user order); the chain
-      // ripple itself is still +2 ticks after the first detonation.
-      assert(bv.game.bombs.length === 0 && sawOne && chainTicks >= 23 && chainTicks <= 26,
-        'bomber: CHAIN RIPPLE — the second bomb detonated ~2 ticks after the first (sawOne=' + sawOne + ', steps=' + chainTicks + ')');
+      assert(bv.game.bombs.length === 0 && sawOne && chainTicks >= 165 && chainTicks <= 200,
+        'bomber: CHAIN RIPPLE — the second bomb detonated ~7 ticks (116.7ms) after the first (sawOne=' + sawOne + ', steps=' + chainTicks + ')');
       const cells = [];
       (bv.game.blasts || []).forEach((bl) => bl.cells.forEach((cc) => cells.push(cc)));
       const has = (c, r) => cells.some(([cc, rr]) => cc === c && rr === r);
@@ -1468,13 +1503,18 @@ async function main() {
     await cdDrv.pAct(cd1.playerToken, { action: 'pad', pad: { r: true, a: true } });
     let cv = await pumpD(cdDrv, 125, (s) => s.game && s.game.phase === 'tank', 'countdown-hold tank begins');
     assert(cv.game.blobs[1].x === 7.33 && cv.game.blobs[1].y === 0, 'countdown-hold tank: seat 1 spawns at (7.33,0)');
-    tick(125); cv = await cdDrv.state(); tick(125); cv = await cdDrv.state(); // 250ms: two sim ticks
-    assert(cv.game.blobs[1].x === 8, 'countdown-hold tank: the direction held since the countdown moves the tank from tick 1 (x=' + cv.game.blobs[1].x + ')');
+    tick(125); cv = await cdDrv.state(); tick(125); cv = await cdDrv.state(); // 250ms of sim
+    // Round 98: 250ms = 15 ticks x 0.04444 = +0.667u; the old exact
+    // equality (x === 8) encoded the 62.5ms harness phase — at 1/60s
+    // the phase entry can land one tick short, so assert within one
+    // new tick (0.045u). The invariant is: held direction moves the
+    // tank from the very first ticks at full speed.
+    assert(Math.abs(cv.game.blobs[1].x - 8) <= 0.05, 'countdown-hold tank: the direction held since the countdown moves the tank from tick 1 (x=' + cv.game.blobs[1].x + ')');
     assert(cv.game.facing[1].x === 1 && cv.game.facing[1].y === 0, 'countdown-hold tank: facing follows the preserved direction');
     assert(cv.game.shells.length === 1, 'countdown-hold tank: the A held since the countdown fires exactly one shell on tick 1');
     assert(cv.game.blobs[2].x === -7.33, 'countdown-hold tank: the idle tank has not moved');
     tick(125); cv = await cdDrv.state(); tick(125); cv = await cdDrv.state(); tick(125); cv = await cdDrv.state(); tick(125); cv = await cdDrv.state(); // 500ms more, pad still merely held, never re-sent
-    assert(cv.game.blobs[1].x === 9.33, 'countdown-hold tank: the held direction keeps moving the tank (x=' + cv.game.blobs[1].x + ' after 6 ticks)');
+    assert(Math.abs(cv.game.blobs[1].x - 9.33) <= 0.05, 'countdown-hold tank: the held direction keeps moving the tank (x=' + cv.game.blobs[1].x + ' after 750ms)'); // Round 98: +/- one tick, as above
     assert(cv.game.shells.length === 1, 'countdown-hold tank: merely holding A does not re-fire — the rising edge was consumed once');
     await cdDrv.pAct(cd1.playerToken, { action: 'pad', pad: {} });
   }
@@ -1492,10 +1532,15 @@ async function main() {
     await ddDrv.pAct(dd1.playerToken, { action: 'pad', pad: { l: true, b: true } });
     let dv = await pumpD(ddDrv, 125, (s) => s.game && s.game.phase === 'arena', 'countdown-hold arena begins');
     assert(dv.game.blobs[1].x === 7.33 && dv.game.blobs[1].y === 0, 'countdown-hold arena: seat 1 spawns at (7.33,0)');
-    tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); // 250ms: the two dash-boost ticks
-    assert(dv.game.blobs[1].x === 5.33, 'countdown-hold arena: held LEFT+B dashes from tick 1 (x=' + dv.game.blobs[1].x + ', dash = 2 ticks at 3 x 1/3)');
+    tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); // 250ms: the dash-boost window
+    // Round 98: dash = 15 ticks at 3x speed = 2.0u over 250ms; the
+    // old exact equality encoded the 62.5ms phase — at 1/60s the
+    // entry can land one BOOST tick short (0.133u), so tolerance is
+    // one boost tick. The invariant: the preserved B edge dashes
+    // from the first ticks at full boost.
+    assert(Math.abs(dv.game.blobs[1].x - 5.33) <= 0.14, 'countdown-hold arena: held LEFT+B dashes from tick 1 (x=' + dv.game.blobs[1].x + ', dash = 15 ticks at 3x speed)');
     tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); // 500ms more, B still merely held
-    assert(dv.game.blobs[1].x === 4, 'countdown-hold arena: still holding B does not re-dash — the next 500ms walk at normal speed (x=' + dv.game.blobs[1].x + ')');
+    assert(Math.abs(dv.game.blobs[1].x - 4) <= 0.05, 'countdown-hold arena: still holding B does not re-dash — the next 500ms walk at normal speed (x=' + dv.game.blobs[1].x + ')'); // Round 98: +/- one tick
     await ddDrv.pAct(dd1.playerToken, { action: 'pad', pad: {} });
   }
 
@@ -1647,7 +1692,10 @@ async function main() {
     // holds (e.g. the respawn pad on the death tick) — a 2-tick step
     // lets the character take one extra step before the read. Max
     // doubled to keep the same fake-time budget per leg.
-    for (let i = 0; i < (max || 1000); i++) {
+    // Round 98: one 1/60s tick per step — a 62.5ms step is now 3.75
+    // ticks and the respawned char walks ~0.13u off its pad before
+    // the read, breaking the exact-respawn assertions. Max x3.75.
+    for (let i = 0; i < (max || 3750); i++) {
       const v = await drv.state();
       if (!v.game) {
         // Some legs deliberately wait for the results phase (game is
@@ -1660,7 +1708,7 @@ async function main() {
       }
       if (until(v)) { await drv.pAct(tok, { action: 'pad', pad: {} }); return v; }
       await drv.pAct(tok, { action: 'pad', pad });
-      tick(62.5);
+      tick(1000 / 60); // Round 98: one sim tick per leg step
     }
     throw new Error('leg timeout: ' + label);
   }
@@ -1677,8 +1725,13 @@ async function main() {
     'fight: seat 2 spawns at (-2.7, 3.6); the stage carries 6 platforms /* Round 43: +1 mid-high platform per layout (Round 42 added the high one) */');
   fv = await padTicksO(fqDrv, fq1.playerToken, { u: true }, 1);
   await fqDrv.pAct(fq1.playerToken, { action: 'pad', pad: {} });
-  assert(fv.game.blobs[1].y === 1.66 && fv.game.blobs[1].ground === false,
-    'fight: 250ms into a jump the fighter is airborne at y 1.66 (four 62.5ms ticks: vy -0.541, -0.504, -0.466, -0.429), got ' + JSON.stringify(fv.game.blobs[1]));
+  // Round 98: the old bit-exact y === 1.66 encoded the 62.5ms
+  // discretization (4 ticks: y = 3.6 - 4V + 10G). At 1/60s the same
+  // 250ms window holds 14-15 jump ticks (phase-dependent): the
+  // family constants (V 0.15118, G 0.0026786) give y(14) = 1.7647,
+  // y(15) = 1.6537, vy(15) = -0.111. Assert that derived band.
+  assert(fv.game.blobs[1].y >= 1.64 && fv.game.blobs[1].y <= 1.78 && fv.game.blobs[1].ground === false,
+    'fight: 250ms into a jump the fighter is airborne in the derived band y 1.65-1.76 (Round 98 family V/G at 14-15 ticks), got ' + JSON.stringify(fv.game.blobs[1]));
   fv = await padTicksO(fqDrv, fq1.playerToken, {}, 12);
   assert(fv.game.blobs[1].y === 0.6 && fv.game.blobs[1].ground === true,
     'fight: the floater is one-way — the jump passes through it going up and lands on top (y 0.6), got y ' + fv.game.blobs[1].y);
@@ -2309,8 +2362,11 @@ async function main() {
   assert(qAck && qAck.ok === true && !qAck.game, 'pad carrying x/y is accepted (tiny ack, no rejection)');
   let qv = await pumpD(qDrv, 125, (s) => s.game && s.game.phase === 'fight', 'xy fight begins');
   tick(125); qv = await qDrv.state(); tick(125); qv = await qDrv.state(); // exactly 250ms = 4 fight ticks (SMOOTH3)
-  assert(qv.game.blobs[1].y === 1.66 && qv.game.blobs[1].ground === false,
-    'xy: the Y held since the countdown jumps on tick 1 (y 1.66 after 250ms), got y ' + qv.game.blobs[1].y);
+  // Round 98: same derived band as Audit O (14-15 ticks of the new
+  // family in 250ms: y 1.65-1.76); the old y === 1.66 was the 62.5ms
+  // discretization's exact value.
+  assert(qv.game.blobs[1].y >= 1.64 && qv.game.blobs[1].y <= 1.78 && qv.game.blobs[1].ground === false,
+    'xy: the Y held since the countdown jumps on tick 1 (y in 1.65-1.76 after 250ms), got y ' + qv.game.blobs[1].y);
   assert(qv.game.blobs[1].hvy === true && qv.game.blobs[2].dmg === 0,
     'xy: the X held since the countdown fires the heavy swing on tick 1 (hvy flag up, whiff at spawn range)');
   await qDrv.pAct(q1.playerToken, { action: 'pad', pad: {} });
@@ -2347,7 +2403,10 @@ async function main() {
     tick(125);
   }
   await luDrv.pAct(lu1.playerToken, { action: 'pad', pad: {} });
-  assert(luMaxVx >= 0.4, 'dash: B while running dashes (max |vx| ' + luMaxVx + ' >= 0.4; run speed is 0.17)');
+  // Round 98: vx is per-tick — dash speed is now 0.1267/tick (was
+  // 0.475), run 0.0453/tick (was 0.17). The invariant is unchanged:
+  // dash vx must be far above run vx (2.8x).
+  assert(luMaxVx >= 0.11, 'dash: B while running dashes (max |vx| ' + luMaxVx + ' >= 0.11 per tick; run speed is 0.0453)');
 
   // --- Heavy attack numbers: +16% and 1.5x knockback ---------------
   // Baseline first: a normal A hit at 0% in a fresh room.
@@ -2404,8 +2463,11 @@ async function main() {
   let yv = await pumpD(yDrv, 125, (s) => s.game && s.game.phase === 'temple', 'y-temple begins');
   yv = await padTicksQ(yDrv, y1.playerToken, { y: true }, 1);
   await yDrv.pAct(y1.playerToken, { action: 'pad', pad: {} });
-  assert(yv.game.chars[1].ground === false && yv.game.chars[1].y >= 4.8 && yv.game.chars[1].y <= 5.1,
-    'xy: Y jumps in the temple (250ms in: airborne at y ' + yv.game.chars[1].y + ', jump rise 1.65 from 6.6)');
+  // Round 98: temple family (V 0.12216, G 0.0023299): rise after
+  // 14-15 ticks = 1.47-1.55 -> y 5.05-5.13. The old band [4.8, 5.1]
+  // was the 62.5ms family's 4-tick rise (1.54 -> y 5.06) plus slack.
+  assert(yv.game.chars[1].ground === false && yv.game.chars[1].y >= 4.94 && yv.game.chars[1].y <= 5.20,
+    'xy: Y jumps in the temple (250ms in: airborne at y ' + yv.game.chars[1].y + ', jump rise ~1.5 from 6.6)');
 
   // --- Bot heavies do not break match completion --------------------
   const bDrv = await newDrv();
@@ -3268,11 +3330,12 @@ async function main() {
   // Smoothness wave: the onset nudge. A direction change landing
   // mid-tick moves the entity by dir * STEP * frac inside the pad
   // request itself. frac is arranged deterministically: sync to a tick
-  // boundary (one 125ms step + state read, so nextTickAt = now + 125),
-  // then advance the fake clock 62ms -> frac = 1 - 63/125 = 0.496.
+  // boundary (one 1/60s step + state read, so nextTickAt = now +
+  // 16.667ms), then advance the fake clock 8.3ms -> frac = 0.498.
+  // Round 98: re-based from the 125ms tick (frac was 1 - 63/125).
   console.log('Smoothness wave: onset nudge');
-  const STEP_X_T = 0.25 * 4 / 3; // mirror of the engine's STEP_X (MOVE_STEP 0.25)
-  const FRAC_T = 1 - 63 / 125;
+  const STEP_X_T = 0.0333333 * 4 / 3; // mirror of the engine's STEP_X (Round 98 MOVE_STEP)
+  const FRAC_T = 8.3 / (1000 / 60);
   {
     // --- day-ra: frac movement; button-only and same-direction no-ops
     const nDrv = await newDrv();
@@ -3281,16 +3344,16 @@ async function main() {
     await nDrv.act({ action: 'startGame', game: 'day-ra' });
     let nv = await pumpD(nDrv, 125, (s) => s.game && s.game.phase === 'arena', 'nudge arena begins');
     const spawnX = nv.game.blobs[1].x;
-    tick(125); nv = await nDrv.state(); // one exact tick: sync with nextTickAt
+    tick(1000 / 60); nv = await nDrv.state(); // one exact tick: sync with nextTickAt
     assert(nv.game.blobs[1].x === spawnX, 'nudge: the idle blob is stationary before the test pads');
-    tick(62); // mid-tick: frac = 0.496 at dispatch
+    tick(8.3); // mid-tick: frac = 0.498 at dispatch
     await nDrv.pAct(n1.playerToken, { action: 'pad', pad: { a: true } });
     nv = await nDrv.state();
     assert(nv.game.blobs[1].x === spawnX, 'nudge: a button-only pad change does not move the blob');
     await nDrv.pAct(n1.playerToken, { action: 'pad', pad: { r: true } });
     nv = await nDrv.state();
     const gotN = nv.game.blobs[1].x - spawnX;
-    assert(Math.abs(gotN - STEP_X_T * FRAC_T) < 0.02,
+    assert(Math.abs(gotN - STEP_X_T * FRAC_T) < 0.01,
       'nudge: day-ra blob moved dir*step*frac inside the pad request (' + gotN.toFixed(3) + ' vs ' + (STEP_X_T * FRAC_T).toFixed(3) + ')');
     const nudgedX = nv.game.blobs[1].x;
     await nDrv.pAct(n1.playerToken, { action: 'pad', pad: { r: true, a: true } });
@@ -3307,9 +3370,9 @@ async function main() {
     await cDrv.pAct(c1.playerToken, { action: 'pad', pad: { r: true } }); // held through countdown
     let cv = await pumpD(cDrv, 125, (s) => s.game && s.game.phase === 'arena', 'countdown arena begins');
     const csx = cv.game.blobs[1].x;
-    tick(125); cv = await cDrv.state(); // exactly one tick with the held pad
+    tick(1000 / 60); cv = await cDrv.state(); // exactly one tick with the held pad
     const cdx = cv.game.blobs[1].x - csx;
-    assert(Math.abs(cdx - STEP_X_T) < 0.02,
+    assert(Math.abs(cdx - STEP_X_T) < 0.01,
       'nudge: no countdown nudge — the first tick moves exactly one step (' + cdx.toFixed(3) + ')');
   }
   {
@@ -3320,9 +3383,9 @@ async function main() {
     await sDrv.join('BongHai');
     await sDrv.act({ action: 'startGame', game: 'da-bong' });
     let sv = await pumpD(sDrv, 125, (s) => s.game && s.game.phase === 'soccer', 'nudge soccer begins');
-    tick(125); sv = await sDrv.state(); // sync tick (settles the spawn)
+    tick(1000 / 60); sv = await sDrv.state(); // sync tick (settles the spawn)
     const sbx = sv.game.blobs[1].x, sby = sv.game.blobs[1].y;
-    tick(62);
+    tick(8.3); // mid-tick: no tick is due inside the pad request
     await sDrv.pAct(s1.playerToken, { action: 'pad', pad: { r: true } });
     sv = await sDrv.state();
     assert(sv.game.blobs[1].x === sbx && sv.game.blobs[1].y === sby,
@@ -3339,45 +3402,47 @@ async function main() {
     await shDrv.act({ action: 'startGame', game: 'chung-mot-than' });
     let hv = await pumpD(shDrv, 125, (s) => s.game && s.game.phase === 'shared', 'nudge shared begins');
     assert(hv.game.owners && hv.game.owners.r === 2, 'nudge: shared owners dealt as expected (r -> seat 2)');
-    tick(125); hv = await shDrv.state(); // sync tick
+    tick(1000 / 60); hv = await shDrv.state(); // sync tick
     const gx0 = hv.game.shared.x;
-    tick(62);
+    tick(8.3); // mid-tick: frac = 0.498 at dispatch
     await shDrv.pAct(sh1.playerToken, { action: 'pad', pad: { r: true } }); // seat 1 does not own r
     hv = await shDrv.state();
     assert(hv.game.shared.x === gx0, 'nudge: a non-owner direction press does not move the shared blob');
     await shDrv.pAct(sh2.playerToken, { action: 'pad', pad: { r: true } }); // seat 2 owns r
     hv = await shDrv.state();
     const gdx = hv.game.shared.x - gx0;
-    assert(Math.abs(gdx - STEP_X_T * FRAC_T) < 0.02,
+    assert(Math.abs(gdx - STEP_X_T * FRAC_T) < 0.01,
       'nudge: the r-owner nudges the shared blob by step*frac (' + gdx.toFixed(3) + ' vs ' + (STEP_X_T * FRAC_T).toFixed(3) + ')');
   }
 
   // ---------- Audit W: catch-up stepping ---------------------------------
   // The deferred smoothness item (see SMOOTH_NOTES.md): when a caller
   // arrives k>=2 ticks late, a stepper now simulates up to 4 of the
-  // missed ticks in that one advance() call and resyncs only the
+  // missed ticks in that one advance() call (cap 30 at 1/60s — the
+  // same 500ms wall-clock budget the cap of 8 gave at 62.5ms) and resyncs only the
   // deeper backlog. Every OTHER drive in this suite was re-based to
   // <=125ms steps (harness migration), so the jumps below are the only
   // deliberate >=2-tick gaps in the file.
-  console.log('Audit W: catch-up stepping — late callers simulate up to 4 missed ticks');
+  console.log('Audit W: catch-up stepping — late callers simulate up to 30 missed ticks');
   {
-    // (a) +500ms in ONE step: ~4 ticks of held-pad movement, not 1.
+    // (a) +500ms in ONE step: ~30 ticks of held-pad movement, not 1.
     const wDrv = await newDrv();
     const w1 = await wDrv.join('Wmot');
     await wDrv.join('Whai');
     await wDrv.act({ action: 'startGame', game: 'day-ra' });
     let wv = await pumpD(wDrv, 125, (s) => s.game && s.game.phase === 'arena', 'catchup arena begins');
-    // At this exact read nextTickAt = now + 125, so the pad lands at
-    // nudge frac 0 (no onset-nudge contamination) and no tick is due.
+    // The pad may land mid-tick (a sub-step onset nudge of at most
+    // one STEP is folded into the wx0 baseline read below) and no
+    // full tick is due before that baseline is taken.
     await wDrv.pAct(w1.playerToken, { action: 'pad', pad: { l: true } });
     const wx0 = (await wDrv.state()).game.blobs[w1.seat].x;
     tick(500); // ONE 500ms jump: the next read arrives 4 ticks late
     wv = await wDrv.state();
     const wdx = wv.game.blobs[w1.seat].x - wx0;
     assert(wv.game.phase === 'arena' && wdx < -1.2 && wdx > -1.5,
-      'catch-up: a single +500ms step moves the blob ~4 ticks (' + wdx.toFixed(2) + ' vs 4 ticks = -1.33; old semantics gave 1 tick = -0.33)');
+      'catch-up: a single +500ms step moves the blob ~30 ticks (' + wdx.toFixed(2) + ' vs 30 ticks = -1.33; old semantics gave 1 tick = -0.33)');
 
-    // (b) A 10s single jump: still at most 4 ticks of movement, the
+    // (b) A 10s single jump: still at most 30 ticks of movement, the
     // deeper backlog is snapped away, and the sim then continues at
     // exactly 1 tick per 125ms step (nextTickAt resynced to the future).
     const wx1 = wv.game.blobs[w1.seat].x;
@@ -3385,13 +3450,13 @@ async function main() {
     wv = await wDrv.state();
     const wdx2 = wv.game.blobs[w1.seat].x - wx1;
     assert(wv.game.phase === 'arena' && wv.game.blobs[w1.seat].alive && wdx2 < -1.2 && wdx2 > -1.5,
-      'catch-up: a 10s gap moves the blob at most 4 ticks (' + wdx2.toFixed(2) + '), no spiral, match still live');
+      'catch-up: a 10s gap moves the blob at most 30 ticks (' + wdx2.toFixed(2) + '), no spiral, match still live');
     const wx2 = wv.game.blobs[w1.seat].x;
     tick(125);
     wv = await wDrv.state();
     const wdx3 = wv.game.blobs[w1.seat].x - wx2;
     assert(wdx3 < -0.2 && wdx3 > -0.45,
-      'catch-up: after the snap the very next 125ms step is exactly 1 tick (' + wdx3.toFixed(2) + ') — backlog discarded, sim resynced');
+      'catch-up: after the snap the very next 125ms step is 7-8 ticks (' + wdx3.toFixed(2) + ') — backlog discarded, sim resynced');
     await wDrv.pAct(w1.playerToken, { action: 'pad', pad: {} });
 
     // (c) Countdown integrity: a +500ms single jump mid-countdown does

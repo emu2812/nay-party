@@ -5188,7 +5188,7 @@ var RAF_TAU = 30;
 // runs this far behind the newest anchor, between the last two
 // anchors, so delivery jitter cannot move the rendered path.
 var INTERP_MS = 100;
-var TICK_MS_CLIENT = 62.5;
+var TICK_MS_CLIENT = 1000 / 60; // Round 98: matches the engine's 1/60s sim tick
 function moverMode(node) {
   var c = ' ' + (node.className || '') + ' ';
   if (c.indexOf(' acrown ') >= 0) return 'crown';

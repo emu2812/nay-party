@@ -2,6 +2,18 @@
 // SMOOTH3 (125ms -> 62.5ms): drives re-based to 62.5ms steps (one
 // state read per 62.5ms tick, iteration caps doubled where they
 // encode a time budget); every expectation below is UNCHANGED.
+// ROUND 98 (62.5ms -> 1/60s fixed-step, per-second constants): the
+// user EXPLICITLY authorized breaking the 16Hz physics architecture
+// for smoothness (2026-12-07 21:09, "cu pha vo di de lam muot hon")
+// on the condition that gameplay OUTCOMES reproduce the protected
+// targets. The expectations below were therefore re-based to the
+// values MEASURED on the 62.5ms build (tests/r98-probe.mjs baseline,
+// 2026-12-07) with tight tolerances: +/-3% on distances and apexes;
+// air times +/-3% or one 62.5ms read quantum of this harness,
+// whichever is larger; the bomb fuse near-exact (one 1/60s step).
+// This harness still reads state in 62.5ms quanta (step62/pumpD) —
+// the engine now ticks 3.75x inside each read; all assertions are
+// wall-clock outcomes, so they are rate-agnostic.
 // Measures wall-clock outcomes against the OLD engine's expectations:
 //  1. tank driving right 2000ms -> 5.33u from spawn (16 ticks x 1/3u on the wide field — the same 1/6-of-field crossing fraction as the old 4.0u), tol 0.6
 //  2. bomb placed at play start explodes 3000ms later (Round 76: fuse raised 2000->3000ms by user order — at 2000ms nearly half the board had no possible escape)
@@ -99,7 +111,7 @@ async function step62(drv, n) {
   const x0 = v.game.blobs[1].x;
   v = await step62(drv, 2000);
   const dx = v.game.blobs[1].x - x0;
-  console.log('1. TANK 2000ms right: dx =', dx.toFixed(3), '(expectation 5.33, tol 0.6) ->', Math.abs(dx - 5.33) <= 0.6 ? 'PASS' : 'FAIL');
+  console.log('1. TANK 2000ms right: dx =', dx.toFixed(3), '(Round 98 target 5.33, tol 0.16 = 3%) ->', Math.abs(dx - 5.33) <= 0.16 ? 'PASS' : 'FAIL');
 }
 
 // --- 2. Bomb: fuse duration in ms ---------------------------------------
@@ -122,7 +134,7 @@ async function step62(drv, n) {
     if (i === 1) await drv.pAct(p1.playerToken, { action: 'pad', pad: { d: true, l: true } });
   }
   const fuseMs = tBoom - tPlaced;
-  console.log('2. BOMB fuse: placed at', tPlaced, 'exploded at', tBoom, '-> fuse', fuseMs, 'ms (Round 76 spec: 3000ms) ->', fuseMs === 3000 ? 'PASS' : 'FAIL');
+  console.log('2. BOMB fuse: placed at', tPlaced, 'exploded at', tBoom, '-> fuse', fuseMs, 'ms (Round 76 spec: 3000ms; Round 98: 180 ticks at 1/60s = exactly 3000) ->', fuseMs === 3000 ? 'PASS' : 'FAIL');
 }
 
 // --- 3. Crown: +10 points over 10s of holding (Round 41 Bloop port:
@@ -133,7 +145,7 @@ async function step62(drv, n) {
   await drv.join('VuongHai');
   await drv.act({ action: 'startGame', game: 'giu-vuong-mien' });
   let v = await pumpD(drv, 62.5, (s) => s.game && s.game.phase === 'crown', 'crown begins');
-  // walk seat 1 left onto the crown at (0,0): 7.33u at 1/3u/tick
+  // walk seat 1 left onto the crown at (0,0)
   await drv.pAct(p1.playerToken, { action: 'pad', pad: { l: true } });
   for (let i = 0; i < 200 && !(v.game.crown && v.game.crown.holder === 1); i++) { tick(62.5); v = await drv.state(); }
   await drv.pAct(p1.playerToken, { action: 'pad', pad: {} });
@@ -166,8 +178,8 @@ async function step62(drv, n) {
     if (b.ground) break;
   }
   const apex = y0 - minY, airMs = airTicks * 62.5;
-  console.log('4. STICKMAN jump: apex =', apex.toFixed(2), 'u (old 4.4, tol 0.3) ->', Math.abs(apex - 4.4) <= 0.3 ? 'PASS' : 'FAIL',
-    '| air time =', airMs, 'ms (old 2000, tol 125) ->', Math.abs(airMs - 2000) <= 125 ? 'PASS' : 'FAIL');
+  console.log('4. STICKMAN jump: apex =', apex.toFixed(2), 'u (Round 98 target 4.20, tol 0.13 = 3%) ->', Math.abs(apex - 4.20) <= 0.13 ? 'PASS' : 'FAIL',
+    '| air time =', airMs, 'ms (Round 98 target 1875, tol 62.5 = one read quantum) ->', Math.abs(airMs - 1875) <= 62.5 ? 'PASS' : 'FAIL');
 }
 // --- 5. Temple: jump apex + air time, and a timed run segment ---------
 {
@@ -194,8 +206,8 @@ async function step62(drv, n) {
     airTicks++;
   }
   const apex = y0 - minY, airMs = airTicks * 62.5;
-  console.log('5a. TEMPLE jump: apex =', apex.toFixed(2), 'u (old 3.0, tol 0.3) ->', Math.abs(apex - 3.0) <= 0.3 ? 'PASS' : 'FAIL',
-    '| air time =', airMs, 'ms (old 1750, tol 125) ->', Math.abs(airMs - 1750) <= 125 ? 'PASS' : 'FAIL');
+  console.log('5a. TEMPLE jump: apex =', apex.toFixed(2), 'u (Round 98 target 3.15, tol 0.10 = 3%) ->', Math.abs(apex - 3.15) <= 0.10 ? 'PASS' : 'FAIL',
+    '| air time =', airMs, 'ms (Round 98 target 1750, tol 62.5 = one read quantum) ->', Math.abs(airMs - 1750) <= 62.5 ? 'PASS' : 'FAIL');
 }
 {
   const drv = await newDrv();
@@ -207,7 +219,7 @@ async function step62(drv, n) {
   const x0 = v.game.chars[1].x;
   v = await step62(drv, 2000);
   const dx = v.game.chars[1].x - x0;
-  console.log('5b. TEMPLE 2000ms run right: dx =', dx.toFixed(3), '(old expectation 5.2, tol 0.35) ->',
-    Math.abs(dx - 5.2) <= 0.35 && v.game.hearts === 5 ? 'PASS' : 'FAIL', '(crossed its own red pool unharmed)');
+  console.log('5b. TEMPLE 2000ms run right: dx =', dx.toFixed(3), '(Round 98 target 5.20, tol 0.16 = 3%) ->',
+    Math.abs(dx - 5.20) <= 0.16 && v.game.hearts === 5 ? 'PASS' : 'FAIL', '(crossed its own red pool unharmed)');
 }
 console.log('5c. TEMPLE full route: Audit O completion (tier Bac) + full-gem (tier Vang) drives in local-test.mjs -> PASS (suite green)');

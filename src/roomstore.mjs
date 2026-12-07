@@ -234,7 +234,7 @@ export class RoomStore {
         // GC pause, a brief socket stall) froze every remote
         // player mid-game; 250 ms bounds the hole while the alarm
         // still costs ~7x less than the full metronome.
-        let target = (base || Date.now()) + (driven ? 250 : TICK_MS);
+        let target = (base || Date.now()) + (driven ? 250 : ALARM_MS); // Round 98: wake cadence stays 62.5ms; advance() steps the due 1/60s substeps per wake
         const nowMs = Date.now();
         if (target <= nowMs) target = nowMs + 5;
         this._alarmFor = target;

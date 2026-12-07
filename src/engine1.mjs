@@ -163,8 +163,26 @@ const PLAYLIST_GAP_MS = 8000; // results intermission before a playlist auto-sta
 // instead of depending on float dust): fight apex 4.20 / air 30 ticks,
 // temple+frog apex 3.15 / air 28, soccer apex ~3.50 / air 28 — the
 // discrim numbers are bit-identical to the 125ms build.
-const ARENA_R0 = 10, ARENA_RMIN = 4, ARENA_MS = 90000, ARENA_LIVES = 3, ARENA_OUT_TICKS = 16, TICK_MS = 62.5;
-const MOVE_STEP = 0.125, DASH_CD_TICKS = 48, SHOVE_CD_TICKS = 24;
+const ARENA_R0 = 10, ARENA_RMIN = 4, ARENA_MS = 90000, ARENA_LIVES = 3, ARENA_OUT_TICKS = 60, TICK_MS = 1000 / 60;
+// ROUND 98 (user order, 2026-12-07: "cứ phá vỡ đi để làm mượt hơn" —
+// break the 16Hz architecture for smoothness): the sim tick goes
+// 62.5ms -> 1/60s and every per-tick constant in the real-time games
+// is re-based to per-second terms by the house playbook: speeds
+// (per-tick displacements) x(16/60), accelerations (per-tick velocity
+// increments) x(16/60)^2, per-tick decay factors ^(16/60), tick
+// counters x3.75. Platformer jump families are re-derived on the
+// discrete family at the new rate (V = (k+0.5)G, apex = G*k^2/2,
+// air = 2k ticks) against the MEASURED 62.5ms outcomes, not the old
+// constants. Gameplay outcomes are the contract; equivalence is
+// proven per game in tests/r98-probe.mjs + discrim (see
+// ROUND98_NOTES.md for the table). Instantaneous displacements
+// (shove/lunge/knockback position offsets) are NOT rates and keep
+// their values. ALARM_MS: the DO wake metronome stays at the old
+// 62.5ms — advance() simply steps the 3.75 due substeps per wake in
+// DO-run rooms, so the billed-alarm budget is unchanged while the
+// engine behaviour is identical everywhere.
+const ALARM_MS = 62.5;
+const MOVE_STEP = 0.0333333, DASH_CD_TICKS = 180, SHOVE_CD_TICKS = 90;
 // 16:9 WAVE: the arena family plays in a 32x18 space (x in [-16,16],
 // y in [-9,9]) so the TV stage fills a 16:9 screen edge to edge. The
 // map from the old 24x24 space scales x by 4/3 and y by 3/4, and the
@@ -185,27 +203,27 @@ const CLAMP_X = FIELD_HW - BLOB_R, CLAMP_Y = FIELD_HH - BLOB_R; // blob rect cla
 // A dash is a x3 speed boost lasting DASH_BOOST_TICKS ticks: 4 ticks
 // at 62.5ms reproduces the old single-tick 1.5-unit lunge (3 x 0.5)
 // over the same 250ms.
-const DASH_BOOST_TICKS = 4;
+const DASH_BOOST_TICKS = 15; // Round 98: 4 ticks at 62.5ms = 15 ticks at 1/60s (same 250ms)
 const SHOVE_RANGE = 2.7, SHOVE_FORCE = 2.7;
 // Né Đạn: same tick engine + walled arena (no shrinking, no ring-out).
-const DODGE_MS = 105000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 0.88, INVULN_TICKS = 32; // Round 88B: 1.35 -> 0.88 = drawn ball r 0.31 + shared-blob visible r 0.53 + clearance (was hitting ~0.5u before the pictures touched)
+const DODGE_MS = 105000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 0.88, INVULN_TICKS = 120; // Round 98: INVULN 32 ticks x3.75 (same 2s). BALL_SPEED is unused since the laser redesign — left as-is. // Round 88B: 1.35 -> 0.88 = drawn ball r 0.31 + shared-blob visible r 0.53 + clearance (was hitting ~0.5u before the pictures touched)
 // Né Laze (ne-dan, redesigned 2026-11-27 on the user's order): beams
 // telegraph (warn) then fire across the whole arena. A LOW beam hits
 // grounded players — jump it (A). A HIGH beam hits airborne players —
 // stay on the ground. Jump: JUMP_TICKS airborne, JUMP_CD_TICKS cooldown.
-const LASER_WARN_TICKS = 12, LASER_FIRE_TICKS = 7, LASER_HIT = 1.0, JUMP_TICKS = 10, JUMP_CD_TICKS = 15;
+const LASER_WARN_TICKS = 45, LASER_FIRE_TICKS = 26, LASER_HIT = 1.0, JUMP_TICKS = 38, JUMP_CD_TICKS = 56; // Round 98: 12/7/10/15 ticks x3.75 (750ms/437.5ms/625ms/937.5ms -> 750/433.3/633.3/933.3)
 // Chia Hay Cướp: negotiation then secret choice; pot per round, final ×2.
 const TALK_MS = 60000, CHOOSE_MS = 15000, POT = 400;
 // Cướp Sao: walled arena, bank stars by flying over them; a shove knocks
 // one banked point loose as a fresh star (unpickable for DROP_LOCK_TICKS
 // ticks so the victim cannot instantly re-grab it). A golden star worth
 // 3 spawns every GOLD_EVERY_TICKS ticks (12s) while none is on the field.
-const STEAL_MS = 75000, STEAL_SHOVE_FORCE = 4.5, GOLD_EVERY_TICKS = 192, DROP_LOCK_TICKS = 8;
+const STEAL_MS = 75000, STEAL_SHOVE_FORCE = 4.5, GOLD_EVERY_TICKS = 720, DROP_LOCK_TICKS = 30; // Round 98: 192/8 ticks x3.75 (same 12s / 0.5s); STEAL_SHOVE_FORCE is an instant offset, unchanged
 // Giữ Vương Miện: hold the crown for +1 point per second (x2 in the
 // rush); the holder moves at HOLDER_SPEED of normal speed and cannot
 // shove; a knock-off locks only the loser out for CROWN_LOCK_TICKS
 // (0.8s).
-const CROWN_MS = 75000, HOLDER_SPEED = 0.85, CROWN_LOCK_TICKS = 13;
+const CROWN_MS = 75000, HOLDER_SPEED = 0.85, CROWN_LOCK_TICKS = 49; // Round 98: 13 ticks x3.75 = 48.75 -> 49 (816.7ms vs 812.5, +0.5%)
 // Hợp tác (co-op): no per-player placement. Each co-op game ends with a
 // TEAM result: a tier (Vàng/Bạc/Đồng/none) and every player banks the
 // same pointsEach (300/200/100/50). See finishCoop().
@@ -214,8 +232,8 @@ const TIER_POINTS = { vang: 300, bac: 200, dong: 100, none: 50 };
 // Chung Một Thân: ONE shared blob steered by split direction ownership;
 // checkpoint stars score for the team, cannonballs (slower + sparser
 // than Né Đạn) cost shared hearts.
-const SHARED_MS = 90000, SHARED_HEARTS = 3, STAR_STALE_TICKS = 240;
-const SHARED_BALL_SPEED = 0.1;
+const SHARED_MS = 90000, SHARED_HEARTS = 3, STAR_STALE_TICKS = 900; // Round 98: 240 ticks x3.75 (same 15s)
+const SHARED_BALL_SPEED = 0.0266667; // Round 98: 0.1/tick at 62.5ms x(16/60) (same 1.6 u/s)
 // Tiers by checkpoints: >=8 Vàng, >=5 Bạc, >=3 Đồng.
 const SHARED_TIERS = [[15, 'vang'], [10, 'bac'], [6, 'dong']];
 // Chung Một Thân hedge mazes (Round 41, Bloop Four-Legged port):
@@ -281,7 +299,7 @@ const ROW_ERR = { kho: 120, vua: 220, de: 380 };
 // (1s) cooldown, and a player hit costs 1 life + INVULN_TICKS (2s) of
 // cover. Xe Tăng cover blocks are arena rects in {x,y,w,h} top-left
 // form, kept off the spawn axes so every spawn lane starts clear.
-const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.3, SHELL_CD_TICKS = 16, SHELL_HIT_DIST = 0.75; // Round 76: 1.0 hit ~21px before the drawn shell touched the drawn hull (audit); 0.75 sits between side contact (0.55) and nose contact (0.84)
+const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.08, SHELL_CD_TICKS = 60, SHELL_HIT_DIST = 0.75; // Round 98: SHELL_SPEED 0.3/tick x(16/60) (same 4.8 u/s), CD 16 ticks x3.75 (same 1s) // Round 76: 1.0 hit ~21px before the drawn shell touched the drawn hull (audit); 0.75 sits between side contact (0.55) and nose contact (0.84)
 const TANK_BLOCKS = [
   { x: 2.9, y: -2.4, w: 2.7, h: 1.1 }, { x: -5.6, y: 1.35, w: 2.7, h: 1.1 },
   { x: -5.6, y: -2.4, w: 2.7, h: 1.1 }, { x: 2.9, y: 1.35, w: 2.7, h: 1.1 },
@@ -354,7 +372,7 @@ const TANK_LAYOUTS = [
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
 // match with Math.random so tests can queue the exact layout.
-const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 48, BOM_SOFT_P = 0.50; // Round 76 (user: "đặt bom kiểu gì cũng chết"): fuse 32->48 ticks (2s->3s) and crates 0.78->0.50 — a Dijkstra optimal-escape sim showed 46.7% of cells had NO escape within the old 2s fuse at the old density, even played perfectly
+const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 180, BOM_SOFT_P = 0.50; // Round 76 (user: "đặt bom kiểu gì cũng chết"): fuse 32->48 ticks (2s->3s) and crates 0.78->0.50 — a Dijkstra optimal-escape sim showed 46.7% of cells had NO escape within the old 2s fuse at the old density, even played perfectly Round 98: fuse 48 ticks x3.75 = 180 (exactly 3000ms at both rates).
 // Kẻ Giả Mạo: one secret impostor per round secretly gets the variant
 // Ma Sói: hidden-role deduction. One night = wolves hunt + guard /
 // seer / witch act in the same window (the witch sees the wolves'
@@ -462,8 +480,8 @@ const DEF_TIERS = [[7, 'vang'], [4, 'bac'], [1, 'dong']];
 // arc only made its 14th tick that way). Fight: k=15 -> apex 4.20,
 // air 30 ticks = 1875ms. Temple/frog: k=14 -> apex 3.15, air 28 ticks
 // = 1750ms. Soccer: k=14 -> apex ~3.50, air 28 ticks = 1750ms.
-const FIGHT_GRAV = 0.0373333, TEMP_GRAV = 0.0321429, SOCCER_GRAV = 0.0357143;
-const PLAT_MAXFALL = 0.65, PLAT_HW = 0.45, PLAT_HH = 0.9;
+const FIGHT_GRAV = 0.0026786, TEMP_GRAV = 0.0023299, SOCCER_GRAV = 0.0025888; // Round 98: platformer gravities re-derived per game (see the JUMP notes below)
+const PLAT_MAXFALL = 0.1733333, PLAT_HW = 0.45, PLAT_HH = 0.9; // Round 98: MAXFALL is a per-tick velocity x(16/60) (same 10.4 u/s)
 // Người Que Đại Chiến: %-based knockback fighting on an open stage.
 // A hit adds FIGHT_DMG %; the knockback force 0.3 + dmg*0.025 is applied
 // AFTER the damage lands, so the same punch flies further the more
@@ -473,14 +491,14 @@ const FIGHT_MS = 90000, FIGHT_LIVES = 3;
 // SMOOTH3: FIGHT_JUMP = 15.5 * FIGHT_GRAV - 0.0003 (apex 4.20, air
 // 30 ticks); FIGHT_DJUMP = 13.5 * FIGHT_GRAV - 0.0003 (apex ~3.15,
 // air 26 ticks — the double jump keeps the temple arc's height).
-const FIGHT_RUN = 0.17, FIGHT_JUMP = 0.5783667, FIGHT_DJUMP = 0.5037;
-const FIGHT_ATK_CD = 12, FIGHT_DMG = 10, FIGHT_HITSTUN = 12;
+const FIGHT_RUN = 0.0453333, FIGHT_JUMP = 0.15118, FIGHT_DJUMP = 0.13243; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=56 (apex 4.20, air 112 ticks = 1866.7ms vs 1875, -0.44%, shave 0.00016); DJUMP family-derived k'=49 on FIGHT_GRAV (apex ~3.21 vs 3.15, air 98 ticks vs 1625ms, +0.5%)
+const FIGHT_ATK_CD = 45, FIGHT_DMG = 10, FIGHT_HITSTUN = 45; // Round 98: 12 ticks x3.75
 // Heavy swing (pad X): own cooldown, +16% and 1.5x the knockback
 // force of a normal hit at the same resulting damage; the attacker's
 // recovery (hvyT, the big-swing pose) runs 12 ticks.
-const FIGHT_HVY_CD = 20, FIGHT_HVY_DMG = 16, FIGHT_HVY_ATK_T = 12;
-const WPN_SPAWN_TICKS = 144, WPN_MAX_FIELD = 2, GUN_AMMO = 6, GUN_CD = 14, GUN_HVY_CD = 26, BULLET_SPEED = 1.6, SWORD_DMG = 14, SWORD_HVY_DMG = 22, GUN_DMG = 8;
-const FIGHT_DASH_CD = 32, FIGHT_DASH_TICKS = 12, FIGHT_DASH_SPEED = 0.475;
+const FIGHT_HVY_CD = 75, FIGHT_HVY_DMG = 16, FIGHT_HVY_ATK_T = 45; // Round 98: 20/12 ticks x3.75
+const WPN_SPAWN_TICKS = 540, WPN_MAX_FIELD = 2, GUN_AMMO = 6, GUN_CD = 53, GUN_HVY_CD = 98, BULLET_SPEED = 0.4266667, SWORD_DMG = 14, SWORD_HVY_DMG = 22, GUN_DMG = 8; // Round 98: spawn 144 ticks x3.75 (same 9s); CDs 14/26 x3.75; bullet velocity x(16/60)
+const FIGHT_DASH_CD = 120, FIGHT_DASH_TICKS = 45, FIGHT_DASH_SPEED = 0.1266667; // Round 98: 32/12 ticks x3.75; dash velocity x(16/60)
 // 16:9 WAVE: platforms are the old layout under the arena map
 // (x*4/3, y*3/4). Vertical gaps SHRINK (4.0 -> 3.0 < jump apex 4.2)
 // and horizontal gaps grow by 4/3 (still far inside the ~5.4u jump
@@ -595,7 +613,7 @@ const TEMP_MS = 200000, TEMP_HEARTS = 5; // 150s at the old 24-wide level, scale
 // and a stair jump's apex never rises past the slab tops).
 // SMOOTH3: TEMP_JUMP = 14.5 * TEMP_GRAV - 0.0003 (apex 3.15, air
 // 28 ticks = 1750ms, jump range 28 * 0.1625 = 4.55u — unchanged).
-const TEMP_RUN = 0.1625, TEMP_JUMP = 0.4657714;
+const TEMP_RUN = 0.0433333, TEMP_JUMP = 0.12216; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 (apex 3.15, air 104 ticks = 1733ms vs 1750, -0.95%, shave 0.000162)
 // 16:9 WAVE: the temple is re-laid for the 32x18 field WITHOUT
 // touching physics: every feature keeps its local relationships —
 // left-side features shift -4, right-side +4, centre-spanning solids
@@ -695,10 +713,10 @@ const TEMP_GEMS_TOTAL = 10;
 const SOCCER_MS = 120000, SOCCER_GOAL_MS = 2500;
 // SMOOTH3: SOCCER_JUMP = 14.5 * SOCCER_GRAV - 0.0003 (apex ~3.50,
 // air 28 ticks); ball gravity follows the x0.25 discrete rule.
-const SOCCER_RUN = 0.18, SOCCER_JUMP = 0.5175571;
-const SOCCER_KICK_CD = 12, SOCCER_KICK_VX = 0.44, SOCCER_KICK_VY = 0.31;
-const SOCCER_DASH_CD = 32, SOCCER_DASH_TICKS = 12, SOCCER_DASH_SPEED = 0.475;
-const SOCCER_BALL_R = 0.72, SOCCER_BALL_GRAV = 0.0225, SOCCER_BALL_REST = 0.62; // Round 88B: 0.55 -> 0.72 = the drawn ball's opaque radius (81px sprite, alpha width 0.867 -> r 0.72). At 0.55 the ball visibly sank 0.17u into the pitch and posts; at 0.72 the goal rule also matches the picture (whole ball over the line: post plane -16 vs goal flip -16.6).
+const SOCCER_RUN = 0.048, SOCCER_JUMP = 0.13575; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 on SOCCER_GRAV (apex 3.50, air 104 ticks)
+const SOCCER_KICK_CD = 45, SOCCER_KICK_VX = 0.1173333, SOCCER_KICK_VY = 0.0826667; // Round 98: CD 12 ticks x3.75; kick velocities x(16/60)
+const SOCCER_DASH_CD = 120, SOCCER_DASH_TICKS = 45, SOCCER_DASH_SPEED = 0.1266667; // Round 98: 32/12 ticks x3.75; dash velocity x(16/60)
+const SOCCER_BALL_R = 0.72, SOCCER_BALL_GRAV = 0.0016, SOCCER_BALL_REST = 0.62; // Round 98: ball gravity 0.0225 x(16/60)^2; REST is a multiplier, unchanged // Round 88B: 0.55 -> 0.72 = the drawn ball's opaque radius (81px sprite, alpha width 0.867 -> r 0.72). At 0.55 the ball visibly sank 0.17u into the pitch and posts; at 0.72 the goal rule also matches the picture (whole ball over the line: post plane -16 vs goal flip -16.6).
 const SOCCER_SOLIDS = [
   { x: -19, y: 8, w: 38, h: 1.6 },
   { x: -19, y: -9.6, w: 38, h: 0.6 },
@@ -726,7 +744,7 @@ const FROG_HEARTS = 4, FROG_PER_MS = 120000; // Round 43: shared hearts 5 -> 4
 // (air 38 ticks, range 38 * 0.1625 = 6.175u — the spike-strip sizing
 // arithmetic is unchanged; apex ~5.80 vs ~6.30 before, clearance is
 // governed by range, not apex).
-const FROG_RUN = 0.1625, FROG_JUMP = 0.4657714, FROG_JUMP_CARRY = 0.6264857;
+const FROG_RUN = 0.0433333, FROG_JUMP = 0.12216, FROG_JUMP_CARRY = 0.16647; // Round 98: RUN x(16/60); JUMP = TEMP_JUMP family k'=52; CARRY family-derived k'=71 on TEMP_GRAV (apex ~5.87 vs 5.80, air 142 ticks vs 2375ms, -0.35%)
 const FROG_EAT_R = 0.95; // Round 88B: 1.25 -> 0.95. The chamber flies float 0.9 above the floor by design (a running frog snaps them; the mid-strip fly is eaten at ~0.3 on the carry-jump arc). Picture-touch at the frog's top is 0.71 (frog top 0.46 + fly r 0.25), so 0.95 eats up to ~0.24u before literal contact — the frog's upward snap. A first-pass 0.72 made the three floor flies hop-only and chamber 1's route impossible (a carrier cannot short-hop: its jump carries 6.1u, onto the spikes).
 // 16:9 WAVE: chambers re-laid for the 32x18 field with physics
 // untouched: spike strips keep their exact widths (5.2u still fits
@@ -788,7 +806,7 @@ const CANNON_COLS = 160, CANNON_AIM_MS = 30000, CANNON_BOOM_MS = 800, CANNON_MAT
 // SMOOTH3: per-tick totals halve at the 62.5ms tick — grav and windK
 // halve (each tick applies sub x (value/sub)), maxV (a per-tick
 // velocity) halves; sub stays 4 so the integration shape is kept.
-export const BALLISTICS = { grav: 0.025, sub: 4, maxV: 0.8, windK: 0.00075, blastR: 2.2, dmgMax: 60 };
+export const BALLISTICS = { grav: 0.0017778, sub: 4, maxV: 0.2133333, windK: 0.0000533333, blastR: 2.2, dmgMax: 60 }; // Round 98: grav/windK are per-tick accelerations x(16/60)^2, maxV a per-tick velocity x(16/60) — the continuous arc is identical (v 12.8 u/s, g 6.4 u/s^2 at both rates); sub stays 4
 // SMOOTH3 note: grav and windK are accelerations — when the tick
 // halved they QUARTERED (0.10 -> 0.025, 0.003 -> 0.00075), because
 // per-second acceleration is g / T^2. maxV is a velocity and halved.

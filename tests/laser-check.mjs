@@ -53,19 +53,19 @@ function inject(axis, pos, kind, state, tLeft) {
 }
 
 // 1) A WARNING beam never bites, even dead-on.
-park(); inject('h', 0, 'low', 'warn', 12);
+park(); inject('h', 0, 'low', 'warn', 45); // Round 98: full warn = 45 ticks at 1/60s (was 12 at 62.5ms — same 750ms)
 stepMs(300);
 assert(me.lives === 3, 'warn beam does not hit');
 
 // 2) The same beam transitions warn -> fire in the view.
-park(); inject('h', 0, 'low', 'warn', 2);
+park(); inject('h', 0, 'low', 'warn', 8); // Round 98: ~2 old ticks (125ms) = 8 new ticks (133ms)
 stepMs(200);
 v = view();
 assert(v.game.lasers.some((L) => L.state === 'fire'), 'warn beam becomes fire');
 assert(me.lives === 2, 'LOW fire beam hits grounded player (-1 life)');
 
 // 3) Jump: pad A rising edge lifts the blob; a LOW beam then misses.
-park(); inject('h', 0, 'low', 'warn', 12);
+park(); inject('h', 0, 'low', 'warn', 45); // Round 98: 12 old ticks -> 45 (same 750ms)
 E.hostDispatch(room, { action: 'pad', forSeat: 2, pad: {} });
 stepMs(62.5);
 E.hostDispatch(room, { action: 'pad', forSeat: 2, pad: { a: true } });

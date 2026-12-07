@@ -238,7 +238,7 @@ function beginRound(room) {
     g.phase = 'arena';
     g.arenaVariant = layoutPick(room, 'day-ra', 6);
     g.arenaR = (g.arenaVariant === 1 || g.arenaVariant === 5) ? ARENA_R0 - 2.5 : (g.arenaVariant === 4 ? ARENA_R0 - 1.5 : ARENA_R0); // Round 47: variant 4 'Chảo lửa' — mid-size ring, thin centre pillar, fast shrink
-    g.shrinkEvery = g.arenaVariant === 5 ? 16 : (g.arenaVariant === 1 || g.arenaVariant === 4 ? 20 : 26); // Round 49: variant 5 'Bão lửa' — small ring, thin pillar, fastest shrink // Round 43: ring closes ~25% faster (was 24/32)
+    g.shrinkEvery = g.arenaVariant === 5 ? 60 : (g.arenaVariant === 1 || g.arenaVariant === 4 ? 75 : 98); // Round 98: 16/20/26 ticks at 62.5ms x3.75 (26 -> 97.5, rounded to 98: shrink interval 1633ms vs 1625, +0.5%) // Round 49: variant 5 'Bão lửa' — small ring, thin pillar, fastest shrink // Round 43: ring closes ~25% faster (was 24/32)
     g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : ((g.arenaVariant === 4 || g.arenaVariant === 5) ? 1.8 : 0));
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + ARENA_MS;
     g.blobs = {}; g.elimOrder = []; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
@@ -254,9 +254,9 @@ function beginRound(room) {
   } else if (g.id === 'ne-dan') {
     g.phase = 'dodge';
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + DODGE_MS;
-    g.blobs = {}; g.lasers = []; g.laserSeq = 0; g.spawnIn = 20; g.elimOrder = []; g.elimTick = {};
+    g.blobs = {}; g.lasers = []; g.laserSeq = 0; g.spawnIn = 75; g.elimOrder = []; g.elimTick = {}; // Round 98: spawnIn 20 ticks x3.75
     g.star = null; g.starIn = 200; g.starT = 0;
-    g.dodgeVar = layoutPick(room, 'ne-dan', 5); g.laserWarn = g.dodgeVar === 2 ? 9 : LASER_WARN_TICKS;
+    g.dodgeVar = layoutPick(room, 'ne-dan', 5); g.laserWarn = g.dodgeVar === 2 ? 34 : LASER_WARN_TICKS; // Round 98: variant warn 9 ticks x3.75 = 33.75 -> 34
     g.botIntent = {}; g.dashCd = {}; g.jumpCd = {}; g.shoveCd = {}; preservePads(room); g.invuln = {};
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
@@ -272,7 +272,7 @@ function beginRound(room) {
     g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + STEAL_MS;
     g.blobs = {}; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
     g.stars = []; g.starSeq = 0; g.goldIn = GOLD_EVERY_TICKS; g.banked = {};
-    g.stealVar = layoutPick(room, 'cuop-sao', 5); g.showerIn = 420;
+    g.stealVar = layoutPick(room, 'cuop-sao', 5); g.showerIn = 1575; // Round 98: 420 ticks x3.75 (same 26.25s)
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
       g.blobs[p.seat] = {
@@ -310,10 +310,10 @@ function beginRound(room) {
     ['u', 'r', 'd', 'l'].forEach((d, i) => { g.owners[d] = seats[i % seats.length]; });
     g.shared = { x: 0, y: 0 };
     g.hearts = SHARED_HEARTS; g.checks = 0; g.sharedInvuln = 0;
-    g.balls = []; g.spawnIn = 20; preservePads(room); g.botIntent = {};
+    g.balls = []; g.spawnIn = 75; preservePads(room); g.botIntent = {}; // Round 98: spawnIn 20 ticks x3.75 (same 1.25s)
     g.mazeVar = layoutPick(room, 'chung-mot-than', SHARED_MAZES.length);
     g.mazeWalls = SHARED_MAZES[g.mazeVar];
-    g.nextSwapTick = 320; g.swapFlashUntil = 0;
+    g.nextSwapTick = 1200; g.swapFlashUntil = 0; // Round 98: 320 ticks x3.75 (same 20s)
     g.lastCrash = null; g.lastCrashTick = -999; g.crashes = {};
     spawnSharedStar(room);
   } else if (g.id === 'day-hop') {
@@ -373,7 +373,7 @@ function beginRound(room) {
     spawnArenaBlobs(room, 0);
     initGuns(room);
     g.crystal = { hp: DEF_CRYSTAL_HP };
-    g.slimes = []; g.slimeSeq = 0; g.kills = 0; g.spawnIn = 16;
+    g.slimes = []; g.slimeSeq = 0; g.kills = 0; g.spawnIn = 60; // Round 98: 16 ticks x3.75 (same 1s)
     g.xu = 0; g.wave = 0; g.bossSpawned = false; g.buyPrevX = {}; g.lastBuyAt = -999;
     g.pads = DEF_PADS.map((pd) => ({ x: pd.x, y: pd.y, type: pd.type, level: 0, cd: 0 }));
     g.defVar = layoutPick(room, 'thu-thanh', 5);
@@ -649,7 +649,7 @@ function padEdgeConsume(room) {
 // share the verb's slot: when the verb fires, one press is taken
 // from each alias bit, as in Round 61 — the carry guarantee is per
 // verb slot. Cooldowns and physics are unchanged.
-const PRESS_TTL_TICKS = 20, PRESS_QUEUE_CAP = 8;
+const PRESS_TTL_TICKS = 75, PRESS_QUEUE_CAP = 8; // Round 98: 20 ticks at 62.5ms = 75 ticks at 1/60s (same 1.25s)
 function bufHit(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; return !!(pb && pb[bit] && pb[bit].length > 0); }
 function bufTake(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; if (pb && pb[bit] && pb[bit].length) { pb[bit].shift(); if (!pb[bit].length) delete pb[bit]; } }
 function bufPush(pb, bit) { const q = pb[bit] || (pb[bit] = []); q.push(PRESS_TTL_TICKS); if (q.length > PRESS_QUEUE_CAP) q.shift(); }
@@ -783,7 +783,7 @@ function stepArena(room, t) {
     // sleep can never spiral. Behind by <=1 the loop runs exactly
     // once — bit-identical to the old 1-tick-per-call semantics.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'arena') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'arena') {
       simulateTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -796,7 +796,7 @@ function stepArena(room, t) {
 }
 function botBrain(room, p) {
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 8 : p.difficulty === 'vua' ? 16 : 24;
+  const every = p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; // Round 98: 8/16/24 ticks x3.75 (same 0.5s/1s/1.5s cadence)
   const prev = g.botIntent[p.seat];
   if (prev && (g.tickCount + p.seat) % every !== 0) return { x: prev.x, y: prev.y, shove: false };
   const me = g.blobs[p.seat];
@@ -836,8 +836,14 @@ function trackEnd(room, s) {
   room.players.forEach((p) => {
     const b = g.blobs && g.blobs[p.seat]; const o = s[p.seat];
     if (!b || !o) return;
-    b.vx = Math.round((b.x - o.x) * 100) / 100;
-    b.vy = Math.round((b.y - o.y) * 100) / 100;
+    // Round 98: 2dp -> 4dp. For dua-may-bay vx/vy are REAL physics
+    // state (not just a view hint): at 1/60s the per-tick delta is
+    // ~0.004-0.23 and 2dp rounding zeroed the acceleration outright
+    // (vx reset to the rounded delta every tick — planes crept at
+    // one acc-step per tick). At 62.5ms the same rounding was a
+    // ~0.6% perturbation and went unnoticed.
+    b.vx = Math.round((b.x - o.x) * 10000) / 10000;
+    b.vy = Math.round((b.y - o.y) * 10000) / 10000;
   });
 }
 // The wide field's rectangle clamp (0.8u margin inside [-16,16]x[-9,9]).
@@ -855,7 +861,7 @@ function simulateTick(room) {
   const g = room.game;
   g.tickCount += 1;
   const trk = trackStart(room);
-  if (g.tickCount % (g.shrinkEvery || 32) === 0 && g.arenaR > ARENA_RMIN) g.arenaR = Math.max(ARENA_RMIN, g.arenaR - 0.5);
+  if (g.tickCount % (g.shrinkEvery || 120) === 0 && g.arenaR > ARENA_RMIN) g.arenaR = Math.max(ARENA_RMIN, g.arenaR - 0.5); // Round 98: fallback 32 -> 120 ticks (same 2s)
   const moves = {};
   room.players.forEach((p) => {
     const b = g.blobs[p.seat];
@@ -1011,7 +1017,7 @@ function stepDodge(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'dodge') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'dodge') {
       simulateDodgeTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1029,7 +1035,7 @@ function botBrainDodge(room, p) {
   // (kho re-reads every 8 ticks — inside the 12-tick telegraph; de
   // every 24 — often too late, as an easy bot should be).
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 8 : p.difficulty === 'vua' ? 16 : 24;
+  const every = p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; // Round 98: 8/16/24 x3.75
   const prev = g.botIntent[p.seat];
   if (prev && (g.tickCount + p.seat) % every !== 0) return { x: prev.x, y: prev.y, jump: false };
   const me = g.blobs[p.seat];
@@ -1047,7 +1053,7 @@ function botBrainDodge(room, p) {
     const away = dist >= 0 ? 1 : -1;
     if (L.axis === 'h') my = away; else mx = away;
     const canJump = (g.jumpCd[p.seat] || 0) <= 0 && (me.air || 0) <= 0;
-    if (L.kind === 'low' && canJump && (L.state === 'fire' || L.tLeft <= 3)) jump = true;
+    if (L.kind === 'low' && canJump && (L.state === 'fire' || L.tLeft <= 11)) jump = true; // Round 98: 3 ticks -> 11 (187.5ms -> 183.3ms)
     // A HIGH beam while airborne: keep running out (cannot un-jump).
   } else {
     // No threat: drift back towards the centre.
@@ -1079,7 +1085,7 @@ function spawnLaser(room, forced) {
   // onto a random living player and follow them through the warn
   // phase (locking at fire) — standing still stops being safe.
   let track = 0;
-  if (!forced && g.tickCount > 480 && Math.random() < 0.3) {
+  if (!forced && g.tickCount > 1800 && Math.random() < 0.3) { // Round 98: 480 ticks x3.75 (same 30s)
     const alive2 = room.players.filter((pl) => g.blobs[pl.seat] && g.blobs[pl.seat].alive);
     if (alive2.length) track = alive2[randInt(0, alive2.length - 1)].seat;
   }
@@ -1144,35 +1150,35 @@ function simulateDodgeTick(room) {
     // earlier; 2 "Chớp nhoáng" keeps the classic cadence but its beams
     // telegraph for only 9 ticks (see laserWarn at setup).
     const dv = g.dodgeVar || 0;
-    const storm = g.tickCount > 1440; // last 15s of 105s: BAO LAZE
-    const dblAt = dv === 1 ? 320 : dv === 2 ? 384 : (dv === 3 || dv === 4) ? 0 : 480; // Round 53: doubles were starting at 16s and wiping the field by ~40s — the 105s match and its storm finale were unreachable even for kho bots (probe53-dodge: ends 36-48s, storm never). Doubles now start at 30s.
+    const storm = g.tickCount > 5400; // Round 98: 1440 ticks x3.75 // last 15s of 105s: BAO LAZE
+    const dblAt = dv === 1 ? 1200 : dv === 2 ? 1440 : (dv === 3 || dv === 4) ? 0 : 1800; // Round 98: 320/384/480 x3.75 // Round 53: doubles were starting at 16s and wiping the field by ~40s — the 105s match and its storm finale were unreachable even for kho bots (probe53-dodge: ends 36-48s, storm never). Doubles now start at 30s.
     const dblP = storm ? 0.75 : ((dv === 1 || dv === 4) ? 0.6 : dv === 3 ? 0.35 : 0.4); // Round 49: variant 4 'Mưa tia' — doubles from the first beam at the fast cadence
     if (g.tickCount > dblAt && Math.random() < dblP) spawnLaser(room);
     // Composed patterns (Round 41): a PARALLEL PAIR (same axis, offset
     // +-3.4 — slip between them or around) and a CROSS (one beam of
     // each axis at once). Round 53: pushed later (50s / 62s) with the
     // cadence fix above so the designed arc can actually play out.
-    if (g.tickCount > 900 && Math.random() < 0.25) {
+    if (g.tickCount > 3375 && Math.random() < 0.25) { // Round 98: 900 x3.75
       spawnLaser(room, { axis: main.axis, kind: main.kind, pos: main.pos + (Math.random() < 0.5 ? -3.4 : 3.4) });
-    } else if (g.tickCount > 1100 && Math.random() < 0.25) {
+    } else if (g.tickCount > 4125 && Math.random() < 0.25) { // Round 98: 1100 x3.75
       spawnLaser(room, { axis: main.axis === 'h' ? 'v' : 'h' });
     }
     g.spawnIn = (dv === 1 || dv === 4)
-      ? Math.max(14, 30 - 2 * Math.floor(g.tickCount / 200))
-      : Math.max(20, 34 - 2 * Math.floor(g.tickCount / 260));
-    if (storm) g.spawnIn = Math.min(g.spawnIn, 8);
+      ? Math.max(53, 113 - 15 * Math.floor(g.tickCount / 1500)) // Round 98: was max(14, 30 - 2 per 200 ticks)
+      : Math.max(75, 128 - 15 * Math.floor(g.tickCount / 1950)); // Round 98: was max(20, 34 - 2 per 260 ticks)
+    if (storm) g.spawnIn = Math.min(g.spawnIn, 30); // Round 98: 8 ticks x3.75
   }
   // Bonus star (Round 41): every ~15s a star lands somewhere risky;
   // walking over it restores 1 life (never above the 3 you start
   // with). It fades after 8s unclaimed.
   if (g.star) {
     g.starT -= 1;
-    if (g.starT <= 0) { g.star = null; g.starIn = 240; }
+    if (g.starT <= 0) { g.star = null; g.starIn = 900; } // Round 98: 240 x3.75 (same 15s)
   } else {
     g.starIn -= 1;
     if (g.starIn <= 0) {
       g.star = { id: 1, x: Math.round(rand(-13, 13) * 10) / 10, y: Math.round(rand(-7, 7) * 10) / 10 };
-      g.starT = 128;
+      g.starT = 480; // Round 98: 128 ticks x3.75 (same 8s)
     }
   }
   if (g.star) {
@@ -1182,7 +1188,7 @@ function simulateDodgeTick(room) {
       if (!b || !b.alive || b.lives >= DODGE_LIVES) return;
       if (Math.hypot(b.x - g.star.x, b.y - g.star.y) < 0.85) { // Round 88B: was 1.1 — drawn star r 0.39 + body 0.42 = 0.81
         b.lives += 1;
-        g.star = null; g.starIn = 240;
+        g.star = null; g.starIn = 900; // Round 98: x3.75
       }
     });
   }
@@ -1192,7 +1198,7 @@ function simulateDodgeTick(room) {
       if (tb && tb.alive) {
         const want = L.axis === 'h' ? tb.y : tb.x;
         const lim = L.axis === 'h' ? 8.2 : 15.2;
-        const d = Math.max(-0.35, Math.min(0.35, want - L.pos));
+        const d = Math.max(-0.0933, Math.min(0.0933, want - L.pos)); // Round 98: tracking speed 0.35/tick x(16/60) (same 5.6 u/s)
         L.pos = Math.round(Math.max(-lim, Math.min(lim, L.pos + d)) * 100) / 100;
       }
     }
@@ -1427,7 +1433,7 @@ function rowWindowMs(room) {
   const g = room.game;
   return g.distance >= ROW_COURSE * 0.8 ? Math.round(ROW_WINDOW_MS * 1.35) : ROW_WINDOW_MS;
 }
-function brainCadence(p) { return p.difficulty === 'kho' ? 8 : p.difficulty === 'vua' ? 16 : 24; }
+function brainCadence(p) { return p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; } // Round 98: 8/16/24 ticks x3.75 (same 0.5s/1s/1.5s)
 function cachedIntent(room, p) {
   const g = room.game;
   const prev = g.botIntent[p.seat];
@@ -1525,7 +1531,7 @@ function stepSteal(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'steal') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'steal') {
       simulateStealTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1555,14 +1561,14 @@ function simulateStealTick(room) {
   if (g.stealVar === 1 || g.stealVar === 3 || g.stealVar === 4) {
     (g.stars || []).forEach((s) => {
       if (s.ax != null && (s.gold || g.stealVar === 3 || g.stealVar === 4)) {
-        s.x = Math.round((s.ax + Math.cos(s.da + g.tickCount * 0.021) * 1.6) * 100) / 100;
-        s.y = Math.round((s.ay + Math.sin(s.da + g.tickCount * 0.021) * 1.6) * 100) / 100;
+        s.x = Math.round((s.ax + Math.cos(s.da + g.tickCount * 0.0056) * 1.6) * 100) / 100; // Round 98: drift 0.021 rad/tick x(16/60)
+        s.y = Math.round((s.ay + Math.sin(s.da + g.tickCount * 0.0056) * 1.6) * 100) / 100;
       }
     });
   } else if (g.stealVar === 2) {
     g.showerIn -= 1;
     if (g.showerIn <= 0) {
-      g.showerIn = 420;
+      g.showerIn = 1575; // Round 98: x3.75
       if ((g.stars || []).length <= 6) { spawnStar(room, false); spawnStar(room, false); }
     }
   }
@@ -1587,7 +1593,7 @@ function simulateStealTick(room) {
   // MUA SAO (Round 41): the last 20s of the 75s match double the star
   // supply — the floor keeps 4 normal stars and gold ticks twice as
   // fast, so a trailing player can still flip the board.
-  const starStorm = g.stealVar === 4 || g.tickCount > 880; // Round 49: variant 4 'Bão sao' storms from the first tick
+  const starStorm = g.stealVar === 4 || g.tickCount > 3300; // Round 98: 880 ticks x3.75 (same 55s) // Round 49: variant 4 'Bão sao' storms from the first tick
   let normals = g.stars.filter((s) => !s.gold).length;
   while (normals < (starStorm ? 4 : 2)) { spawnStar(room, false); normals += 1; }
   g.goldIn -= starStorm ? 2 : 1;
@@ -1638,7 +1644,7 @@ function stepCrown(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'crown') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'crown') {
       simulateCrownTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1657,7 +1663,7 @@ function simulateCrownTick(room) {
   // shoves recharge faster. The holder can never shove; a knock-off
   // sends the crown ~1/5 of the arena away and only the loser is
   // locked out of re-grabbing, for 0.8 s.
-  const rush = g.tickCount >= 720; // Round 43: RUSH at 60% of the match (was 840 = 70%)
+  const rush = g.tickCount >= 2700; // Round 98: 720 ticks x3.75 (same 45s) // Round 43: RUSH at 60% of the match (was 840 = 70%)
   g.crown.rush = rush;
   const trk = trackStart(room);
   const moves = collectMoves(room, botBrainCrown);
@@ -1677,7 +1683,7 @@ function simulateCrownTick(room) {
       gg.crown.lockTicks = CROWN_LOCK_TICKS;
       gg.crown.lockSeat = victimSeat;
     }
-  }, { skipSeat: g.crown.holder, cdTicks: rush ? 14 : 21 });
+  }, { skipSeat: g.crown.holder, cdTicks: rush ? 53 : 79 }); // Round 98: 14/21 ticks x3.75 (875ms/1312.5ms -> 883/1317, +1%/+0.3%)
   trackEnd(room, trk);
   if (g.crown.holder) {
     const hb = g.blobs[g.crown.holder];
@@ -1685,7 +1691,7 @@ function simulateCrownTick(room) {
     // +1 hold point per second of holding (x2 in the rush = one per
     // 8 ticks), counted from the pickup so the rate is exact.
     g.crown.acc = (g.crown.acc || 0) + 1;
-    if (g.crown.acc >= (rush ? 8 : 16)) { g.crown.acc = 0; g.hold[g.crown.holder] = (g.hold[g.crown.holder] || 0) + 1; }
+    if (g.crown.acc >= (rush ? 30 : 60)) { g.crown.acc = 0; g.hold[g.crown.holder] = (g.hold[g.crown.holder] || 0) + 1; } // Round 98: 8/16 ticks x3.75 (same 0.5s/1s per point)
   } else {
     if (g.crown.lockTicks > 0) g.crown.lockTicks -= 1;
     let taker = null, td = 1e9;
@@ -1756,7 +1762,7 @@ function stepShared(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'shared') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'shared') {
       simulateSharedTick(room);
       if (room.game !== g) return true; // hearts ran out mid-tick
       g.nextTickAt += TICK_MS;
@@ -1793,13 +1799,16 @@ function simulateSharedTick(room) {
   const walls = g.mazeWalls || null;
   if (walls) slideCircle(b, mx * STEP_X, my * STEP_Y, 0.55, walls, CLAMP_X, CLAMP_Y); // Round 88B: the shared blob's drawn circle radius is 0.53 (svg circle 58px of the 66px box), not 0.8
   else { b.x += mx * STEP_X; b.y += my * STEP_Y; clampRect(b); }
-  b.x = Math.round(b.x * 100) / 100; b.y = Math.round(b.y * 100) / 100;
-  b.vx = Math.round((b.x - ox) * 100) / 100; b.vy = Math.round((b.y - oy) * 100) / 100;
+  // Round 98: the state rounding goes 2dp -> 4dp. At 62.5ms the 2dp
+  // rounding was lossless on average (step 0.1667); at 1/60s the step
+  // is 0.0444 and 2dp rounding eats ~10% of the shared blob's speed.
+  b.x = Math.round(b.x * 10000) / 10000; b.y = Math.round(b.y * 10000) / 10000;
+  b.vx = Math.round((b.x - ox) * 10000) / 10000; b.vy = Math.round((b.y - oy) * 10000) / 10000; // Round 98: 4dp like the position (view velocity precision)
   // Hedge crash (Bloop blame rule): pushing hard into a hedge and
   // barely moving knocks one collected star loose, and the leg(s)
   // that pushed into the wall are named. Gated to one crash per 2s
   // so grinding a wall does not drain the team.
-  if (walls && (mx || my) && g.tickCount - g.lastCrashTick >= 32) {
+  if (walls && (mx || my) && g.tickCount - g.lastCrashTick >= 120) { // Round 98: 32 ticks x3.75 (same 2s gate)
     const blockedX = mx !== 0 && Math.abs(b.x - ox) < Math.abs(mx * STEP_X) * 0.4;
     const blockedY = my !== 0 && Math.abs(b.y - oy) < Math.abs(my * STEP_Y) * 0.4;
     if (blockedX || blockedY) {
@@ -1807,7 +1816,7 @@ function simulateSharedTick(room) {
       if (blockedX) blamed.push(g.owners[mx > 0 ? 'r' : 'l']);
       if (blockedY) blamed.push(g.owners[my > 0 ? 'd' : 'u']);
       g.lastCrashTick = g.tickCount;
-      g.lastCrash = { seats: blamed, until: g.tickCount + 24 };
+      g.lastCrash = { seats: blamed, until: g.tickCount + 90 }; // Round 98: 24 ticks x3.75 (same 1.5s)
       blamed.forEach((s) => { g.crashes[s] = (g.crashes[s] || 0) + 1; });
       if (g.checks > 0) g.checks -= 1;
     }
@@ -1819,8 +1828,8 @@ function simulateSharedTick(room) {
     const old = g.owners; const rotated = {};
     dirs.forEach((d, i) => { rotated[d] = old[dirs[(i + dirs.length - 1) % dirs.length]]; });
     g.owners = rotated;
-    g.swapFlashUntil = g.tickCount + 16;
-    g.nextSwapTick += g.tickCount < 960 ? 224 : 128;
+    g.swapFlashUntil = g.tickCount + 60; // Round 98: 16 ticks x3.75 (same 1s)
+    g.nextSwapTick += g.tickCount < 3600 ? 840 : 480; // Round 98: 224/128 ticks x3.75, threshold 960 x3.75 (same 14s/8s, 60s breakpoint)
   }
   // Star touch scores for the team; 15 stars wins the match early.
   if (g.star && Math.hypot(g.star.x - b.x, g.star.y - b.y) <= 0.95) { // Round 88B: was 1.3 — drawn star r 0.39 + shared visible r 0.53 = 0.92
@@ -1839,7 +1848,7 @@ function simulateSharedTick(room) {
     const tx = rand(-8, 8), ty = rand(-4.5, 4.5);
     const dx = tx - x, dy = ty - y; const dd = Math.hypot(dx, dy) || 1;
     g.balls.push({ x, y, vx: (dx / dd) * SHARED_BALL_SPEED * (4 / 3), vy: (dy / dd) * SHARED_BALL_SPEED * (3 / 4) });
-    g.spawnIn = Math.max(40, 64 - 2 * Math.floor(g.tickCount / 384));
+    g.spawnIn = Math.max(150, 240 - 15 * Math.floor(g.tickCount / 2880)); // Round 98: was max(40, 64 - 2 per 384 ticks) — same 4s -> 2.5s ramp over time
   }
   g.balls.forEach((ball) => { ball.x += ball.vx; ball.y += ball.vy; });
   g.balls = g.balls.filter((ball) => Math.abs(ball.x) <= 19 && Math.abs(ball.y) <= 12);
@@ -1978,7 +1987,7 @@ function stepBox(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'box') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'box') {
       simulateBoxTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -2046,14 +2055,14 @@ function simulateBoxTick(room) {
         BOX_CRATE_R, g.walls, CLAMP_X - BOX_CRATE_R, CLAMP_Y - BOX_CRATE_R);
     }
   }
-  c.x = Math.round(c.x * 100) / 100; c.y = Math.round(c.y * 100) / 100;
+  c.x = Math.round(c.x * 10000) / 10000; c.y = Math.round(c.y * 10000) / 10000; // Round 98: 4dp like the shared blob — 2dp rounding distorts the 0.02/tick crate step
   c.vx = Math.round((c.x - cox) * 100) / 100; c.vy = Math.round((c.y - coy) * 100) / 100;
   const gl = g.goal;
   if (c.x >= gl.x && c.x <= gl.x + gl.w && c.y >= gl.y && c.y <= gl.y + gl.h) {
     // Par (Round 41): delivering inside the layout's par time banks a
     // +50 team bonus per fast delivery (settled in finishBox).
     const L = BOX_LAYOUTS[g.layout % BOX_LAYOUTS.length];
-    if (g.tickCount - (g.levelStart || 0) <= (L.par || 999) * 16) { g.parBeaten = (g.parBeaten || 0) + 1; g.lastParAt = g.tickCount; }
+    if (g.tickCount - (g.levelStart || 0) <= (L.par || 999) * 60) { g.parBeaten = (g.parBeaten || 0) + 1; g.lastParAt = g.tickCount; } // Round 98: par is seconds — x16 ticks/s becomes x60
     g.deliveries += 1;
     g.layout = (g.layout + 1) % BOX_LAYOUTS.length;
     loadBoxLayout(room);
@@ -2064,14 +2073,14 @@ function simulateBoxTick(room) {
   // hold X, so they neither trigger nor block the rescue.
   if (boxCrateCornered(g)) {
     g.crateStuckT = (g.crateStuckT || 0) + 1;
-    if (g.crateStuckT >= 80) g.crateStuck = true;
+    if (g.crateStuckT >= 300) g.crateStuck = true; // Round 98: 80 ticks x3.75 (same 5s)
   } else { g.crateStuckT = 0; g.crateStuck = false; }
   if (g.crateStuck) {
     const humans = room.players.filter((p) => p.type === 'human');
     const allX = humans.length > 0 && humans.every((p) => (g.pad[p.seat] || {}).x);
     if (allX) {
       g.resetHoldT = (g.resetHoldT || 0) + 1;
-      if (g.resetHoldT >= 16) {
+      if (g.resetHoldT >= 60) { // Round 98: 16 ticks x3.75 (same 1s hold)
         const L = BOX_LAYOUTS[g.layout % BOX_LAYOUTS.length];
         g.crate.x = L.crate.x; g.crate.y = L.crate.y; g.crate.vx = 0; g.crate.vy = 0;
         g.endsAt = Math.max(now() + 5000, g.endsAt - 10000);
@@ -2229,7 +2238,7 @@ function processGuns(room, moves) {
     // Mouse aim (Round 44b) beats both while fresh (~16 s): the
     // turret tracks the cursor, the hull drives independently.
     const am = g.aimMouse && g.aimMouse[p.seat];
-    if (am && g.tickCount - am.tick <= 256) g.facing[p.seat] = { x: am.x, y: am.y };
+    if (am && g.tickCount - am.tick <= 960) g.facing[p.seat] = { x: am.x, y: am.y }; // Round 98: 256 ticks x3.75 (same ~16s freshness)
     if (mv.burst && g.fireCd[p.seat] <= 0) {
       // Tank Trouble rule (Round 41): at most 5 of your shells alive.
       if (g.id === 'xe-tank' && g.shells.reduce((n, s) => n + (s.seat === p.seat ? 1 : 0), 0) >= 5) return;
@@ -2259,7 +2268,7 @@ function stepShells(room, opts) {
     s.age = (s.age || 0) + 1;
     let dead = false;
     if (opts.ricochet) {
-      if (s.age > 64 || (s.bounces || 0) > 6) dead = true;
+      if (s.age > 240 || (s.bounces || 0) > 6) dead = true; // Round 98: shell life 64 ticks x3.75 (same ~4s)
       if (!dead && Math.abs(s.x) > 16.4) { s.vx = -s.vx; s.x = Math.sign(s.x) * 16.4; s.bounces = (s.bounces || 0) + 1; }
       if (!dead && Math.abs(s.y) > 9.4) { s.vy = -s.vy; s.y = Math.sign(s.y) * 9.4; s.bounces = (s.bounces || 0) + 1; }
     } else {
@@ -2337,7 +2346,7 @@ function stepTank(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'tank') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'tank') {
       simulateTankTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -2550,7 +2559,7 @@ function stepBomber(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'bomber') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'bomber') {
       simulateBomberTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -2573,9 +2582,9 @@ function simulateBomberTick(room) {
   // Round 47: the doom registry is a plain object map, NOT a Set —
   // game state survives JSON save/restore (DO hibernation), and a Set
   // came back as {} and crashed the tick (its .has is not a function).
-  if (!g.doomMap) { g.doomMap = {}; g.doomCells = []; g.doomRing = 0; g.doomNext = 1280; }
+  if (!g.doomMap) { g.doomMap = {}; g.doomCells = []; g.doomRing = 0; g.doomNext = 4800; } // Round 98: 1280 ticks x3.75 (same 80s)
   if (g.tickCount >= g.doomNext && g.doomRing < 4) {
-    const ring = g.doomRing; g.doomRing += 1; g.doomNext += 96;
+    const ring = g.doomRing; g.doomRing += 1; g.doomNext += 360; // Round 98: 96 ticks x3.75 (same 6s)
     const hardNow = new Set(g.hardCells.map(([c, r]) => c + ',' + r));
     for (let c = 0; c < BOM_COLS; c++) for (let r = 0; r < BOM_ROWS; r++) {
       if (Math.min(c, BOM_COLS - 1 - c, r, BOM_ROWS - 1 - r) !== ring) continue;
@@ -2648,7 +2657,7 @@ function simulateBomberTick(room) {
     const dueCells = new Set();
     due.forEach((b) => blastCells(room, b).forEach(([c, r]) => dueCells.add(c + ',' + r)));
     g.bombs.forEach((b) => {
-      if (g.tickCount < b.boomTick && dueCells.has(b.col + ',' + b.row)) b.boomTick = Math.min(b.boomTick, g.tickCount + 2);
+      if (g.tickCount < b.boomTick && dueCells.has(b.col + ',' + b.row)) b.boomTick = Math.min(b.boomTick, g.tickCount + 7); // Round 98: +2 old ticks (125ms, 'ripple ~120ms') -> +7 ticks (116.7ms)
     });
     detonateBombs(room, due);
   }
@@ -3513,7 +3522,7 @@ function flyGatePos(room, seat) {
 }
 function botBrainFly(room, p) {
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 6 : p.difficulty === 'vua' ? 12 : 20;
+  const every = p.difficulty === 'kho' ? 23 : p.difficulty === 'vua' ? 45 : 75; // Round 98: 6/12/20 ticks x3.75 (same 375/750/1250ms)
   const prev = g.botIntent[p.seat];
   if (prev && (g.tickCount + p.seat) % every !== 0) return prev;
   const me = g.blobs[p.seat];
@@ -3527,7 +3536,7 @@ function botBrainFly(room, p) {
   }
   const dist = Math.hypot(tx, ty) || 1;
   const boost = me.boost > 35 && Math.abs(me.vx * tx + me.vy * ty) / ((Math.hypot(me.vx, me.vy) || 1) * dist) > 0.86 && dist > 9;
-  const intent = { x: Math.abs(tx) > 0.5 ? Math.sign(tx) : 0, y: Math.abs(ty) > 0.5 ? Math.sign(ty) : 0, boost, brake: dist < 3.4 && Math.hypot(me.vx, me.vy) > 0.5 };
+  const intent = { x: Math.abs(tx) > 0.5 ? Math.sign(tx) : 0, y: Math.abs(ty) > 0.5 ? Math.sign(ty) : 0, boost, brake: dist < 3.4 && Math.hypot(me.vx, me.vy) > 0.1333 }; // Round 98: brake speed threshold 0.5 x(16/60)
   if (p.difficulty === 'de' && Math.random() < 0.2) { intent.x = randInt(-1, 1); intent.y = randInt(-1, 1); }
   g.botIntent[p.seat] = intent;
   return intent;
@@ -3538,7 +3547,7 @@ function stepFly(room, t) {
   if (t >= g.endsAt) { finishFly(room); return true; }
   if (t < g.nextTickAt) return false;
   let nCU = 0;
-  while (nCU < 8 && t >= g.nextTickAt && g.phase === 'fly') {
+  while (nCU < 30 && t >= g.nextTickAt && g.phase === 'fly') {
     flyTick(room);
     if (room.game !== g) return true;
     g.nextTickAt += TICK_MS;
@@ -3585,19 +3594,19 @@ function flyTick(room) {
     const b = g.blobs[p.seat]; const mv = moves[p.seat];
     if (!b || !mv || b.fin) return;
     const inCloud = g.fly.clouds.some((c) => Math.hypot(c.x - b.x, c.y - b.y) < c.r);
-    b.stun = inCloud ? 4 : Math.max(0, (b.stun || 0) - 1);
-    let acc = 0.055, maxV = 0.85;
+    b.stun = inCloud ? 15 : Math.max(0, (b.stun || 0) - 1); // Round 98: stun display 4 ticks x3.75 (same 250ms)
+    let acc = 0.0039111, maxV = 0.2266667; // Round 98: acc 0.055 x(16/60)^2 (per-tick velocity increment), maxV 0.85 x(16/60) (same 13.6 u/s)
     const deficit = leadDist - flyCourseDist(room, p.seat);
     if (deficit > 8) { acc *= 1.06; maxV *= 1.06; }
     if (p.seat === leadSeat && b.gates >= 7) acc *= 0.97;
-    if (mv.boost && b.boost > 0) { acc = 0.105; maxV = 1.3; b.boost = Math.max(0, b.boost - 1.7); }
-    else b.boost = Math.min(100, b.boost + 0.55);
+    if (mv.boost && b.boost > 0) { acc = 0.0074667; maxV = 0.3466667; b.boost = Math.max(0, b.boost - 0.4533333); } // Round 98: boost acc 0.105 x(16/60)^2, maxV 1.3 x(16/60), drain 1.7/tick x(16/60) (same %/s)
+    else b.boost = Math.min(100, b.boost + 0.1466667); // Round 98: regen 0.55/tick x(16/60)
     if (mv.x || mv.y) {
       const len = Math.hypot(mv.x, mv.y);
       b.vx += (mv.x / len) * acc; b.vy += (mv.y / len) * acc;
     }
-    b.vx *= mv.brake ? 0.84 : 0.965; b.vy *= mv.brake ? 0.84 : 0.965;
-    if (inCloud) { b.vx *= 0.9; b.vy *= 0.9; }
+    b.vx *= mv.brake ? 0.95457 : 0.99054; b.vy *= mv.brake ? 0.95457 : 0.99054; // Round 98: brake/friction f^(16/60) of 0.84/0.965
+    if (inCloud) { b.vx *= 0.97229; b.vy *= 0.97229; } // Round 98: cloud drag 0.9^(16/60)
     const sp = Math.hypot(b.vx, b.vy);
     if (sp > maxV) { b.vx = b.vx / sp * maxV; b.vy = b.vy / sp * maxV; }
     b.x += b.vx; b.y += b.vy;
@@ -4708,7 +4717,7 @@ function stepDefend(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'defend') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'defend') {
       simulateDefendTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -4728,17 +4737,17 @@ function stepDefend(room, t) {
 // or upgrade that pad's turret (gun / cannon / ice) mid-wave — the
 // Bloons spend decision compressed into real time (no build pause,
 // the match stays 90s).
-const DEF_WAVE_TICKS = 240; // 15s per wave at 16 ticks/s
+const DEF_WAVE_TICKS = 900; // Round 98: 240 ticks x3.75 (same 15s per wave)
 const DEF_WAVE_NAMES = ['Slime thường', 'Slime nhanh', 'Slime giáp', 'Slime tách đôi', 'Slime ma', 'BOSS — Slime Khổng Lồ'];
 const DEF_SLIME_TYPES = {
-  basic: { hp: 1, r: 0.7, speed: 0.07, xu: 1, leak: 1 },
-  fast: { hp: 1, r: 0.5, speed: 0.115, xu: 1, leak: 1 },
-  armor: { hp: 3, r: 0.85, speed: 0.055, xu: 2, leak: 2 },
-  split: { hp: 2, r: 1.0, speed: 0.05, xu: 2, leak: 2 },
-  small: { hp: 1, r: 0.45, speed: 0.1, xu: 1, leak: 1 },
-  med: { hp: 2, r: 0.85, speed: 0.06, xu: 2, leak: 1 },
-  ghost: { hp: 2, r: 0.7, speed: 0.075, xu: 2, leak: 1 },
-  boss: { hp: 14, r: 1.6, speed: 0.03, xu: 10, leak: 99 },
+  basic: { hp: 1, r: 0.7, speed: 0.0186667, xu: 1, leak: 1 }, // Round 98: slime speeds are per-tick velocities x(16/60) (basic 0.07 -> same 1.12 u/s)
+  fast: { hp: 1, r: 0.5, speed: 0.0306667, xu: 1, leak: 1 },
+  armor: { hp: 3, r: 0.85, speed: 0.0146667, xu: 2, leak: 2 },
+  split: { hp: 2, r: 1.0, speed: 0.0133333, xu: 2, leak: 2 },
+  small: { hp: 1, r: 0.45, speed: 0.0266667, xu: 1, leak: 1 },
+  med: { hp: 2, r: 0.85, speed: 0.016, xu: 2, leak: 1 },
+  ghost: { hp: 2, r: 0.7, speed: 0.02, xu: 2, leak: 1 },
+  boss: { hp: 14, r: 1.6, speed: 0.008, xu: 10, leak: 99 },
 };
 const DEF_WAVE_MIX = [
   [['basic', 100]],
@@ -4758,7 +4767,7 @@ const DEF_PADS = [
   { x: -2.3, y: 2.3, type: 'ice' }, { x: 2.3, y: 2.3, type: 'gun' },
 ];
 const DEF_BUILD_COST = 30, DEF_UPGRADE_COST = 50;
-function defGhostVis(sl, tick) { return ((tick + sl.id * 5) % 30) < 18; }
+function defGhostVis(sl, tick) { return ((tick + sl.id * 19) % 113) < 68; } // Round 98: flicker 30/18 ticks + id*5 phase -> 113/68 + id*19 (same 1.875s period, 1.125s visible)
 function defWaveOf(g) { return Math.min(5, Math.floor(g.tickCount / DEF_WAVE_TICKS)); }
 function defSpawnSlime(room, type, x, y) {
   const g = room.game;
@@ -4813,8 +4822,8 @@ function simulateDefendTick(room) {
   if (g.spawnIn <= 0) {
     const ang = rand(0, Math.PI * 2);
     defSpawnSlime(room, defPickType(g), Math.round(Math.cos(ang) * 10.6 * (4 / 3) * 100) / 100, Math.round(Math.sin(ang) * 10.6 * (3 / 4) * 100) / 100);
-    const spBase = Math.max(16, Math.round(40 - 26 * (g.tickCount / (DEF_MS / TICK_MS)))); // Round 43: denser waves (was 48->20)
-    g.spawnIn = (g.defVar === 1 || g.defVar === 4) ? Math.max(12, Math.round(spBase * 0.78)) : spBase;
+    const spBase = Math.max(60, Math.round(150 - 98 * (g.tickCount / (DEF_MS / TICK_MS)))); // Round 98: was max(16, 40 -> 14 ticks); same 2.5s -> 0.87s ramp // Round 43: denser waves (was 48->20)
+    g.spawnIn = (g.defVar === 1 || g.defVar === 4) ? Math.max(45, Math.round(spBase * 0.78)) : spBase; // Round 98: variant floor 12 ticks x3.75
   }
   // Build / upgrade: a human on a pad presses X (edge). Bots never
   // spend — the pool is the humans' decision.
@@ -4837,7 +4846,7 @@ function simulateDefendTick(room) {
     if (pd.type === 'ice') {
       const rad = pd.level === 2 ? 3.8 : 3.2, mul = pd.level === 2 ? 0.45 : 0.6;
       g.slimes.forEach((sl) => {
-        if (Math.hypot(sl.x - pd.x, sl.y - pd.y) <= rad) { sl.slowUntil = g.tickCount + 6; sl.slowMul = mul; }
+        if (Math.hypot(sl.x - pd.x, sl.y - pd.y) <= rad) { sl.slowUntil = g.tickCount + 23; sl.slowMul = mul; } // Round 98: slow freshness 6 ticks x3.75 (refreshed per tick in aura)
       });
       return;
     }
@@ -4851,7 +4860,7 @@ function simulateDefendTick(room) {
     });
     const range = pd.type === 'cannon' ? 7 : 7.5;
     if (!tgt || td > range) return;
-    const spd = pd.type === 'cannon' ? 1.1 : 1.6;
+    const spd = pd.type === 'cannon' ? 0.2933333 : 0.4266667; // Round 98: turret shell speeds 1.1/1.6 per tick x(16/60)
     const lead = td / spd;
     const tx = tgt.x + (tgt.vx || 0) * lead - pd.x, ty = tgt.y + (tgt.vy || 0) * lead - pd.y;
     const tl = Math.hypot(tx, ty) || 1;
@@ -4860,7 +4869,7 @@ function simulateDefendTick(room) {
       dmg: pd.type === 'cannon' ? (pd.level === 2 ? 3 : 2) : 1,
       splash: pd.type === 'cannon' ? (pd.level === 2 ? 2.1 : 1.7) : 0,
     });
-    pd.cd = pd.type === 'cannon' ? 26 : (pd.level === 2 ? 6 : 10);
+    pd.cd = pd.type === 'cannon' ? 98 : (pd.level === 2 ? 23 : 38); // Round 98: 26/6/10 ticks x3.75 (1625/375/625ms -> 1633/383/633)
   });
   let crystalDown = false;
   g.slimes.forEach((sl) => {
@@ -4956,7 +4965,7 @@ function stepFight(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'fight') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'fight') {
       simulateFightTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5005,7 +5014,7 @@ function fightSwing(room, seat, heavy, o) {
     const dx = qb.x - b.x, dy = qb.y - b.y;
     if (Math.abs(dy) > 1.7 || Math.abs(dx) > range || (Math.abs(dx) > 0.3 && Math.sign(dx) !== face)) return;
     g.dmg[q.seat] = (g.dmg[q.seat] || 0) + (o && o.dmg ? o.dmg : (heavy ? FIGHT_HVY_DMG : FIGHT_DMG));
-    let force = 0.15 + g.dmg[q.seat] * 0.0125; // AFTER the damage lands (per-tick velocity: halved at 62.5ms)
+    let force = 0.04 + g.dmg[q.seat] * 0.0033333; // Round 98: knockback is a velocity SET: 0.15/0.0125 x(16/60). AFTER the damage lands
     if (heavy) force *= 1.5;
     if (o && o.kb) force *= o.kb;
     qb.vx = face * force;
@@ -5026,20 +5035,20 @@ function fightShoot(room, seat, burst) {
   if (wpn.kind === 'gun') {
     const n = burst ? Math.min(3, wpn.ammo) : 1;
     for (let i = 0; i < n; i++) {
-      g.bullets.push({ id: ++g.bulletSeq, kind: 'gun', x: sx, y: sy, vx: face * BULLET_SPEED, vy: burst ? (i - (n - 1) / 2) * 0.07 : 0, owner: seat, dmg: GUN_DMG });
+      g.bullets.push({ id: ++g.bulletSeq, kind: 'gun', x: sx, y: sy, vx: face * BULLET_SPEED, vy: burst ? (i - (n - 1) / 2) * 0.0186667 : 0, owner: seat, dmg: GUN_DMG }); // Round 98: burst spread 0.07 x(16/60)
     }
     wpn.ammo -= n;
   } else if (wpn.kind === 'shotgun') {
-    for (let i = -1; i <= 1; i++) g.bullets.push({ id: ++g.bulletSeq, kind: 'shotgun', x: sx, y: sy, vx: face * 1.35, vy: i * 0.16, owner: seat, dmg: 5 });
+    for (let i = -1; i <= 1; i++) g.bullets.push({ id: ++g.bulletSeq, kind: 'shotgun', x: sx, y: sy, vx: face * 0.36, vy: i * 0.0426667, owner: seat, dmg: 5 }); // Round 98: 1.35/0.16 x(16/60)
     wpn.ammo -= 1;
-    b.vx -= face * 0.9; // recoil shove
+    b.vx -= face * 0.24; // Round 98: recoil velocity change 0.9 x(16/60)
   } else if (wpn.kind === 'heavy') {
-    g.bullets.push({ id: ++g.bulletSeq, kind: 'heavy', x: sx, y: sy, vx: face * 1.9, vy: 0, owner: seat, dmg: 16, kbMul: 1.8 });
+    g.bullets.push({ id: ++g.bulletSeq, kind: 'heavy', x: sx, y: sy, vx: face * 0.5066667, vy: 0, owner: seat, dmg: 16, kbMul: 1.8 }); // Round 98: 1.9 x(16/60)
     wpn.ammo -= 1;
-    b.vx -= face * 2.0; // heavy recoil — firing it moves YOU
-    if (!b.ground) b.vy -= 0.5; // recoil hop while airborne
+    b.vx -= face * 0.5333333; // Round 98: 2.0 x(16/60) — heavy recoil
+    if (!b.ground) b.vy -= 0.1333333; // Round 98: 0.5 x(16/60) — recoil hop
   } else if (wpn.kind === 'grenade') {
-    g.bullets.push({ id: ++g.bulletSeq, kind: 'grenade', x: sx, y: sy, vx: face * 0.85, vy: -0.8, owner: seat, dmg: 14, age: 0 });
+    g.bullets.push({ id: ++g.bulletSeq, kind: 'grenade', x: sx, y: sy, vx: face * 0.2266667, vy: -0.2133333, owner: seat, dmg: 14, age: 0 }); // Round 98: 0.85/-0.8 x(16/60)
     wpn.ammo -= 1;
   }
   // An empty gun STAYS in hand now (Stick Fight rule): A pistol-whips
@@ -5069,11 +5078,11 @@ function fightBulletsTick(room) {
   if (!g.bullets || !g.bullets.length) return;
   const keep = [];
   g.bullets.forEach((bl) => {
-    if (bl.kind === 'grenade') { bl.vy += 0.055; bl.age = (bl.age || 0) + 1; }
-    if (bl.kind === 'thrown') bl.vy += 0.045;
+    if (bl.kind === 'grenade') { bl.vy += 0.0039111; bl.age = (bl.age || 0) + 1; } // Round 98: grenade gravity 0.055 x(16/60)^2
+    if (bl.kind === 'thrown') bl.vy += 0.0032; // Round 98: 0.045 x(16/60)^2
     bl.x += bl.vx; bl.y += bl.vy;
     if (Math.abs(bl.x) > 18 || Math.abs(bl.y) > 12) return;
-    if (bl.kind === 'grenade' && bl.age > 44) { fightExplode(room, bl); return; }
+    if (bl.kind === 'grenade' && bl.age > 165) { fightExplode(room, bl); return; } // Round 98: fuse 44 ticks x3.75 (same 2.75s)
     let hit = false;
     room.players.forEach((q) => {
       if (hit || q.seat === bl.owner) return;
@@ -5087,7 +5096,7 @@ function fightBulletsTick(room) {
         qb.vx = Math.sign(bl.vx) * force;
         qb.vy = -force * 0.4;
         qb.ground = false;
-        g.hitT[q.seat] = 6;
+        g.hitT[q.seat] = 23; // Round 98: bullet hitstun 6 ticks x3.75 (375ms -> 383ms)
         g.dashT[q.seat] = 0;
       }
     });
@@ -5151,15 +5160,15 @@ function simulateFightTick(room) {
       b.vy = -FIGHT_GRAV; // pre-cancel gravity: the dash flies level
       g.face[seat] = g.dashDir[seat];
     } else if (stunned) {
-      b.vx *= b.ground ? 0.8803 : 0.9685; // knockback slide, no control (sqrt-rescaled per-tick friction)
+      b.vx *= b.ground ? 0.96657 : 0.99150; // Round 98: friction factors f^(16/60) of 0.8803/0.9685 — knockback slide
     } else {
       if (it.x !== 0) {
         g.face[seat] = it.x;
         if (Math.abs(b.vx) <= FIGHT_RUN || Math.sign(b.vx) !== it.x) b.vx = it.x * FIGHT_RUN;
-        else b.vx *= b.ground ? 0.9628 : 0.9925; // launched: bleed back toward run speed
+        else b.vx *= b.ground ? 0.98994 : 0.99799; // Round 98: f^(16/60) of 0.9628/0.9925 — launched bleed
       } else {
-        b.vx *= b.ground ? 0.8614 : 0.9742;
-        if (Math.abs(b.vx) < 0.015) b.vx = 0;
+        b.vx *= b.ground ? 0.96100 : 0.99305; // Round 98: f^(16/60) of 0.8614/0.9742
+        if (Math.abs(b.vx) < 0.004) b.vx = 0; // Round 98: zero threshold 0.015 x(16/60)
       }
       if (it.jump && (g.jumps[seat] || 0) < 2) {
         b.vy = (g.jumps[seat] || 0) === 0 ? -FIGHT_JUMP : -FIGHT_DJUMP;
@@ -5181,7 +5190,7 @@ function simulateFightTick(room) {
         // THROW the empty gun (Stick Fight's desperation move): the
         // weapon itself becomes a heavy projectile, hands are free.
         const faceT = g.face[seat] || 1;
-        g.bullets.push({ id: ++g.bulletSeq, kind: 'thrown', x: Math.round((b.x + faceT * 1.2) * 100) / 100, y: Math.round((b.y - 0.6) * 100) / 100, vx: faceT * 1.5, vy: -0.35, owner: seat, dmg: 10, kbMul: 1.3 });
+        g.bullets.push({ id: ++g.bulletSeq, kind: 'thrown', x: Math.round((b.x + faceT * 1.2) * 100) / 100, y: Math.round((b.y - 0.6) * 100) / 100, vx: faceT * 0.4, vy: -0.0933333, owner: seat, dmg: 10, kbMul: 1.3 }); // Round 98: thrown velocities 1.5/-0.35 x(16/60)
         g.weapon[seat] = null;
         g.hvyCd[seat] = FIGHT_HVY_CD;
       }
@@ -5189,7 +5198,7 @@ function simulateFightTick(room) {
       else { g.hvyCd[seat] = FIGHT_HVY_CD; fightSwing(room, seat, true, wpn && wpn.kind === 'sword' ? { range: 3.2, dmg: SWORD_HVY_DMG, kb: 1.15 } : null); }
     } else if (!stunned && it.atk && g.atkCd[seat] <= 0) {
       bufTake(g, seat, 'a');
-      g.atkT[seat] = 8;
+      g.atkT[seat] = 30; // Round 98: attack pose 8 ticks x3.75 (same 500ms)
       if (gunKind && (wpn.ammo || 0) > 0) { g.atkCd[seat] = (wpn.kind === 'heavy' || wpn.kind === 'grenade') ? GUN_HVY_CD : GUN_CD; fightShoot(room, seat, false); }
       else { g.atkCd[seat] = FIGHT_ATK_CD; fightSwing(room, seat, false, wpn && wpn.kind === 'sword' ? { range: 3.0, dmg: SWORD_DMG, kb: 1.25 } : null); }
     }
@@ -5224,7 +5233,7 @@ function botBrainFight(room, p) {
   // the dash to get back over the stage.
   if (!me.ground && (me.y > 1 || Math.abs(me.x) > 11.3)) {
     intent.x = me.x > 0 ? -1 : 1;
-    if (me.vy > 0.1 && me.y > -1.1 && (g.jumps[p.seat] || 0) < 2) intent.jump = true;
+    if (me.vy > 0.0267 && me.y > -1.1 && (g.jumps[p.seat] || 0) < 2) intent.jump = true; // Round 98: vy threshold 0.1 x(16/60) (same 1.6 u/s)
     else if (Math.abs(me.x) > 12.7 && (g.dashCd[p.seat] || 0) <= 0) intent.dash = true;
     return intent;
   }
@@ -5259,14 +5268,14 @@ function botBrainFight(room, p) {
       // sometimes spend the heavy swing instead of a normal one —
       // only when its own cooldown is ready. Dễ bots never heavy.
       const foeDmg = near.foeSeat != null ? (g.dmg[near.foeSeat] || 0) : 0;
-      const hvyProb = p.difficulty === 'kho' ? 0.194 : p.difficulty === 'vua' ? 0.078 : 0; // per-tick rolls: 1-sqrt(1-p) keeps the per-second rate
+      const hvyProb = p.difficulty === 'kho' ? 0.0559 : p.difficulty === 'vua' ? 0.0214 : 0; // Round 98: per-tick rolls rescaled 1-(1-p)^(16/60) of 0.194/0.078 — same per-second rate
       if (hvyProb > 0 && foeDmg >= 50 && (g.hvyCd[p.seat] || 0) <= 0 && Math.random() < hvyProb) {
         intent.hvy = true;
       } else {
-        const prob = p.difficulty === 'kho' ? 0.684 : p.difficulty === 'vua' ? 0.368 : 0.194;
+        const prob = p.difficulty === 'kho' ? 0.2647 : p.difficulty === 'vua' ? 0.1152 : 0.0559; // Round 98: 1-(1-p)^(16/60) of 0.684/0.368/0.194
         if (Math.random() < prob) intent.atk = true;
       }
-    } else if (Math.abs(dx) > 6 && p.difficulty !== 'de' && Math.random() < 0.134) {
+    } else if (Math.abs(dx) > 6 && p.difficulty !== 'de' && Math.random() < 0.0376) { // Round 98: dash roll 0.134 rescaled per-tick
       intent.dash = true;
     }
   }
@@ -5310,7 +5319,7 @@ function stepTemple(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'temple') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'temple') {
       simulateTempleTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5450,7 +5459,7 @@ function botBrainTemple(room, p) {
       if (!g.wpAt[p.seat]) g.wpAt[p.seat] = g.tickCount;
       const partnersIn = room.players.every((q) => q.seat === p.seat
         || (g.chars[q.seat] && (g.chars[q.seat].home || g.chars[q.seat].y < -1.5)));
-      if (!partnersIn && g.tickCount - g.wpAt[p.seat] < 480) return intent; // keep holding (30s at the shared 62.5ms tick)
+      if (!partnersIn && g.tickCount - g.wpAt[p.seat] < 1800) return intent; // Round 98: 480 ticks x3.75 (same 30s hold)
     }
     g.wpIdx[p.seat] = idx + 1;
     g.wpAt[p.seat] = 0;
@@ -5541,7 +5550,7 @@ function stepSoccer(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'soccer') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'soccer') {
       simulateSoccerTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5611,8 +5620,8 @@ function soccerKick(room, seat) {
   g.kickCd[seat] = SOCCER_KICK_CD;
   const pad = g.pad[seat] || {};
   let vx = SOCCER_KICK_VX, vy = SOCCER_KICK_VY;
-  if (pad.u) { vx *= 0.8; vy = 0.425; } // lob it
-  else if (pad.d) { vx *= 1.15; vy = 0.125; } // low drive
+  if (pad.u) { vx *= 0.8; vy = 0.1133333; } // Round 98: lob 0.425 x(16/60)
+  else if (pad.d) { vx *= 1.15; vy = 0.0333333; } // Round 98: low drive 0.125 x(16/60)
   else {
     // Round 88B: a BOT shooting in the attacking third uses the low
     // drive. Bot pads carry no u/d, so bots only ever lobbed — and
@@ -5626,7 +5635,7 @@ function soccerKick(room, seat) {
     const pl = playerAt(room, seat);
     if (pl && pl.type === 'bot') {
       const atk = soccerTeam(seat) === 'do' ? 1 : -1;
-      if ((g.face[seat] || 1) === atk && Math.abs(ball.x) > 7) { vx *= 1.15; vy = 0.125; }
+      if ((g.face[seat] || 1) === atk && Math.abs(ball.x) > 7) { vx *= 1.15; vy = 0.0333333; } // Round 98: bot low drive x(16/60)
     }
   }
   ball.vx = (g.face[seat] || 1) * vx;
@@ -5637,7 +5646,7 @@ function stepSoccerBall(room) {
   const g = room.game;
   const ball = g.ball;
   if (!ball) return;
-  ball.vy = Math.min(0.65, ball.vy + (g.soccerVar === 3 ? SOCCER_BALL_GRAV * 0.35 : (g.soccerVar === 2 ? SOCCER_BALL_GRAV * 0.5 : SOCCER_BALL_GRAV))); // Round 47: moon board — the ball hangs in the air
+  ball.vy = Math.min(0.1733333, ball.vy + (g.soccerVar === 3 ? SOCCER_BALL_GRAV * 0.35 : (g.soccerVar === 2 ? SOCCER_BALL_GRAV * 0.5 : SOCCER_BALL_GRAV))); // Round 98: ball fall cap 0.65 x(16/60) // Round 47: moon board
   ball.x += ball.vx;
   ball.y += ball.vy;
   for (const s of SOCCER_SOLIDS) {
@@ -5653,7 +5662,7 @@ function stepSoccerBall(room) {
       ball.y = ny + uy * SOCCER_BALL_R;
       const vn = ball.vx * ux + ball.vy * uy;
       if (vn < 0) {
-        if (vn > -0.09) { ball.vx -= vn * ux; ball.vy -= vn * uy; } // settle, don't micro-bounce
+        if (vn > -0.024) { ball.vx -= vn * ux; ball.vy -= vn * uy; } // Round 98: settle threshold -0.09 x(16/60)
         else {
           ball.vx -= (1 + SOCCER_BALL_REST) * vn * ux;
           ball.vy -= (1 + SOCCER_BALL_REST) * vn * uy;
@@ -5700,19 +5709,19 @@ function stepSoccerBall(room) {
     ball.x = nx + ux * SOCCER_BALL_R;
     ball.y = ny + uy * SOCCER_BALL_R;
     const vn = ball.vx * ux + ball.vy * uy;
-    if (vn < 0.2) {
-      ball.vx += (0.2 - vn) * ux + b.vx * 0.55;
-      ball.vy += (0.2 - vn) * uy + (b.vy < 0 ? b.vy * 0.35 : 0);
+    if (vn < 0.0533333) { // Round 98: dribble push target 0.2 x(16/60)
+      ball.vx += (0.0533333 - vn) * ux + b.vx * 0.55;
+      ball.vy += (0.0533333 - vn) * uy + (b.vy < 0 ? b.vy * 0.35 : 0);
     }
-    if (uy < -0.5 && b.vy < -0.1) { ball.vy = Math.min(ball.vy, -0.275); g.lastHeader = { seat: p.seat, tick: g.tickCount }; } // header pop
+    if (uy < -0.5 && b.vy < -0.0267) { ball.vy = Math.min(ball.vy, -0.0733333); g.lastHeader = { seat: p.seat, tick: g.tickCount }; } // Round 98: header thresholds/pop -0.1/-0.275 x(16/60)
     g.lastTouch = p.seat;
   });
   // Rolling friction once the ball is basically resting on the ground.
-  if (ball.y >= 8 - SOCCER_BALL_R - 0.03 && Math.abs(ball.vy) < 0.05) {
+  if (ball.y >= 8 - SOCCER_BALL_R - 0.03 && Math.abs(ball.vy) < 0.0133) { // Round 98: rest threshold 0.05 x(16/60)
     ball.vy = 0;
     ball.y = 8 - SOCCER_BALL_R;
-    ball.vx *= g.ice ? 0.992 : 0.9695; // ice board: the ball rolls far longer
-    if (Math.abs(ball.vx) < 0.01) ball.vx = 0;
+    ball.vx *= g.ice ? 0.99786 : 0.99177; // Round 98: rolling friction f^(16/60) of 0.992/0.9695
+    if (Math.abs(ball.vx) < 0.0027) ball.vx = 0; // Round 98: 0.01 x(16/60)
   }
 }
 function soccerGoal(room, team) {
@@ -5737,6 +5746,17 @@ function botBrainSoccer(room, p) {
   const me = g.blobs[p.seat];
   const intent = { x: 0, jump: false, kick: false, dash: false };
   if (!me || !g.ball) return intent;
+  // Round 98 BOT RETUNE (logged in ROUND98_NOTES): soccer was the
+  // only bot brain re-deciding EVERY tick. At 62.5ms that was a
+  // 62.5ms reaction; at 1/60s it became 16.7ms — defenders and the
+  // goalie tracked the ball's descent perfectly, every attack died
+  // in a sustained mid-air volley at the goal wall (0/16 bot matches
+  // finished vs ~1/3 on the 62.5ms build; the ball never crossed
+  // |x| 15.3). Soccer bots now use the shared brainCadence like
+  // every other game (kho 30 / vua 60 / de 90 ticks): with it, 6/6
+  // sampled bot matches finish with sane scores (2-1).
+  const sc = g.botIntent[p.seat];
+  if (sc && (g.tickCount + p.seat) % brainCadence(p) !== 0) return sc;
   const ball = g.ball;
   const tm = soccerTeam(p.seat);
   const atk = tm === 'do' ? 1 : -1;
@@ -5754,7 +5774,7 @@ function botBrainSoccer(room, p) {
       const qb = g.blobs[q.seat];
       if (qb && Math.hypot(ball.x - qb.x, ball.y - qb.y) < Math.hypot(ball.x - me.x, ball.y - me.y)) closest = false;
     });
-    tx = closest ? ball.x + ball.vx * (p.difficulty === 'kho' ? 8 : 0) : ball.x * 0.45 - atk * 2;
+    tx = closest ? ball.x + ball.vx * (p.difficulty === 'kho' ? 30 : 0) : ball.x * 0.45 - atk * 2; // Round 98: kho ball-lead 8 ticks -> 30 (same 0.5s)
   }
   if (Math.abs(tx - me.x) > 0.35) intent.x = Math.sign(tx - me.x);
   const dBall = Math.hypot(ball.x - me.x, ball.y - me.y);
@@ -5765,7 +5785,8 @@ function botBrainSoccer(room, p) {
     else intent.x = wantFace;
   }
   if (ball.y < me.y - 1.6 && dBall < 2.6 && me.ground) intent.jump = true;
-  if (!isGoalie && dBall > 7 && intent.x !== 0 && p.difficulty !== 'de' && Math.random() < 0.0305) intent.dash = true; // per-tick roll: 1-sqrt(1-p)
+  if (!isGoalie && dBall > 7 && intent.x !== 0 && p.difficulty !== 'de' && Math.random() < 0.00822) intent.dash = true; // Round 98: per-tick roll 1-(1-0.0305)^(16/60)
+  g.botIntent[p.seat] = intent;
   return intent;
 }
 function finishSoccer(room) {
@@ -5834,7 +5855,7 @@ function stepFrog(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 8 && t >= g.nextTickAt && g.phase === 'frog') {
+    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'frog') {
       simulateFrogTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5907,7 +5928,7 @@ function simulateFrogTick(room) {
     // release speed halved it must QUARTER (0.03 -> 0.0075) or the
     // glide distance (v^2 / 2a) halves. The 0.015 stop threshold is
     // a velocity and simply halves.
-    else if (c.ground) c.vx = Math.abs(c.vx) <= 0.015 ? 0 : c.vx - Math.sign(c.vx) * 0.0075;
+    else if (c.ground) c.vx = Math.abs(c.vx) <= 0.004 ? 0 : c.vx - Math.sign(c.vx) * 0.0005333; // Round 98: glide decrement 0.0075 x(16/60)^2, stop threshold 0.015 x(16/60)
     crateStep(c, staticSolids);
     if (c.y > 10.5) { c.x = L.crates[ci].x; c.y = L.crates[ci].y; c.vx = 0; c.vy = 0; }
   });
@@ -5931,8 +5952,8 @@ function simulateFrogTick(room) {
           pas.by = null;
           pas.x = f.x + (g.face[seat] || 1) * 1.15;
           pas.y = f.y - 0.3;
-          pas.vx = (g.face[seat] || 1) * 0.25;
-          pas.vy = -0.5;
+          pas.vx = (g.face[seat] || 1) * 0.0666667; // Round 98: launch velocities 0.25/-0.5 x(16/60)
+          pas.vy = -0.1333333;
           pas.ground = false;
           const pasP = playerAt(room, f.belly);
           if (pasP && pasP.type === 'bot') {
@@ -6174,13 +6195,13 @@ function stepCannon(room, t) {
       // Edges still fire once: padPrev tracks the pad after the first
       // sub-tick, so the A fire / X flip cannot repeat inside the loop.
       let nCU = 0;
-      while (nCU < 8 && t >= g.nextTickAt && g.phase === 'aim') {
+      while (nCU < 30 && t >= g.nextTickAt && g.phase === 'aim') {
         const pad = g.pad[seat] || {};
         const prev = g.padPrev[seat] || {};
-        if (pad.u) c.angle = Math.min(85, c.angle + 1.75); // Round 44: faster aim (was 1.25/tick)
-        if (pad.d) c.angle = Math.max(5, c.angle - 1.75);
-        if (pad.l) c.power = Math.max(0, c.power - 2.2);
-        if (pad.r) c.power = Math.min(100, c.power + 2.2);
+        if (pad.u) c.angle = Math.min(85, c.angle + 0.4666667); // Round 98: aim rate 1.75/tick x(16/60) (same 105 deg/s) // Round 44: faster aim
+        if (pad.d) c.angle = Math.max(5, c.angle - 0.4666667);
+        if (pad.l) c.power = Math.max(0, c.power - 0.5866667); // Round 98: power rate 2.2/tick x(16/60) (same 132/s)
+        if (pad.r) c.power = Math.min(100, c.power + 0.5866667);
         if (pad.x && !prev.x) c.face = -c.face;
         if (pad.y && !prev.y) {
           // Y cycles the weapon hand to the next kind still in ammo.
@@ -6205,7 +6226,7 @@ function stepCannon(room, t) {
     if (t >= g.nextTickAt) {
       // Catch-up (see stepArena): up to 8 missed ticks, then resync.
       let nCU = 0;
-      while (nCU < 8 && t >= g.nextTickAt && g.phase === 'shell') {
+      while (nCU < 30 && t >= g.nextTickAt && g.phase === 'shell') {
         simulateShellTick(room);
         if (room.game !== g) return true; // the tick ended the game
         g.nextTickAt += TICK_MS;
@@ -6254,7 +6275,7 @@ function simulateShellTick(room) {
     if (sh.y >= g.heights[cannonColAt(sh.x)]) { resolveBoom(room, sh.x, g.heights[cannonColAt(sh.x)]); return; }
   }
   sh.trail.push({ x: Math.round(sh.x * 100) / 100, y: Math.round(sh.y * 100) / 100 });
-  if (sh.trail.length > 80) sh.trail = sh.trail.slice(-80);
+  if (sh.trail.length > 300) sh.trail = sh.trail.slice(-300); // Round 98: trail cap 80 ticks x3.75 (same ~5s of flight)
   if (now() - sh.born > 12000) {
     g.shell = null;
     g.boomFx = null;
@@ -6540,7 +6561,7 @@ function gameView(room, role, seat, t) {
     v.deliveries = g.deliveries;
     v.crateStuck = !!g.crateStuck;
     v.parBeaten = g.parBeaten || 0;
-    v.parFlash = g.tickCount - (g.lastParAt || -999) < 48;
+    v.parFlash = g.tickCount - (g.lastParAt || -999) < 180; // Round 98: 48 ticks x3.75 (same 3s)
     v.resetFlash = g.tickCount - (g.resetFlashAt || -999) < 48;
     v.phaseDur = BOX_MS;
   } else if (g.id === 'cheo-thuyen') {
@@ -6912,14 +6933,14 @@ function gameView(room, role, seat, t) {
       let x62 = c62.x + dx62 * 1.0, y62 = c62.y - 0.4 + dy62 * 1.0, vx62 = dx62 * v62, vy62 = dy62 * v62;
       const dt62 = 1 / B62.sub;
       const dots62 = [];
-      for (let tk62 = 0; tk62 < 120; tk62++) {
+      for (let tk62 = 0; tk62 < 450; tk62++) { // Round 98: preview horizon 120 ticks x3.75
         for (let sb62 = 0; sb62 < B62.sub; sb62++) {
           vy62 += B62.grav * dt62;
           vx62 += (g.wind || 0) * B62.windK * dt62;
           x62 += vx62 * dt62;
           y62 += vy62 * dt62;
         }
-        if (tk62 % 3 === 0) dots62.push({ x: Math.round(x62 * 100) / 100, y: Math.round(y62 * 100) / 100 });
+        if (tk62 % 11 === 0) dots62.push({ x: Math.round(x62 * 100) / 100, y: Math.round(y62 * 100) / 100 }); // Round 98: dot spacing 3 ticks -> 11 (same density)
         if (x62 < -16.6 || x62 > 16.6 || y62 < -13) break;
         if (y62 >= (g.heights || [])[cannonColAt(x62)]) break;
       }
@@ -7669,7 +7690,7 @@ function padNudge(room, seat, prev, np, t) {
     if (!b) return;
     b.x += mx * STEP_X * frac; b.y += my * STEP_Y * frac;
     clampRect(b);
-    b.x = Math.round(b.x * 100) / 100; b.y = Math.round(b.y * 100) / 100;
+    b.x = Math.round(b.x * 10000) / 10000; b.y = Math.round(b.y * 10000) / 10000; // Round 98: 4dp, matches simulateSharedTick
     return;
   }
   if (!dx && !dy) return;
