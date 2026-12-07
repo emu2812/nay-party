@@ -373,9 +373,9 @@ const WOLF_ROLES = {
   soi: { name: 'Sói', icon: '🐺' },
   'tien-tri': { name: 'Tiên Tri', icon: '🔮' },
   'bao-ve': { name: 'Bảo Vệ', icon: '🛡️' },
-  'phu-thuy': { name: 'Phù Thủy', icon: '🧙' },
+  'phu-thuy': { name: 'Phù Thủy', icon: '🌙' },
   'tho-san': { name: 'Thợ Săn', icon: '🏹' },
-  dan: { name: 'Dân Làng', icon: '🧑‍🌾' },
+  dan: { name: 'Dân Làng', icon: '🌾' },
 };
 // Bot lines for the Ma Sói day discussion: deliberately generic — a
 // bot must never reference roles, night events or anything it could

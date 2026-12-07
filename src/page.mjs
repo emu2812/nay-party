@@ -169,6 +169,11 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .chcoord.rk { left: 2px; top: 1px; } .chcoord.fl { right: 3px; bottom: 1px; }
 .chsq.lite .chcoord { color: #769656; } .chsq.dark .chcoord { color: #EEEED2; }
 .chside { flex: 0 0 264px; min-width: 0; background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; }
+/* Round 95: the three Round-85 board games carry only a few lines of
+   side content — stop stretching their panels to the full board height
+   (45-75% of each panel was an empty translucent slab). Chess keeps
+   the stretched panel; its content fills it. */
+.g-co-caro .chside, .g-co-hum .chside, .g-chieu-tuong .chside { align-self: flex-start; }
 .chside .muted { color: #EFE3C0; }
 .chside h3 { margin: 0 0 8px; font-size: 17px; }
 .chcap { font-size: 25px; letter-spacing: 1px; min-height: 30px; }
@@ -191,6 +196,14 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .g-co-caro .chside .crmk.o { color: #A8C8FF; }
 .crmk { font-size: 30px; line-height: 1; pointer-events: none; font-family: 'Baloo 2', cursive; font-weight: 800; }
 .crboard.small .crmk { font-size: 15px; }
+/* Round 95: on the PLAYER stage the small board variants scale with the
+   space actually available — the 430/400px caps are phone sizes, and on
+   a desktop player page they shrank the board to ~15% of the stage
+   (the same failure Round 94 fixed for OAQ). The host seat panel uses
+   the same small variants outside .pstage and keeps the compact caps. */
+.stage.pstage .crboard.small { max-width: min(660px, 100%); }
+.stage.pstage .crboard.small .crmk { font-size: clamp(15px, 3.2vw, 25px); }
+.stage.pstage .hmboard.small { max-width: min(560px, 100%); }
 .crmk.x { color: #D81F3C; }
 .crmk.o { color: #1565D8; }
 .oqboard { display: grid; grid-template-columns: minmax(0, 0.85fr) repeat(5, minmax(0, 1fr)) minmax(0, 0.85fr); grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
@@ -584,9 +597,23 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    easing toward the edges so the art stays visible around the board —
    plus a light uniform wash. Tint strengths set from the Round 87 audit
    numbers and re-measured on the fixed screenshots (ROUND87_NOTES.md). */
-.stage.g-co-caro { background-image: radial-gradient(118% 96% at 50% 42%, rgba(6,36,46,.94) 0, rgba(6,36,46,.94) 54%, rgba(6,36,46,.78) 76%, rgba(6,36,46,.58) 100%), linear-gradient(rgba(6,36,46,.30), rgba(6,36,46,.30)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-caro.webp"); background-size: cover; background-position: center; }
+.stage.g-co-caro { background-image: radial-gradient(118% 96% at 50% 42%, rgba(6,36,46,.80) 0, rgba(6,36,46,.80) 54%, rgba(6,36,46,.62) 76%, rgba(6,36,46,.42) 100%), linear-gradient(rgba(6,36,46,.18), rgba(6,36,46,.18)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-caro.webp"); background-size: cover; background-position: center; }
+/* Round 95: caro gets the CTU treatment — the stage tint eases (above)
+   so the backdrop art reads, and the title/banner lines sit on dark
+   pills so their contrast no longer depends on the tint. */
+.stage.g-co-caro > h2 { display: inline-block; background: rgba(6,26,34,.85); border-radius: 99px; padding: 3px 16px; }
+.stage.g-co-caro > .center { background: rgba(6,26,34,.85); border-radius: 99px; padding: 3px 18px; width: fit-content; max-width: 97%; margin-left: auto; margin-right: auto; }
+/* Round 95 (measured): with the tint eased, the shared translucent
+   side panel fell to 3.1-5.2:1 where the light pencil art sits behind
+   it — caro's panel gets a deep backing like CTU's (Round 87). Hum's
+   panel measured 7.3-9.0:1 over the uniformly dark jungle art and
+   keeps the shared panel. */
+.stage.g-co-caro .chside { background: rgba(8,30,40,.82); }
 .stage.g-o-an-quan { background-image: radial-gradient(120% 100% at 50% 50%, rgba(40,16,5,.30) 0, rgba(40,16,5,.30) 55%, rgba(40,16,5,.20) 78%, rgba(40,16,5,.10) 100%), linear-gradient(rgba(40,16,5,.05), rgba(40,16,5,.05)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-o-an-quan.webp"); background-size: cover; background-position: center 22%; }
-.stage.g-co-hum { background-image: radial-gradient(115% 95% at 50% 45%, rgba(20,38,8,.88) 0, rgba(20,38,8,.88) 55%, rgba(20,38,8,.70) 78%, rgba(20,38,8,.48) 100%), linear-gradient(rgba(20,38,8,.20), rgba(20,38,8,.20)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-hum.webp"); background-size: cover; background-position: center; }
+.stage.g-co-hum { background-image: radial-gradient(115% 95% at 50% 45%, rgba(20,38,8,.82) 0, rgba(20,38,8,.82) 55%, rgba(20,38,8,.64) 78%, rgba(20,38,8,.40) 100%), linear-gradient(rgba(20,38,8,.14), rgba(20,38,8,.14)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-co-hum.webp"); background-size: cover; background-position: center; }
+/* Round 95: same pill treatment as caro for the hum title/banner. */
+.stage.g-co-hum > h2 { display: inline-block; background: rgba(14,26,6,.85); border-radius: 99px; padding: 3px 16px; }
+.stage.g-co-hum > .center { background: rgba(14,26,6,.85); border-radius: 99px; padding: 3px 18px; width: fit-content; max-width: 97%; margin-left: auto; margin-right: auto; }
 .stage.g-chieu-tuong { background-image: radial-gradient(115% 95% at 50% 45%, rgba(34,12,60,.42) 0, rgba(34,12,60,.42) 55%, rgba(34,12,60,.28) 78%, rgba(34,12,60,.15) 100%), linear-gradient(rgba(34,12,60,.08), rgba(34,12,60,.08)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-chieu-tuong.webp"); background-size: cover; background-position: center; }
 /* Round 87 polish: the OAQ/CTU tints above are lightened so the courtyard
    art reads across the whole stage. The stage-level text lines of those
@@ -1103,7 +1130,7 @@ var SYMNAMES = ['ĐỎ', 'XANH', 'VÀNG', 'HỒNG'];
 var SYMCOLORS = ['#FF4757', '#3FA9F5', '#FFC93D', '#F77FB0'];
 var LETTERS = ['A', 'B', 'C', 'D'];
 var QSHAPES = ['▲', '◆', '●', '■'];
-var WOLF_ROLE_NAMES = { soi: 'Sói 🐺', 'tien-tri': 'Tiên Tri 🔮', 'bao-ve': 'Bảo Vệ 🛡️', 'phu-thuy': 'Phù Thủy 🧙', 'tho-san': 'Thợ Săn 🏹', dan: 'Dân Làng 🧑‍🌾' };
+var WOLF_ROLE_NAMES = { soi: 'Sói 🐺', 'tien-tri': 'Tiên Tri 🔮', 'bao-ve': 'Bảo Vệ 🛡️', 'phu-thuy': 'Phù Thủy 🌙', 'tho-san': 'Thợ Săn 🏹', dan: 'Dân Làng 🌾' };
 var DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 var TL_RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
 var TL_SUITS = ['♠', '♣', '♦', '♥'];
@@ -3075,7 +3102,7 @@ function mySeatInner(v) {
   }
   if (g.id === 'co-vua') {
     if (g.phase === 'chessEnd' && g.result) {
-      h += '<p class="center baloo" style="font-size:19px">' + (g.result.winner ? (g.result.winner === seat ? '🏆 BẠN THẮNG — ' : '🏆 Đối thủ thắng — ') + esc(g.result.reason) + '!' : '🤝 HOÀ — ' + esc(g.result.reason)) + '</p>';
+      h += '<p class="center baloo" style="font-size:19px">' + (g.result.winner ? (g.result.winner === seat ? '🏆 BẠN THẮNG — ' : '🏆 Đối thủ thắng — ') + esc(g.result.reason) + '!' : '⚖️ HOÀ — ' + esc(g.result.reason)) + '</p>';
       return h;
     }
     if (g.phase === 'chess') {
@@ -3087,7 +3114,7 @@ function mySeatInner(v) {
   }
   if (g.id === \'co-caro\') {
     if (g.phase === \'caroEnd\' && g.result) {
-      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</p>\';
       return h;
     }
     if (g.phase === \'caro\') {
@@ -3100,7 +3127,7 @@ function mySeatInner(v) {
   }
   if (g.id === \'o-an-quan\') {
     if (g.phase === \'oaqEnd\' && g.result) {
-      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'🤝 HOÀ!\') + \'</p>\';
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'⚖️ HOÀ!\') + \'</p>\';
       if (g.lastEvent) h += \'<p class="center">\' + esc(g.lastEvent) + \'</p>\';
       return h;
     }
@@ -3113,7 +3140,7 @@ function mySeatInner(v) {
   }
   if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
-      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</p>\';
       return h;
     }
     if (g.phase === \'hum\') {
@@ -3125,7 +3152,7 @@ function mySeatInner(v) {
   }
   if (g.id === \'chieu-tuong\') {
     if (g.phase === \'ctuEnd\' && g.result) {
-      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</p>\';
+      h += \'<p class="center baloo" style="font-size:19px">\' + (g.result.winner ? (g.result.winner === seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</p>\';
       return h;
     }
     if (g.phase === \'ctu\') {
@@ -3159,11 +3186,11 @@ function mySeatInner(v) {
           h += '</p>';
         }
       } else if (g.myRole === 'phu-thuy') {
-        if (g.myWitchDone) h += '<p class="center baloo" style="font-size:19px">🧙 Đã quyết định xong — đi ngủ thôi!</p>';
-        else if (!g.wolvesIn) h += '<p class="center">🧙 Đợi bầy sói chọn xong con mồi… · 🧪 cứu ×' + (g.mySaveLeft || 0) + ' · ☠️ độc ×' + (g.myPoisonLeft || 0) + '</p>';
+        if (g.myWitchDone) h += '<p class="center baloo" style="font-size:19px">🌙 Đã quyết định xong — đi ngủ thôi!</p>';
+        else if (!g.wolvesIn) h += '<p class="center">🌙 Đợi bầy sói chọn xong con mồi… · ⚗️ cứu ×' + (g.mySaveLeft || 0) + ' · ☠️ độc ×' + (g.myPoisonLeft || 0) + '</p>';
         else {
           h += '<p class="center baloo" style="font-size:19px">Con mồi của sói đêm nay: ' + (g.myVictim ? esc(nm(g.myVictim)) + (g.myVictim === seat ? ' (CHÍNH LÀ BẠN!)' : '') : '—') + '</p>';
-          if ((g.mySaveLeft || 0) > 0) h += '<p class="center"><button class="btn ' + (g.myWitchSave ? 'green' : 'ghost') + '" data-cmd="myWitchSave">' + (g.myWitchSave ? '🧪 ĐÃ CHỌN CỨU — bấm để huỷ' : '🧪 Dùng thuốc cứu người này') + '</button></p>';
+          if ((g.mySaveLeft || 0) > 0) h += '<p class="center"><button class="btn ' + (g.myWitchSave ? 'green' : 'ghost') + '" data-cmd="myWitchSave">' + (g.myWitchSave ? '⚗️ ĐÃ CHỌN CỨU — bấm để huỷ' : '⚗️ Dùng thuốc cứu người này') + '</button></p>';
           else h += '<p class="center muted">Thuốc cứu đã dùng hết.</p>';
           if ((g.myPoisonLeft || 0) > 0) {
             h += '<div class="baloo" style="font-size:18px">☠️ Đầu độc ai? ' + (g.myWitchPoison ? '(đang chọn: ' + esc(nm(g.myWitchPoison)) + ')' : '(chưa chọn)') + '</div>' + pickBtns('myWolf', 'wolfPoison', true, null);
@@ -3248,7 +3275,7 @@ function mySeatInner(v) {
         + '<span class="alab">Lực</span>'
         + '<button class="aimbtn onlight" data-cmd="myAimStep" data-dp="-5">−5</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="-1">−1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="1">+1</button><button class="aimbtn onlight" data-cmd="myAimStep" data-dp="5">+5</button>'
         + '<button class="aimbtn onlight" data-cmd="myAimFace">⇋ Hướng</button></div>';
-      var WLAB2 = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+      var WLAB2 = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '⛰️ Đất', mega: '☄️ KHỦNG' };
       var wsel2 = g.myWeapon || 'std'; var wammo2 = g.myAmmo || {};
       h += '<div class="optgrid">';
       ['std', 'cluster', 'dig', 'dirt', 'mega'].forEach(function (wk) {
@@ -3449,7 +3476,7 @@ function hostHTML(v) {
     h += '<div class="cathead">🏆 Đấu với nhau</div><div class="games">';
     for (var k = 0; k < v.games.length; k++) if (v.games[k].cat !== 'coop') h += gameCard(v.games[k]);
     h += '</div>';
-    h += '<div class="cathead">🤝 Hợp tác</div><div class="games">';
+    h += '<div class="cathead">👥 Hợp tác</div><div class="games">';
     for (var k2 = 0; k2 < v.games.length; k2++) if (v.games[k2].cat === 'coop') h += gameCard(v.games[k2]);
     h += '</div>';
     return h;
@@ -3581,7 +3608,7 @@ function hostStage(v) {
     }
   } else if (g.id === 'day-hop') {
     if (g.phase === 'box') {
-      h += '<div class="scorebar"><span class="scorechip">📦 Đã giao: <b id="delivn">' + (g.deliveries || 0) + '</b> hộp</span><span class="scorechip">Mê cung ' + ((g.layout || 0) + 1) + '/' + (g.layoutCount || 3) + '</span><span class="scorechip" id="parChip" style="display:none;background:#B7791F;color:#fff">⚡ NHANH HƠN PAR! +50</span><span class="scorechip" id="stuckChip" style="display:none;background:#C0392B;color:#fff">🧱 Thùng kẹt góc! Cả đội giữ X để đặt lại (−10 giây)</span><span class="scorechip" id="resetChip" style="display:none">↩️ Đã đặt lại thùng (−10 giây)</span></div>';
+      h += '<div class="scorebar"><span class="scorechip">📦 Đã giao: <b id="delivn">' + (g.deliveries || 0) + '</b> hộp</span><span class="scorechip">Mê cung ' + ((g.layout || 0) + 1) + '/' + (g.layoutCount || 3) + '</span><span class="scorechip" id="parChip" style="display:none;background:#B7791F;color:#fff">⚡ NHANH HƠN PAR! +50</span><span class="scorechip" id="stuckChip" style="display:none;background:#C0392B;color:#fff">📦 Thùng kẹt góc! Cả đội giữ X để đặt lại (−10 giây)</span><span class="scorechip" id="resetChip" style="display:none">↩️ Đã đặt lại thùng (−10 giây)</span></div>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 75000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="afield" id="afield">';
       if (g.goal) h += '<div class="agoal" style="' + rectStyle(g.goal) + '">ĐÍCH</div>';
@@ -3620,7 +3647,7 @@ function hostStage(v) {
     }
   } else if (g.id === 'thu-thanh') {
     if (g.phase === 'defend') {
-      h += '<div class="scorebar"><span class="scorechip">💎 Pha lê: <b id="crystalhp">' + (g.crystal ? g.crystal.hp : 10) + '</b>/10</span><span class="scorechip">🟢 Đã hạ: <b id="killn">' + (g.kills || 0) + '</b> slime</span><span class="scorechip">🌊 Đợt <b id="waven">' + (g.wave || 1) + '</b>/6 · <span id="wavename">' + esc(g.waveName || '') + '</span></span><span class="scorechip" style="background:#B7791F;color:#fff">🪙 Xu chung: <b id="xun">' + (g.xu || 0) + '</b></span></div>';
+      h += '<div class="scorebar"><span class="scorechip">💎 Pha lê: <b id="crystalhp">' + (g.crystal ? g.crystal.hp : 10) + '</b>/10</span><span class="scorechip">🟢 Đã hạ: <b id="killn">' + (g.kills || 0) + '</b> slime</span><span class="scorechip">🌊 Đợt <b id="waven">' + (g.wave || 1) + '</b>/6 · <span id="wavename">' + esc(g.waveName || '') + '</span></span><span class="scorechip" style="background:#B7791F;color:#fff">💰 Xu chung: <b id="xun">' + (g.xu || 0) + '</b></span></div>';
       h += '<div class="afield" id="afield"><div class="aring" style="width:95%;height:91.1%"></div>';
       (g.pads || []).forEach(function (pd, pdi) { var ic = pd.type === 'cannon' ? '💥' : pd.type === 'ice' ? '❄️' : '🔫'; h += '<div class="apad" id="apad-' + pdi + '" style="left:' + ((pd.x + 16) / 32 * 100) + '%;top:' + ((pd.y + 9.6) / 19.2 * 100) + '%">' + ic + '<span class="apadlv" id="apadlv-' + pdi + '"></span></div>'; });
       h += '<div class="acrystal"><img class="crysimg" alt="" style="height:64px;width:auto" src="' + ART + 'sprite-crystal.webp" onerror="this.remove()"><div class="chp" id="crystalhearts">' + (g.crystal ? '❤'.repeat(Math.max(0, g.crystal.hp)) : '') + '</div></div>';
@@ -3770,7 +3797,7 @@ function hostStage(v) {
   } else if (g.id === 'co-vua') {
     if (g.phase === 'chessEnd' && g.result) {
       var rwC = g.result.winner ? playerOf(v, g.result.winner) : null;
-      h += '<div class="center baloo" style="font-size:30px">' + (rwC ? '🏆 ' + esc(rwC.name) + ' THẮNG — ' + esc(g.result.reason) + '!' : '🤝 HOÀ — ' + esc(g.result.reason)) + '</div>';
+      h += '<div class="center baloo" style="font-size:30px">' + (rwC ? '🏆 ' + esc(rwC.name) + ' THẮNG — ' + esc(g.result.reason) + '!' : '⚖️ HOÀ — ' + esc(g.result.reason)) + '</div>';
     } else if (g.phase === 'chess') {
       var turnC = g.turn ? playerOf(v, g.turn) : null;
       h += '<div class="center baloo" style="font-size:24px">Lượt của: ' + (turnC ? esc(turnC.name) : '') + ' (' + (g.colors && g.colors[g.turn] === 'w' ? '⚪ Trắng' : '⚫ Đen') + ')' + (g.check ? ' · <span style="color:#FF8A8A">CHIẾU!</span>' : '') + '</div>';
@@ -3789,7 +3816,7 @@ function hostStage(v) {
   } else if (g.id === \'co-caro\') {
     if (g.phase === \'caroEnd\' && g.result) {
       var rwR = g.result.winner ? playerOf(v, g.result.winner) : null;
-      h += \'<div class="center baloo" style="font-size:30px">\' + (rwR ? \'🏆 \' + esc(rwR.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwR ? \'🏆 \' + esc(rwR.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'caro\') {
       var turnR = g.turn ? playerOf(v, g.turn) : null;
       var mkR = g.marks ? g.marks[g.turn] : 0;
@@ -3806,7 +3833,7 @@ function hostStage(v) {
     h += \'<div class="oqcol">\';
     if (g.phase === \'oaqEnd\' && g.result) {
       var rwQ = g.result.winner ? playerOf(v, g.result.winner) : null;
-      h += \'<div class="center baloo" style="font-size:30px">\' + (rwQ ? \'🏆 \' + esc(rwQ.name) + \' THẮNG Ô ĂN QUAN!\' : \'🤝 HOÀ Ô ĂN QUAN!\') + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwQ ? \'🏆 \' + esc(rwQ.name) + \' THẮNG Ô ĂN QUAN!\' : \'⚖️ HOÀ Ô ĂN QUAN!\') + \'</div>\';
       if (g.lastEvent) h += \'<div class="center baloo" style="font-size:21px">\' + esc(g.lastEvent) + \'</div>\';
     } else if (g.phase === \'oaq\') {
       var turnQ = g.turn ? playerOf(v, g.turn) : null;
@@ -3823,7 +3850,7 @@ function hostStage(v) {
   } else if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
       var rwH = g.result.winner ? playerOf(v, g.result.winner) : null;
-      h += \'<div class="center baloo" style="font-size:30px">\' + (rwH ? \'🏆 \' + esc(rwH.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwH ? \'🏆 \' + esc(rwH.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'hum\') {
       var turnH = g.turn ? playerOf(v, g.turn) : null;
       h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnH ? esc(turnH.name) : \'\') + \' (\' + (g.turn === g.humSeat ? \'🐯 Hùm\' : \'🐷 Lính\') + \') · Hùm đã ăn \' + (g.cap || 0) + \'/8 lính</div>\';
@@ -3838,11 +3865,11 @@ function hostStage(v) {
         legalH = lvH.myLegal || [];
       }
     }
-    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,55vh,600px)">\' + humBoardHTML(v, g, playSeatH, legalH, false, false) + \'</div>\' + humSideHTML(v, g) + \'</div>\';
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,57vh,620px)">\' + humBoardHTML(v, g, playSeatH, legalH, false, false) + \'</div>\' + humSideHTML(v, g) + \'</div>\';
   } else if (g.id === \'chieu-tuong\') {
     if (g.phase === \'ctuEnd\' && g.result) {
       var rwT = g.result.winner ? playerOf(v, g.result.winner) : null;
-      h += \'<div class="center baloo" style="font-size:30px">\' + (rwT ? \'🏆 \' + esc(rwT.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:30px">\' + (rwT ? \'🏆 \' + esc(rwT.name) + \' THẮNG — \' + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'ctu\') {
       var turnT = g.turn ? playerOf(v, g.turn) : null;
       h += \'<div class="center baloo" style="font-size:24px">Lượt của: \' + (turnT ? esc(turnT.name) : \'\') + (g.check ? \' · <span style="color:#FF8A8A">CHIẾU!</span>\' : \'\') + \'</div>\';
@@ -3857,7 +3884,7 @@ function hostStage(v) {
         legalT = lvT.myLegal || [];
       }
     }
-    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,62vh,600px)">\' + ctuBoardHTML(v, g, playSeatT, legalT, false, false) + \'</div>\' + ctuSideHTML(v, g) + \'</div>\';
+    h += \'<div class="chrow"><div style="flex:0 0 auto;width:min(100%,68vh,680px)">\' + ctuBoardHTML(v, g, playSeatT, legalT, false, false) + \'</div>\' + ctuSideHTML(v, g) + \'</div>\';
   } else if (g.id === 'tien-len') {
     if (g.phase === 'tlWin' && g.winner) {
       var winT = playerOf(v, g.winner);
@@ -3881,7 +3908,7 @@ function hostStage(v) {
         h += '<div class="tlseat' + (g.turn === pp9.seat ? ' turn' : '') + '" style="left:' + sx9.toFixed(1) + '%;top:' + sy9.toFixed(1) + '%">'
           + '<div class="tlava">' + blobSVG(pp9.color, pp9.mood, 46) + '</div>'
           + '<div class="tlname">' + esc(pp9.name) + '</div>'
-          + '<div><span class="tlcoin">🪙 ' + ((pp9.liveScore != null ? pp9.liveScore : pp9.score) || 0) + '</span></div>';
+          + '<div><span class="tlcoin">💰 ' + ((pp9.liveScore != null ? pp9.liveScore : pp9.score) || 0) + '</span></div>';
         if (fin9 >= 0) h += '<div><span class="tlbadge gold">🏆 Hạng ' + (fin9 + 1) + '</span></div>';
         else if (cnt9 > 0) h += '<div class="tlfan"><i></i><i></i><i></i><span class="tlcnt">×' + cnt9 + '</span></div>';
         if (g.leader === pp9.seat && fin9 < 0) h += '<div><span class="tlbadge gold">Cái</span></div>';
@@ -3933,7 +3960,7 @@ function hostStage(v) {
     }
     h += '</div>';
   } else if (g.id === 'ech-op') {
-    h += '<div class="scorebar"><span class="scorechip">Màn <b id="frogcham">' + (g.chamber || 1) + '</b>/' + (g.chambersTotal || 3) + '</span><span class="scorechip">Tim đội: <b id="froghearts">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</b></span><span class="scorechip">🪰 Ruồi: <b id="frogflies">' + (g.fliesEaten || 0) + '</b>/' + (g.fliesTotal || 9) + '</span></div>';
+    h += '<div class="scorebar"><span class="scorechip">Màn <b id="frogcham">' + (g.chamber || 1) + '</b>/' + (g.chambersTotal || 3) + '</span><span class="scorechip">Tim đội: <b id="froghearts">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</b></span><span class="scorechip">🐝 Ruồi: <b id="frogflies">' + (g.fliesEaten || 0) + '</b>/' + (g.fliesTotal || 9) + '</span></div>';
     if (g.phase === 'frogClear') h += '<div class="center baloo" style="font-size:29px">🎉 QUA MÀN ' + (g.chamber || 1) + '! Chuẩn bị màn tiếp theo…</div>';
     h += '<div class="afield" id="afield">';
     (g.solids || []).forEach(function (s) { h += '<div class="tbrick" style="' + rectStyle(s) + '"></div>'; });
@@ -4187,18 +4214,20 @@ function humBoardHTML(v, g, playSeat, legal, flip, small) {
   var linhPl = null;
   (v.players || []).forEach(function (pl) { if (pl.seat === g.linhSeat) linhPl = pl; });
   var linhCol = linhPl ? COLORS[linhPl.color] : '#888';
-  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:rgba(255,255,255,.28);border-radius:14px\">';
+  var h = '<svg class=\"hmboard' + (small ? ' small' : '') + '\" viewBox=\"0 0 124 172\" style=\"background:linear-gradient(160deg,#ECCF8F,#DBB26A);border-radius:14px\">';
   for (var ei = 0; ei < edges.length; ei++) h += '<line x1=\"' + X(edges[ei][0]) + '\" y1=\"' + Y(edges[ei][0]) + '\" x2=\"' + X(edges[ei][1]) + '\" y2=\"' + Y(edges[ei][1]) + '\" stroke=\"#101018\" stroke-width=\"2\"/>';
   if (g.lastMove) {
     var lmR = pts[g.lastMove.to] === 2 ? 9.6 : 8.3;
+    h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"' + lmR + '\" fill=\"none\" stroke=\"#7C2D12\" stroke-width=\"5\"/>';
     h += '<circle cx=\"' + X(g.lastMove.from) + '\" cy=\"' + Y(g.lastMove.from) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
+    h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"' + lmR + '\" fill=\"none\" stroke=\"#7C2D12\" stroke-width=\"5\"/>';
     h += '<circle cx=\"' + X(g.lastMove.to) + '\" cy=\"' + Y(g.lastMove.to) + '\" r=\"' + lmR + '\" fill=\"rgba(255,201,61,.16)\" stroke=\"#FFC93D\" stroke-width=\"2.5\"/>';
   }
   for (var pt = 0; pt < 45; pt++) {
     var pc = pts[pt] || 0;
     var inner = '';
-    if (tgts[pt]) { if (tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5\" fill=\"none\" stroke=\"#FF6B4A\" stroke-width=\"2.2\"/><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"2.2\" fill=\"#FF6B4A\"/>'; else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"4\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>'; }
-    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (pc === 2 ? 9.6 : 8.3) + '\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
+    if (tgts[pt]) { if (tgts[pt].cap != null) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5\" fill=\"none\" stroke=\"#D63A1F\" stroke-width=\"2.2\"/><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"2.2\" fill=\"#D63A1F\"/>'; else inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"4\" fill=\"#FFC93D\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/>'; }
+    if (sel === pt) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (pc === 2 ? 9.6 : 8.3) + '\" fill=\"none\" stroke=\"#7C2D12\" stroke-width=\"5.5\"/><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"' + (pc === 2 ? 9.6 : 8.3) + '\" fill=\"none\" stroke=\"#FFC93D\" stroke-width=\"3\"/>';
     if (pc === 1) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"5.7\" fill=\"' + linhCol + '\" stroke=\"#1A1A1A\" stroke-width=\"1.6\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3\" text-anchor=\"middle\" font-size=\"7.5\" font-weight=\"800\" fill=\"#1A1A1A\">L</text>';
     else if (pc === 2) inner += '<circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"7\" fill=\"#F59E0B\" stroke=\"#111111\" stroke-width=\"2.2\"/><text x=\"' + X(pt) + '\" y=\"' + Y(pt) + '\" dy=\"3.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#111111\">H</text>';
     if (playable) h += '<g data-cmd=\"hmSq\" data-pt=\"' + pt + '\" data-forseat=\"' + playSeat + '\" style=\"cursor:pointer\"><circle cx=\"' + X(pt) + '\" cy=\"' + Y(pt) + '\" r=\"12\" fill=\"#000000\" fill-opacity=\"0\"/>' + inner + '</g>';
@@ -4608,7 +4637,7 @@ function render() {
     if (app.classList) { app.classList.remove('playhud'); app.classList.remove('perf'); }
     if (S.sig !== 'park') {
       S.sig = 'park'; S.ctrlKey = '';
-      app.innerHTML = '<div class="card center"><h2>🪑 Ghế này đã được mở ở nơi khác</h2><p class="muted">Cùng một ghế đang được dùng ở một tab hoặc thiết bị khác — tab này đã dừng điều khiển để hai nơi không giành nhau. Muốn chơi tiếp tại đây, về trang chính và bấm "Vào lại ghế" — lần mở mới nhất sẽ giữ ghế.</p><p><button class="btn blue" data-cmd="parkHome">Về trang chính</button></p></div>';
+      app.innerHTML = '<div class="card center"><h2>🔄 Ghế này đã được mở ở nơi khác</h2><p class="muted">Cùng một ghế đang được dùng ở một tab hoặc thiết bị khác — tab này đã dừng điều khiển để hai nơi không giành nhau. Muốn chơi tiếp tại đây, về trang chính và bấm "Vào lại ghế" — lần mở mới nhất sẽ giữ ghế.</p><p><button class="btn blue" data-cmd="parkHome">Về trang chính</button></p></div>';
     }
     return;
   }
@@ -7089,13 +7118,13 @@ function playerGame(v) {
         }
       } else if (g.myRole === 'phu-thuy') {
         if (g.myWitchDone) {
-          h += '<div class="center baloo" style="font-size:23px">🧙 Đã quyết định xong — đi ngủ thôi!</div>';
+          h += '<div class="center baloo" style="font-size:23px">🌙 Đã quyết định xong — đi ngủ thôi!</div>';
         } else if (!g.wolvesIn) {
-          h += '<div class="center baloo" style="font-size:22px">🧙 Đợi bầy sói chọn xong con mồi…</div><p class="center">Thuốc của bạn: 🧪 cứu ×' + (g.mySaveLeft || 0) + ' · ☠️ độc ×' + (g.myPoisonLeft || 0) + '</p>';
+          h += '<div class="center baloo" style="font-size:22px">🌙 Đợi bầy sói chọn xong con mồi…</div><p class="center">Thuốc của bạn: ⚗️ cứu ×' + (g.mySaveLeft || 0) + ' · ☠️ độc ×' + (g.myPoisonLeft || 0) + '</p>';
         } else {
           var vic = g.myVictim ? playerOf(v, g.myVictim) : null;
           h += '<div class="center baloo" style="font-size:22px">Con mồi của sói đêm nay: ' + (vic ? esc(vic.name) : '—') + (g.myVictim === S.seat ? ' (CHÍNH LÀ BẠN!)' : '') + '</div>';
-          if (g.mySaveLeft > 0) h += '<p class="center"><button class="btn ' + (g.myWitchSave ? 'green' : 'ghost') + '" data-cmd="witchSave">' + (g.myWitchSave ? '🧪 ĐÃ CHỌN CỨU — bấm để huỷ' : '🧪 Dùng thuốc cứu người này') + '</button></p>';
+          if (g.mySaveLeft > 0) h += '<p class="center"><button class="btn ' + (g.myWitchSave ? 'green' : 'ghost') + '" data-cmd="witchSave">' + (g.myWitchSave ? '⚗️ ĐÃ CHỌN CỨU — bấm để huỷ' : '⚗️ Dùng thuốc cứu người này') + '</button></p>';
           else h += '<p class="center muted">Thuốc cứu đã dùng hết.</p>';
           if (g.myPoisonLeft > 0) {
             h += '<div class="baloo" style="font-size:20px">☠️ Đầu độc ai? ' + (g.myWitchPoison ? '(đang chọn: ' + esc((playerOf(v, g.myWitchPoison) || {}).name || '') + ')' : '(chưa chọn)') + '</div><div class="optgrid">';
@@ -7169,7 +7198,7 @@ function playerGame(v) {
     }
   } else if (g.id === \'co-caro\') {
     if (g.phase === \'caroEnd\' && g.result) {
-      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'caro\') {
       var myMkP = g.marks ? g.marks[S.seat] : 0;
       h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN (\' + (myMkP === 1 ? \'X đỏ\' : \'O xanh\') + \')\' : \'Lượt của đối thủ — đợi họ đi…\') + \'</div>\';
@@ -7180,7 +7209,7 @@ function playerGame(v) {
   } else if (g.id === \'o-an-quan\') {
     h += \'<div class="oqcol">\';
     if (g.phase === \'oaqEnd\' && g.result) {
-      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'🤝 HOÀ!\') + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG!\' : \'🏆 Đối thủ thắng!\') : \'⚖️ HOÀ!\') + \'</div>\';
       if (g.lastEvent) h += \'<p class="center">\' + esc(g.lastEvent) + \'</p>\';
     } else if (g.phase === \'oaq\') {
       h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'🗿 LƯỢT CỦA BẠN — chạm 1 ô dân của bạn rồi chọn hướng rải\' : \'Lượt của đối thủ — đợi họ rải…\') + \'</div>\';
@@ -7191,7 +7220,7 @@ function playerGame(v) {
     h += \'</div>\';
   } else if (g.id === \'co-hum\') {
     if (g.phase === \'humEnd\' && g.result) {
-      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'hum\') {
       h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN (\' + (g.mySide === \'hum\' ? \'🐯 Hùm\' : \'🐷 Lính\') + \')\' : \'Lượt của đối thủ — đợi họ đi…\') + \' · Hùm đã ăn \' + (g.cap || 0) + \'/8 lính</div>\';
       h += humBoardHTML(v, g, S.seat, g.myLegal || [], false, true);
@@ -7200,7 +7229,7 @@ function playerGame(v) {
     }
   } else if (g.id === \'chieu-tuong\') {
     if (g.phase === \'ctuEnd\' && g.result) {
-      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'🤝 HOÀ — \' + esc(g.result.reason)) + \'</div>\';
+      h += \'<div class="center baloo" style="font-size:24px">\' + (g.result.winner ? (g.result.winner === S.seat ? \'🏆 BẠN THẮNG — \' : \'🏆 Đối thủ thắng — \') + esc(g.result.reason) + \'!\' : \'⚖️ HOÀ — \' + esc(g.result.reason)) + \'</div>\';
     } else if (g.phase === \'ctu\') {
       h += \'<div class="center baloo" style="font-size:21px">\' + (g.turn === S.seat ? \'LƯỢT CỦA BẠN\' : \'Lượt của đối thủ — đợi họ đi…\') + (g.check && g.turn === S.seat ? \' · <span style="color:#FF8A8A">TƯỚNG CỦA BẠN ĐANG BỊ CHIẾU!</span>\' : \'\') + \'</div>\';
       h += ctuBoardHTML(v, g, S.seat, g.myLegal || [], g.mySide === 1, true);
@@ -7209,7 +7238,7 @@ function playerGame(v) {
     }
   } else if (g.id === 'co-vua') {
     if (g.phase === 'chessEnd' && g.result) {
-      h += '<div class="center baloo" style="font-size:24px">' + (g.result.winner ? (g.result.winner === S.seat ? '🏆 BẠN THẮNG — ' : '🏆 Đối thủ thắng — ') + esc(g.result.reason) + '!' : '🤝 HOÀ — ' + esc(g.result.reason)) + '</div>';
+      h += '<div class="center baloo" style="font-size:24px">' + (g.result.winner ? (g.result.winner === S.seat ? '🏆 BẠN THẮNG — ' : '🏆 Đối thủ thắng — ') + esc(g.result.reason) + '!' : '⚖️ HOÀ — ' + esc(g.result.reason)) + '</div>';
     } else if (g.phase === 'chess') {
       var myTurnC = g.turn === S.seat;
       h += '<div class="center baloo" style="font-size:21px">' + (myTurnC ? '♟️ LƯỢT CỦA BẠN (' + (g.myColor === 'w' ? '⚪ Trắng' : '⚫ Đen') + ')' : 'Lượt của đối thủ — đợi họ đi…') + (g.check ? ' · <span style="color:#FF8A8A">CHIẾU!</span>' : '') + '</div>';
@@ -7268,16 +7297,16 @@ function playerGame(v) {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     }
   } else if (g.id === 'ech-op') {
-    h += '<div class="center baloo" style="font-size:20px">Màn ' + (g.chamber || 1) + '/' + (g.chambersTotal || 3) + ' · Tim đội: <span id="frogheartsp" style="color:#FFD7DE">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</span> · 🪰 <span id="frogfliesp">' + (g.fliesEaten || 0) + '</span>/' + (g.fliesTotal || 9) + '</div>';
+    h += '<div class="center baloo" style="font-size:20px">Màn ' + (g.chamber || 1) + '/' + (g.chambersTotal || 3) + ' · Tim đội: <span id="frogheartsp" style="color:#FFD7DE">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</span> · 🐝 <span id="frogfliesp">' + (g.fliesEaten || 0) + '</span>/' + (g.fliesTotal || 9) + '</div>';
     if (g.phase === 'frogClear') {
       h += '<div class="center baloo" style="font-size:27px">🎉 QUA MÀN! Chuẩn bị…</div>';
     } else if (g.myState === 'in') {
       var carrierP = g.myCarrierSeat ? playerOf(v, g.myCarrierSeat) : null;
-      h += '<div class="center"><div class="baloo" style="font-size:25px">🫃 Bạn đang trong bụng ' + esc(carrierP ? carrierP.name : '') + '!</div><p>Đồng đội đang vác bạn qua đoạn khó — thả bạn ra ở bờ an toàn ngay thôi.</p></div>';
+      h += '<div class="center"><div class="baloo" style="font-size:25px">🐸 Bạn đang trong bụng ' + esc(carrierP ? carrierP.name : '') + '!</div><p>Đồng đội đang vác bạn qua đoạn khó — thả bạn ra ở bờ an toàn ngay thôi.</p></div>';
     } else {
       if (g.myState === 'carry') {
         var pasP = g.myPassengerSeat ? playerOf(v, g.myPassengerSeat) : null;
-        h += '<div class="center baloo" style="font-size:22px">🫃 Đang vác ' + esc(pasP ? pasP.name : '') + ' trong bụng — bạn nhảy cao và xa hơn hẳn! Bấm B để nhả bạn ra.</div>';
+        h += '<div class="center baloo" style="font-size:22px">🐸 Đang vác ' + esc(pasP ? pasP.name : '') + ' trong bụng — bạn nhảy cao và xa hơn hẳn! Bấm B để nhả bạn ra.</div>';
       } else if (g.myDoor) {
         h += '<div class="center baloo" style="font-size:23px">🚪 Bạn đã vào cửa! Đợi cả đội…</div>';
       }
@@ -7298,7 +7327,7 @@ function playerGame(v) {
         + '<span class="alab">Lực</span>'
         + '<button class="aimbtn onlight" data-cmd="aimStep" data-dp="-5">−5</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="-1">−1</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="1">+1</button><button class="aimbtn onlight" data-cmd="aimStep" data-dp="5">+5</button>'
         + '<button class="aimbtn onlight" data-cmd="aimFace">⇋ Hướng</button></div>';
-      var WLAB = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+      var WLAB = { std: '🔘 Thường ∞', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '⛰️ Đất', mega: '☄️ KHỦNG' };
       var wsel = g.myWeapon || 'std'; var wammo = g.myAmmo || {};
       h += '<div class="optgrid">';
       ['std', 'cluster', 'dig', 'dirt', 'mega'].forEach(function (wk) {
@@ -8664,7 +8693,7 @@ function lkOptions(v, seat) {
         opts = aliveOthers().map(function (p) { return { label: esc(p.name), act: { action: 'wolfSeer', seat: p.seat } }; });
       } else if (lv.myRole === 'phu-thuy' && !lv.myWitchDone && lv.wolvesIn) {
         opts = [];
-        if (lv.myVictim && (lv.mySaveLeft || 0) > 0) opts.push({ label: '🧪 Cứu ' + esc(lkPlayerName(v, lv.myVictim)) + (lv.myWitchSave ? ' ✓ đang chọn' : ''), act: { action: 'wolfWitch', save: true } });
+        if (lv.myVictim && (lv.mySaveLeft || 0) > 0) opts.push({ label: '⚗️ Cứu ' + esc(lkPlayerName(v, lv.myVictim)) + (lv.myWitchSave ? ' ✓ đang chọn' : ''), act: { action: 'wolfWitch', save: true } });
         if ((lv.myPoisonLeft || 0) > 0) {
           var ao = aliveOthers();
           for (var pi = 0; pi < ao.length; pi++) opts.push({ label: '☠️ Độc: ' + esc(ao[pi].name) + (lv.myWitchPoison === ao[pi].seat ? ' ✓ đang chọn' : ''), act: { action: 'wolfWitch', poison: ao[pi].seat } });
@@ -8750,7 +8779,7 @@ function lkPanelBody(v, seat) {
         if (lv.myRole === 'soi' && lv.wolfTeam) mh += '<div>Bầy sói: ' + lv.wolfTeam.map(function (s2) { return esc(lkPlayerName(v, s2)); }).join(', ') + '</div>';
         if (lv.myRole === 'tien-tri' && lv.mySeerNotes && lv.mySeerNotes.length) mh += '<div>Sổ tay: ' + lv.mySeerNotes.map(function (n2) { return esc(lkPlayerName(v, n2.seat)) + (n2.wolf ? ' 🐺' : ' ✅'); }).join(' · ') + '</div>';
         mh += '</div>';
-      } else mh += '<div class="lpline">🤫 Giữ phím Y để xem vai trò</div>';
+      } else mh += '<div class="lpline">🔒 Giữ phím Y để xem vai trò</div>';
     }
     if (g.phase === 'night' && lv.myAlive) {
       if (lv.myRole === 'soi') mh += (lv.myWolfVote != null) ? '<div class="lpline">✅ Đã chọn con mồi: ' + esc(lkPlayerName(v, lv.myWolfVote)) + '</div>' : '<div class="lpline">🐺 Chọn con mồi đêm nay:</div>' + lkPickHTML(v, seat);
@@ -8759,9 +8788,9 @@ function lkPanelBody(v, seat) {
         if (lv.mySeerPick != null) { var seen1 = (lv.mySeerNotes || []).filter(function (n3) { return n3.seat === lv.mySeerPick; })[0]; mh += '<div class="lpline">🔮 ' + esc(lkPlayerName(v, lv.mySeerPick)) + (seen1 && seen1.wolf ? ' LÀ SÓI! 🐺' : ' là dân lành ✅') + '</div>'; }
         else mh += '<div class="lpline">🔮 Đêm nay bạn soi ai?</div>' + lkPickHTML(v, seat);
       } else if (lv.myRole === 'phu-thuy') {
-        if (lv.myWitchDone) mh += '<div class="lpline">🧙 Đã quyết định xong — đi ngủ thôi!</div>';
-        else if (!lv.wolvesIn) mh += '<div class="lpline">🧙 Đợi bầy sói chọn xong con mồi…</div>';
-        else mh += '<div class="lpline">Con mồi của sói: ' + (lv.myVictim ? esc(lkPlayerName(v, lv.myVictim)) : '—') + ' · 🧪 cứu ×' + (lv.mySaveLeft || 0) + ' · ☠️ độc ×' + (lv.myPoisonLeft || 0) + '</div>' + lkPickHTML(v, seat);
+        if (lv.myWitchDone) mh += '<div class="lpline">🌙 Đã quyết định xong — đi ngủ thôi!</div>';
+        else if (!lv.wolvesIn) mh += '<div class="lpline">🌙 Đợi bầy sói chọn xong con mồi…</div>';
+        else mh += '<div class="lpline">Con mồi của sói: ' + (lv.myVictim ? esc(lkPlayerName(v, lv.myVictim)) : '—') + ' · ⚗️ cứu ×' + (lv.mySaveLeft || 0) + ' · ☠️ độc ×' + (lv.myPoisonLeft || 0) + '</div>' + lkPickHTML(v, seat);
       } else if (lv.myRole === 'dan') mh += '<div class="lpline">😴 Bạn là dân làng — ngủ ngon, đợi trời sáng…</div>';
     } else if (g.phase === 'vote' && lv.myAlive) {
       if (g.voted && g.voted[seat]) mh += '<div class="lpline">✅ Đã bỏ phiếu! Đợi kết quả…</div>';
@@ -8828,7 +8857,7 @@ function lkPanelBody(v, seat) {
     // angle and power (±1 and ±5), weapon chips, a flip button and
     // a big fire button — all clickable/tappable in the seat's own
     // panel. The keyboard sweep and mouse aim keep working.
-    var W62 = { std: '🔘 Thường', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '🧱 Đất', mega: '☄️ KHỦNG' };
+    var W62 = { std: '🔘 Thường', cluster: '✳️ Chùm', dig: '⛏️ Đào', dirt: '⛰️ Đất', mega: '☄️ KHỦNG' };
     var wsel62 = lv.myWeapon || 'std'; var wammo62 = lv.myAmmo || {};
     var ch62 = '<div class="lpline">🎯 Lượt của bạn! 🌬️ Gió: ' + (!g.wind ? 'không gió' : (g.wind > 0 ? '→ ' + g.wind : '← ' + (-g.wind))) + '</div>';
     ch62 += '<div class="lpline" style="font-size:19px">Góc <b>' + mc62.angle + '°</b> · Lực <b>' + mc62.power + '</b> · Hướng ' + (mc62.face > 0 ? '▶' : '◀') + '</div>';
