@@ -84,6 +84,7 @@ function createGame(room, gameId) {
   room.game = game;
   room.phase = 'playing';
   room.prevRanks = ranksOf(room);
+  teleReset(room); // Round 93: latency samples are per-match — a new match starts with an empty bucket
 }
 function setupCountdown(room) {
   const g = room.game;
@@ -125,6 +126,7 @@ function endGame(room) {
   room.resultsLog.push(entry);
   if (room.resultsLog.length > 20) room.resultsLog = room.resultsLog.slice(-20);
   room.lastGame = { id: g.id, name: entry.name, points: entry.points, standings: standingsOf(room), teamResult: g.teamResult || null };
+  teleAttach(room); // Round 93: the match's latency summary rides the results
   snapshotRanks(room);
   room.game = null;
   room.phase = 'results';
@@ -744,9 +746,17 @@ function resolveQuiz(room, t) {
     if (ans && ans.choice === g.current.correct) {
       const streak = (g.streaks[p.seat] || 0) + 1;
       g.streaks[p.seat] = streak;
-      const speed = Math.round(100 * Math.max(0, 1 - (ans.at - g.qStart) / QUIZ_MS));
+      // Round 93 — Kahoot's published formula (their help centre,
+      // "How points work"): earned = round((1 − (t/T)/2) × 200).
+      // A correct answer keeps at least half of the question's 200
+      // points however late it lands, and an answer inside the
+      // first 0.5 s earns the full 200 with no speed deduction at
+      // all (Kahoot's anti-luck guard). The streak bonus and the
+      // ×2 double question are separate rules, unchanged, on top.
+      const dt = Math.max(0, ans.at - g.qStart);
+      const earned = dt < 500 ? 200 : Math.round((1 - (dt / QUIZ_MS) / 2) * 200);
       const streakBonus = streak >= 2 ? 25 * (streak - 1) : 0;
-      pts[p.seat] = roundPoints(g, (100 + speed + streakBonus) * (g.double ? 2 : 1));
+      pts[p.seat] = roundPoints(g, (earned + streakBonus) * (g.double ? 2 : 1));
     } else {
       g.streaks[p.seat] = 0;
       pts[p.seat] = 0;
@@ -7098,6 +7108,7 @@ function hrSetup(room, gameId, prevPhase) {
   room._sig = { host: [], seats: {} }; // Round 88B: fresh peers per match — stale signaling never crosses matches
   room.guide = null; // the start consumed the how-to screen, like createGame
   room.phase = 'playing';
+  teleReset(room); // Round 93: latency samples are per-match
 }
 // Append one remote player's input to the relay queue. Pads are
 // state snapshots and the only high-frequency entries; when the cap
@@ -7188,6 +7199,78 @@ export function rtcSeqAccept(map, seat, seq, sig) {
   if (seq === cur.seq && (sig || '') !== cur.sig) { cur.sig = sig || ''; return true; }
   return false;
 }
+// ---------------------------------------------------------------------------
+// Round 93 — latency telemetry (CrowdParty's LATENCY_REPORT pattern,
+// adapted to this topology). During a match, each remote player's
+// page reports one compact sample about every 5 s, piggybacked on
+// traffic that already exists (the WS ping; the /state poll on the
+// HTTP lane — see roomstore/main). Samples collect on the room
+// record (room._tele, reset by createGame/hrSetup, capped per
+// seat) and are aggregated ONCE, at match end, into lastGame.net:
+// median + p90 per seat plus the path the latest samples rode
+// ('rtc-direct' | 'rtc-relay' | 'ws' | 'http'). The results screen
+// renders one honest line per player from it. Host-run rooms: the
+// host page measures the real game path itself (its RTC stats) and
+// its summary rides syncLocalResults as body.net — it wins per
+// seat in the merge there; these DO-collected samples fill the
+// seats the host could not measure (whose game traffic really did
+// ride this relay, so their numbers stay honest).
+// ---------------------------------------------------------------------------
+const TELE_PATHS = { 'rtc-direct': true, 'rtc-relay': true, ws: true, http: true };
+const TELE_CAP = 90; // ~7.5 minutes of 5 s samples — longer than any match
+export function teleReset(room) { if (room) delete room._tele; }
+export function teleReport(room, seat, sample) {
+  if (!room || !Number.isInteger(seat) || !sample || typeof sample !== 'object') return false;
+  const p = playerAt(room, seat);
+  if (!p || p.type !== 'human' || p.local || p.hostSeat) return false;
+  const rtt = Math.round(Number(sample.rtt));
+  if (!Number.isFinite(rtt) || rtt < 0 || rtt > 60000) return false;
+  if (!TELE_PATHS[sample.path]) return false;
+  if (!room._tele || typeof room._tele !== 'object' || Array.isArray(room._tele)) room._tele = {};
+  let e = room._tele[seat];
+  if (!e || typeof e !== 'object' || !Array.isArray(e.samples)) { e = { path: sample.path, samples: [] }; room._tele[seat] = e; }
+  e.path = sample.path;
+  e.samples.push(rtt);
+  if (e.samples.length > TELE_CAP) e.samples.splice(0, e.samples.length - TELE_CAP);
+  return true;
+}
+// Median + nearest-rank p90 of one sample list. The host page's
+// hrTeleSummary mirrors this math exactly for its own samples.
+export function teleAgg(samples) {
+  if (!samples || !samples.length) return null;
+  const b = samples.slice().sort((x, y) => x - y);
+  const n = b.length;
+  const med = n % 2 ? b[(n - 1) / 2] : Math.round((b[n / 2 - 1] + b[n / 2]) / 2);
+  const p90 = b[Math.max(0, Math.ceil(0.9 * n) - 1)];
+  return { n, med, p90 };
+}
+export function teleSummary(room) {
+  const out = {};
+  if (!room || !room._tele || typeof room._tele !== 'object') return out;
+  for (const k of Object.keys(room._tele)) {
+    const e = room._tele[k];
+    if (!e || !Array.isArray(e.samples) || !e.samples.length) continue;
+    const a = teleAgg(e.samples);
+    if (a) out[k] = { path: TELE_PATHS[e.path] ? e.path : 'ws', med: a.med, p90: a.p90, n: a.n };
+  }
+  return out;
+}
+// Attach the aggregated summary to the just-finished match.
+function teleAttach(room) {
+  if (!room || !room.lastGame) return;
+  const net = teleSummary(room);
+  if (Object.keys(net).length) room.lastGame.net = net;
+}
+// Validate one host-reported summary entry (syncLocalResults
+// body.net): the host page is trusted with scores already, but a
+// malformed entry must never reach a results view.
+function teleEntryOk(e) {
+  return !!e && typeof e === 'object' && TELE_PATHS[e.path]
+    && Number.isFinite(e.med) && e.med >= 0 && e.med <= 60000
+    && Number.isFinite(e.p90) && e.p90 >= 0 && e.p90 <= 60000
+    && Number.isInteger(e.n) && e.n > 0;
+}
+
 // The host page vanished mid-match (no heartbeat for over 3 s):
 // end the match where it stands rather than freezing the room.
 // Points are NOT banked — in this engine points only ever move via
@@ -7199,6 +7282,7 @@ function hrReap(room) {
   if (now() - (room.hostRun.beatAt || 0) <= 3000) return false;
   const gameId = room.hostRun.game;
   room.lastGame = { id: gameId, name: GAMES[gameId] ? GAMES[gameId].name : gameId, points: {}, standings: standingsOf(room), teamResult: null, aborted: true };
+  teleAttach(room); // Round 93: even an aborted match reports its connection summary
   snapshotRanks(room);
   delete room.hostRun;
   room._hrQueue = [];
@@ -7283,6 +7367,21 @@ function hostAction(room, body) {
       if (p) p.score += Math.max(-100000, Math.min(100000, d));
     }
     if (body.lastGame && typeof body.lastGame === 'object' && typeof body.lastGame.id === 'string') room.lastGame = body.lastGame;
+    // Round 93: fold the connection summaries into the results —
+    // the host page's own RTC measurements (body.net, validated
+    // entry by entry) win per seat; the samples players reported
+    // to this room all match (teleSummary) fill the seats the host
+    // could not measure.
+    if (room.lastGame) {
+      const net = teleSummary(room);
+      if (body.net && typeof body.net === 'object') {
+        for (const nk of Object.keys(body.net)) {
+          const ns = parseInt(nk, 10);
+          if (Number.isInteger(ns) && teleEntryOk(body.net[nk])) net[ns] = { path: body.net[nk].path, med: Math.round(body.net[nk].med), p90: Math.round(body.net[nk].p90), n: body.net[nk].n };
+        }
+      }
+      if (Object.keys(net).length) room.lastGame.net = net;
+    }
     room.guide = null; // the local match consumed the how-to screen
     room.phase = 'results';
     promoteSpectators(room); // Round 92: a host-run/local match ended — spectators are members from here on

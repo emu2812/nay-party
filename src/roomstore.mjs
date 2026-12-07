@@ -307,6 +307,24 @@ export class RoomStore {
         // App-level RTT probe for the on-screen meter: answer on
         // this socket immediately, without touching room state.
         try { ws.send(JSON.stringify({ type: 'pong', t: body.t || 0 })); } catch (e) {}
+        // Round 93: about every fifth ping also carries a latency
+        // sample (body.tele) for the results-screen telemetry. It
+        // is recorded against the SOCKET'S OWN pinned identity —
+        // never a seat named by the frame — and only after the pong
+        // is already on its way; a telemetry hiccup must never
+        // break the ping path, so the whole block is contained.
+        if (body.tele && typeof body.tele === 'object') {
+          try {
+            const attT = ws.deserializeAttachment() || {};
+            if (attT.role === 'player' && attT.seat != null) {
+              const loadedT = await this._loadRoom();
+              if (loadedT) {
+                const plT = loadedT.room.players.find((p) => p.type === 'human' && !p.local && !p.hostSeat && p.seat === attT.seat && p.token === attT.token);
+                if (plT && teleReport(loadedT.room, plT.seat, body.tele)) await this._saveIfChanged(loadedT);
+              }
+            }
+          } catch (e) { /* telemetry is fire-and-forget */ }
+        }
         return;
       }
       let att = {};

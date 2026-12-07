@@ -159,6 +159,15 @@ export default {
           if (room._inst[instKey] !== inst) { room._inst[instKey] = inst; await saveRoom(env, room); }
         }
         const takenOver = !!(inst && !claim && instKey && room._inst && room._inst[instKey] && room._inst[instKey] !== inst);
+        // Round 93: a latency sample piggybacked on this poll (the
+        // HTTP lane's half of the telemetry reports — the WS lane
+        // rides the ping, see roomstore). It is recorded against
+        // the identity this handler just validated above; junk
+        // values are dropped inside teleReport.
+        if (seat !== null && !specRec) {
+          const trP = url.searchParams.get('tr'); const tpP = url.searchParams.get('tp');
+          if (trP !== null && tpP && teleReport(room, seat, { rtt: Number(trP), path: tpP })) await saveRoom(env, room);
+        }
         // Round 86: a poll is a reap chance, and while a match is
         // host-run a player's state IS the view the host pushed for
         // their seat (relayed through the Durable Object's memory) —

@@ -186,12 +186,17 @@ async function playQuiz() {
     assert(!!bankQ, 'question comes from the bank (q' + q + ')');
     const idx = pv.game.options.indexOf(bankQ.options[bankQ.answer]);
     assert(idx >= 0, 'correct option is among presented options (q' + q + ')');
-    await pAct({ action: 'answer', choice: idx }); // same fake instant -> full speed bonus
+    await pAct({ action: 'answer', choice: idx }); // same fake instant -> inside the <0.5 s full-points window
     const v = await pump(125, (s) => s.game && s.game.phase === 'reveal' && s.game.round === q, 'quiz reveal ' + q);
     assert(v.game.reveal.correct === idx, 'reveal exposes the correct answer after answering (q' + q + ')');
     const streakBonus = q >= 2 ? 25 * (q - 1) : 0;
-    const expected = (100 + 100 + streakBonus) * (q === 8 ? 2 : 1) * (q === 4 ? 2 : 1);
-    assert(v.game.reveal.points[P1.seat] === expected, 'quiz q' + q + ' points == ' + expected + ' (base 100 + speed 100 + streak ' + streakBonus + (q === 8 ? ', ×2 final' : '') + (q === 4 ? ', ×2 double question' : '') + '), got ' + v.game.reveal.points[P1.seat]);
+    // Round 93: the per-question value is now Kahoot's formula on
+    // 200 points (see Audit Q93 for the timed cases). An instant
+    // answer earns the full 200 under the new formula — the same
+    // total the old base-100 + speed-100 decomposition paid at
+    // this instant — so this match's expectations are unchanged.
+    const expected = (200 + streakBonus) * (q === 8 ? 2 : 1) * (q === 4 ? 2 : 1);
+    assert(v.game.reveal.points[P1.seat] === expected, 'quiz q' + q + ' points == ' + expected + ' (Kahoot full 200 + streak ' + streakBonus + (q === 8 ? ', ×2 final' : '') + (q === 4 ? ', ×2 double question' : '') + '), got ' + v.game.reveal.points[P1.seat]);
     if (q === 2) assert(v.game.reveal.streaks[P1.seat] === 2, 'streak counter reaches 2 at q2');
     if (q === 1) assert(v.gap && typeof v.gap.diff === 'number' && 'topSeat' in v.gap, 'mid-game scoreboard gap is exposed');
   }
@@ -471,6 +476,41 @@ async function main() {
   const cState = await cDrv.state();
   const cBot = cState.players.find((p) => p.seat === 2);
   assert(cBot && cBot.type === 'bot' && cBot.difficulty === 'vua', 'bot is untouched after rejected mid-game seat changes');
+
+  console.log('Audit Q93: Đố Vui scoring — Kahoot formula, timed answers');
+  // Round 93 (user-approved spec change, FORENSICS_SYNTHESIS C2):
+  // earned = round((1 − (t/T)/2) × 200); an answer inside the
+  // first 0.5 s earns the full 200 (no speed deduction); a correct
+  // answer at the buzzer still earns 100 (the 50% floor). Each case
+  // runs its own room and answers question 1 at an exact fake-clock
+  // offset from qStart (endsAt − 15000), so streak/double/final
+  // multipliers never enter the math.
+  async function quizAnswerAt(dtMs, correct) {
+    const d = await newDrv();
+    const me = await d.join('Diem');
+    await d.act({ action: 'addBot', seat: 2 });
+    await d.act({ action: 'startGame', game: 'do-vui' });
+    const qv = await pumpD(d, 125, (s) => s.game && s.game.phase === 'question' && s.game.round === 1, 'q93 question 1');
+    const qStart = qv.game.endsAt - 15000;
+    if (now < qStart + dtMs) tick(qStart + dtMs - now);
+    const pv = await d.pState(me.playerToken);
+    const bankQ = QUIZ_BANK.find((b) => b.q === pv.game.question);
+    const idx = pv.game.options.indexOf(bankQ.options[bankQ.answer]);
+    await d.pAct(me.playerToken, { action: 'answer', choice: correct ? idx : (idx + 1) % 4 });
+    const rv = await pumpD(d, 125, (s) => s.game && s.game.phase === 'reveal' && s.game.round === 1, 'q93 reveal 1');
+    return rv.game.reveal.points[me.seat];
+  }
+  const ptsFast = await quizAnswerAt(400, true);
+  assert(ptsFast === 200, 'quiz R93: correct at 0.4 s earns the FULL 200 (the <0.5 s rule — the old curve paid 197), got ' + ptsFast);
+  const ptsEdge = await quizAnswerAt(500, true);
+  assert(ptsEdge === 197, 'quiz R93: correct at exactly 0.5 s leaves the full-points window (197), got ' + ptsEdge);
+  const ptsMid = await quizAnswerAt(7500, true);
+  assert(ptsMid === 150, 'quiz R93: correct at half time earns 150 (75% of 200), got ' + ptsMid);
+  const ptsLate = await quizAnswerAt(14999, true);
+  assert(ptsLate === 100, 'quiz R93: correct at the buzzer earns 100 — the 50% floor, never less, got ' + ptsLate);
+  assert(ptsFast > ptsEdge && ptsEdge > ptsMid && ptsMid > ptsLate, 'quiz R93: points decrease monotonically with answer time');
+  const ptsWrong = await quizAnswerAt(400, false);
+  assert(ptsWrong === 0, 'quiz R93: a fast WRONG answer still earns 0, got ' + ptsWrong);
 
   console.log('Audit D: spectator joins at results/podium, plays the next game');
   const sDrv = await newDrv();

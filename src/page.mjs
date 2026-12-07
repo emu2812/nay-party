@@ -1511,7 +1511,42 @@ function api(path, body, cb) {
   // JSON error the server sent on purpose.
   fetch(path, opt).then(function (r) { return r.json(); }).then(cb).catch(function () { cb({ ok: false, error: 'Mất kết nối, thử lại nhé.', net: true }); });
 }
-function stateUrl() { return '/api/rooms/' + S.code + '/state?role=' + S.role + '&token=' + encodeURIComponent(S.token) + '&inst=' + NP_INST + (S.claimNext ? '&claim=1' : ''); }
+function stateUrl() { var u = '/api/rooms/' + S.code + '/state?role=' + S.role + '&token=' + encodeURIComponent(S.token) + '&inst=' + NP_INST + (S.claimNext ? '&claim=1' : ''); if (telePend && !wsOpen()) { u += '&tr=' + telePend.rtt + '&tp=' + telePend.path; telePend = null; } return u; }
+// ---------------------------------------------------------------------
+// Round 93 — latency telemetry (CrowdParty pattern): while THIS page
+// is a remote player in a match, it assembles one compact sample
+// about every 5 s — {rtt, path} — and the sample rides traffic that
+// already exists: the WS ping when the socket is live (see the tick
+// loop), this poll URL otherwise (stateUrl above consumes it). No
+// new sockets, no new timers. The server aggregates the samples per
+// match and the results screen shows one line per player. The host
+// page separately accumulates its own RTC measurements (hrTele,
+// near the RTC section) and ships their summary with the results
+// sync — its numbers measure the actual game path.
+// ---------------------------------------------------------------------
+var teleNextAt = 0, telePend = null;
+function teleMed(a) { if (!a || !a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+function teleMake() {
+  // My own RTC path wins when it is live AND measured: in a
+  // host-run room it is the lane my inputs actually ride.
+  if (rtcMe && rtcMe.pc && rtcMe.pc.connectionState === 'connected' && rtcMe.tele) {
+    return { rtt: rtcMe.tele.rtt, path: rtcMe.tele.relay ? 'rtc-relay' : 'rtc-direct' };
+  }
+  if (wsOpen() && !wsStale()) { var m = teleMed(S._rttH); return m != null ? { rtt: m, path: 'ws' } : null; }
+  return S._pollRtt != null ? { rtt: S._pollRtt, path: 'http' } : null;
+}
+function teleTick() {
+  if (S.role !== 'player' || S.localActive || S.parked) return;
+  if (!S.view || S.view.phase !== 'playing') return;
+  var t = Date.now();
+  // Keep my own peer's stats fresh on the same cadence (rtcReadStats
+  // is the host side's reader — it only fills P.tele).
+  if (rtcMe && rtcMe.pc && rtcMe.pc.connectionState === 'connected' && t - (rtcMe.statsAt || 0) > 4000) { rtcMe.statsAt = t; try { rtcReadStats(rtcMe); } catch (e) {} }
+  if (t < teleNextAt) return;
+  teleNextAt = t + 5000;
+  var s = teleMake();
+  if (s) telePend = s;
+}
 // Stale-view watchdog. poll()'s own failure counter only counts failures
 // spaced >=600ms apart, so when polls fail FAST (flaky WiFi against the
 // 120ms in-game poll) an outage never registers and the screen can sit
@@ -1568,8 +1603,9 @@ function poll() {
   var gateMs = (S.view && S.view.phase === 'playing') ? (wsAlive() ? 900 : 150) : 2000;
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
+  var pollT0 = Date.now();
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { S.claimNext = false; if (v.takenOver) { park(); return; } specUpgrade(v); if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
+    if (v && v.ok) { S._pollRtt = Date.now() - pollT0; S.claimNext = false; if (v.takenOver) { park(); return; } specUpgrade(v); if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -1924,6 +1960,7 @@ var rtcSigSeen = {};
 var rtcPeers = {};     // host side: seat -> peer record
 var rtcPeerWait = {};  // host side: seat -> do-not-recreate-before timestamp (failed pairs back off)
 var rtcMe = null;      // player side: my single peer record
+var hrTele = {};       // Round 93, host side: seat -> { samples: [rtt...], relay } accumulated from this page's own RTC stats reads while it runs a match; the summary rides the results sync (see hrTeleSummary)
 function rtcCandJson(c) { try { return c.toJSON ? c.toJSON() : c; } catch (e) { return c; } }
 function rtcSignal(frame) {
   if (!S.code || !S.token) return;
@@ -2064,7 +2101,32 @@ function rtcReadStats(P) {
     var lc = locals[pair.localCandidateId];
     var ctype = lc ? (lc.candidateType || '') : '';
     P.tele = { relay: ctype === 'relay', rtt: Math.round(pair.currentRoundTripTime * 1000) };
+    // Round 93: while THIS page runs the match (host-run), every
+    // stats read of a host peer is also a telemetry sample for the
+    // results sync. rtcReadStats serves the player side too (rtcMe)
+    // — the rtcPeers identity check keeps those reads out of the map.
+    if (rtcPeers[P.seat] === P) {
+      var ht = hrTele[P.seat] || (hrTele[P.seat] = { samples: [], relay: false });
+      ht.samples.push(P.tele.rtt);
+      if (ht.samples.length > 90) ht.samples.shift();
+      ht.relay = P.tele.relay;
+    }
   }).catch(function () {});
+}
+// Round 93: aggregate this page's per-seat RTC samples for the
+// results sync — the math mirrors teleAgg in the shared engine
+// exactly (median + nearest-rank p90), so a host-measured line and
+// a server-aggregated line mean the same thing.
+function hrTeleSummary() {
+  var out = {};
+  for (var seat in hrTele) {
+    var e = hrTele[seat]; if (!e || !e.samples.length) continue;
+    var b = e.samples.slice().sort(function (x, y) { return x - y; });
+    var n = b.length;
+    var med = n % 2 ? b[(n - 1) / 2] : Math.round((b[n / 2 - 1] + b[n / 2]) / 2);
+    out[seat] = { path: e.relay ? 'rtc-relay' : 'rtc-direct', med: med, p90: b[Math.max(0, Math.ceil(0.9 * n) - 1)], n: n };
+  }
+  return out;
 }
 // Compact per-player path readout for the host's meter line:
 // "BanXa: trực tiếp 12ms" when the peer is direct, "BanXa: qua máy
@@ -2242,7 +2304,7 @@ function localSyncResults() {
   for (var i = 0; i < room.players.length; i++) { var p = room.players[i]; var d = (p.score || 0) - (L.startScores[p.seat] || 0); if (d) deltas[p.seat] = d; }
   var bots = [];
   for (var j = 0; j < room.players.length; j++) { var bp = room.players[j]; if (bp.type === 'bot' && !(L.mirrorSeats && L.mirrorSeats[bp.seat])) bots.push({ seat: bp.seat, difficulty: bp.difficulty || 'vua' }); }
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'syncLocalResults', deltas: deltas, bots: bots, lastGame: room.lastGame || null, inst: NP_INST }, function (v) {
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'syncLocalResults', deltas: deltas, bots: bots, lastGame: room.lastGame || null, net: hrTeleSummary(), inst: NP_INST }, function (v) {
     if (v && v.ok) { localStop(); S.view = v; S.sig = ''; render(); if (L.pendingStart) { var pb = L.pendingStart; L.pendingStart = null; act(pb); } }
     else if (L.active) { L.syncTries++; if (L.syncTries <= 5) { L.synced = false; L.syncNextAt = Date.now() + 3000; } else if (L.pendingStart) { var pb2 = L.pendingStart; L.pendingStart = null; L.startScores = {}; for (var k = 0; k < room.players.length; k++) L.startScores[room.players[k].seat] = room.players[k].score || 0; L.synced = false; L.syncTries = 0; L.syncNextAt = 0; try { localDispatch(pb2); } catch (e) {} } }
   });
@@ -2253,6 +2315,7 @@ function localStop() {
   L.active = false; S.localActive = false; L.room = null;
   S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = ''; L.hrSpecCount = 0;
   rtcHostCloseAll(); L.rtcSeqMap = null; // Round 88B: peers belong to the match that just ended
+  hrTele = {}; // Round 93: telemetry samples belong to the match that just ended too
   // A local game just ended: this is the exact moment a stale tab
   // must catch a newer build, before the next game starts.
   versionCheck();
@@ -2620,7 +2683,7 @@ var GAME_CTL = {
 // observed. kb/phone use pad terms (D-Pad/A/B/X/Y) — each keyboard
 // seat's own key set is shown in its seat panel.
 var GUIDE = {
-  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Đúng càng nhanh điểm càng cao, đúng liên tiếp có điểm chuỗi', 'Câu 4 là câu ĐIỂM ×2 — đừng bỏ lỡ'] },
+  'do-vui': { t: '~3 phút · 8 câu', goal: 'Trả lời đúng và nhanh nhất để ghi nhiều điểm nhất', kb: 'A / B / X / Y: chọn đáp án 1–4', phone: 'Chạm 1 trong 4 ô đáp án màu', tips: ['Điểm mỗi câu: đúng được 100–200 điểm — càng nhanh càng gần 200, đúng trong 0,5 giây đầu được trọn 200, đúng lúc hết giờ vẫn còn 100', 'Đúng liên tiếp có điểm chuỗi cộng thêm', 'Câu 4 là câu ĐIỂM ×2 — đừng bỏ lỡ'] },
   'day-ra': { t: '~90 giây', goal: 'Đẩy hết đối thủ khỏi sàn tròn — sống sót đến cuối', kb: 'D-Pad: chạy · A: lao xô · B: lướt', phone: 'D-Pad: chạy · A: lao xô · B: lướt', tips: ['Xô hụt cũng lao người về phía trước — xô hụt sát mép là tự rơi đấy', 'Đối thủ càng đứng gần mép, bị xô càng bay xa'] },
   'ne-dan': { t: '~105 giây', goal: 'Sống sót qua hết các tia laze', kb: 'D-Pad: chạy · A: nhảy · B: lướt', phone: 'D-Pad: chạy · A: nhảy · B: lướt', tips: ['Tia đỏ thấp: nhảy qua · Tia tím cao: đứng yên — nhảy lên là trúng', 'Sao ⭐ rơi giữa sân hồi 1 mạng — và 15 giây cuối là BÃO LAZE'] },
   'cuop-sao': { t: '~75 giây', goal: 'Nhặt nhiều sao nhất — sao vàng bằng 3 sao thường', kb: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', phone: 'D-Pad: chạy · A: xô đối thủ rơi sao · B: lướt', tips: ['Xô người đang giữ nhiều sao rồi nhặt sao rơi', 'Sao vàng luôn xuất hiện xa người đang dẫn đầu — và 20 giây cuối là MƯA SAO'] },
@@ -4288,6 +4351,24 @@ function resultsHTML(v, isHost) {
     h += '<div class="card rows" style="margin-top:10px">';
     for (var i = 0; i < seats.length; i++) { var p = playerOf(v, seats[i]); h += '<div class="rrow">' + blobSVG(p.color, p.mood, 38) + ' ' + esc(p.name) + '<span class="pts">' + fmt(lg.points[seats[i]]) + ' điểm game này</span></div>'; }
     h += '</div>';
+  }
+  // Round 93: one connection line per human, from this match's
+  // telemetry (lg.net — samples aggregated server-side per seat:
+  // the path they rode + median/p90). Local seats simply read
+  // "tại chỗ"; bots have no connection and are skipped. The card
+  // only appears when at least one seat actually reported.
+  if (lg.net && Object.keys(lg.net).length) {
+    var netRows = '';
+    for (var ni = 0; ni < seats.length; ni++) {
+      var np2 = playerOf(v, seats[ni]);
+      if (!np2 || np2.type !== 'human') continue;
+      var nline;
+      if (np2.local || np2.hostSeat) nline = '📶 tại chỗ';
+      else if (lg.net[seats[ni]]) { var ne2 = lg.net[seats[ni]]; nline = '📶 ' + (ne2.path === 'rtc-direct' ? 'trực tiếp' : 'qua máy chủ') + ' · giữa ' + ne2.med + 'ms · cao ' + ne2.p90 + 'ms'; }
+      else nline = '📶 chưa đo được';
+      netRows += '<div class="rrow">' + blobSVG(np2.color, np2.mood, 32) + ' ' + esc(np2.name) + '<span class="pts" style="font-size:14px">' + nline + '</span></div>';
+    }
+    if (netRows) h += '<div class="card rows" style="margin-top:10px"><div class="muted" style="padding:2px 2px 6px">Kết nối ván này</div>' + netRows + '</div>';
   }
   var plv = v.playlist;
   if (plv && plv.active && plv.nextName && plv.nextInSec != null) {
@@ -6484,7 +6565,12 @@ function tick() {
   // socket provably alive (see wsStale).
   if (v.phase === 'playing' && (!S._pingAt || Date.now() - S._pingAt > 1000)) {
     S._pingAt = Date.now();
-    if (!S.localActive && wsOpen()) { try { wsConn.send(JSON.stringify({ action: 'ping', t: Date.now() })); } catch (e) {} }
+    teleTick(); // Round 93: assemble the ~5 s latency sample (a no-op unless this page is a remote player)
+    if (!S.localActive && wsOpen()) {
+      var pingMsg = { action: 'ping', t: Date.now() };
+      if (telePend) { pingMsg.tele = telePend; telePend = null; }
+      try { wsConn.send(JSON.stringify(pingMsg)); } catch (e) {}
+    }
   }
   var nmEl = el('netmeter');
   if (v.phase === 'playing' && !S.meterOff) {
@@ -6499,10 +6585,17 @@ function tick() {
       var fpsM = S._fpsAvg ? Math.round(1000 / S._fpsAvg) : null;
       var gapHistM = freshGaps((S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH, (S._gapWs && S._gapWs.length >= 6) ? S._gapWsT : S._gapHT);
       var rttM = medM(S._rttH), gapM = pctOf(gapHistM, 0.9) || medM(gapHistM);
+      // Round 93 (Kahoot pattern): one plain-language quality word
+      // next to the numbers, at stated thresholds — under 150 ms is
+      // good, up to Kahoot's published 500 ms slow-connection line
+      // is "hơi chậm", beyond it is "chậm". The gauge is this page's
+      // own ping when it has one, else the push cadence.
+      var lagM = rttM != null ? rttM : gapM;
+      var labM = lagM == null ? '' : (lagM < 150 ? ' · mạng tốt' : (lagM <= 500 ? ' · mạng hơi chậm' : ' · mạng chậm'));
       var hN = 0, hW = 0;
       if (S._hitch) { var cutH = Date.now() - 10000; S._hitch = S._hitch.filter(function (h) { return h.t > cutH; }); hN = S._hitch.length; for (var hi = 0; hi < hN; hi++) if (S._hitch[hi].d > hW) hW = S._hitch[hi].d; }
       if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' + rtcTeleText() : ' · TẠI CHỖ — không qua mạng') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
-      else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
+      else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + labM + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       nmEl.style.display = '';
     }
   } else if (nmEl) nmEl.style.display = 'none';
