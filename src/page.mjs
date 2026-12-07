@@ -2213,7 +2213,7 @@ function localMirror() {
   for (var i = 0; i < v.players.length; i++) {
     var p = v.players[i];
     L.mirrorSeats[p.seat] = true;
-    room.players.push({ seat: p.seat, name: p.name, type: p.type, difficulty: p.difficulty || 'vua', score: p.score || 0, local: p.local ? true : undefined, scheme: p.scheme || 0, hostSeat: p.hostSeat ? true : undefined, token: 'local-' + p.seat });
+    room.players.push({ seat: p.seat, name: p.name, type: p.type, difficulty: p.difficulty || 'vua', score: p.score || 0, local: p.local ? true : undefined, scheme: p.scheme || 0, hostSeat: p.hostSeat ? true : undefined, pref: p.pref || undefined, token: 'local-' + p.seat });
   }
   return room;
 }
@@ -4062,6 +4062,13 @@ function chessSideHTML(v, g) {
 function caroBoardHTML(g, playSeat, flip, small) {
   var board = g.board || [];
   var playable = playSeat != null && g.turn === playSeat && g.phase === 'caro';
+  // Round 91B: EVERY cell is a button on the player's turn —
+  // occupied ones included. Rendering an occupied cell as a plain
+  // div (the pre-91B shape) swallowed the tap client-side: no
+  // caroMove ever left the page, so the engine's "Ô này đã có
+  // quân rồi." verdict (and its Round-91 ack toast) could never
+  // happen. Chess/hum/ctu boards always rendered every point
+  // clickable; caro was the only board that gated on empty.
   var winSet = {};
   (g.winLine || []).forEach(function (c) { winSet[c] = 1; });
   var h = '<div class=\"crboard' + (small ? ' small' : '') + '\">';
@@ -4072,7 +4079,7 @@ function caroBoardHTML(g, playSeat, flip, small) {
     if (g.lastMove === cell) cls += ' last';
     if (winSet[cell]) cls += ' win';
     var inner = mk ? '<span class=\"crmk ' + (mk === 1 ? 'x' : 'o') + '\">' + (mk === 1 ? 'X' : 'O') + '</span>' : '';
-    if (playable && !mk) h += '<button type=\"button\" class=\"' + cls + '\" data-cmd=\"crSq\" data-cell=\"' + cell + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
+    if (playable) h += '<button type=\"button\" class=\"' + cls + '\" data-cmd=\"crSq\" data-cell=\"' + cell + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
     else h += '<div class=\"' + cls + '\">' + inner + '</div>';
   }
   return h + '</div>';
