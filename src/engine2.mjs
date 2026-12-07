@@ -1,6 +1,6 @@
 function newRoom(code, hostToken) {
   return {
-    code, hostToken, phase: 'lobby', players: [], game: null, lastGame: null,
+    code, hostToken, phase: 'lobby', players: [], spectators: [], game: null, lastGame: null,
     resultsLog: [], bubble: null, prevRanks: null, createdAt: now(), updatedAt: now(),
     playlist: null, playlistNextAt: null,
   };
@@ -96,6 +96,27 @@ function nextRoundOrEnd(room) {
   if (g.round < g.totalRounds) { g.round += 1; setupCountdown(room); }
   else endGame(room);
 }
+// Round 92 — MID-MATCH SPECTATORS become real members the moment a
+// match ends: they kept the token they joined with, so their page
+// simply upgrades from the spectator projection to their own seat
+// view (the /state identity lookup checks players first). Seats are
+// the lowest free numbers, exactly like a lobby join; the join-time
+// cap (players + spectators <= MAX_SEATS) guarantees room for every
+// spectator, so the MAX_SEATS break below is only a belt-and-braces
+// guard for rooms whose roster changed by other paths.
+function promoteSpectators(room) {
+  if (!room.spectators || !room.spectators.length) return;
+  const keep = [];
+  for (const s of room.spectators) {
+    if (room.players.some((p) => p.token && s.token && p.token === s.token)) continue; // already seated
+    if (room.players.length >= MAX_SEATS) { keep.push(s); continue; }
+    let seat = 1;
+    while (playerAt(room, seat)) seat += 1;
+    room.players.push({ seat, type: 'human', name: s.name, token: s.token, score: 0, pref: s.pref });
+  }
+  room.players.sort((a, b) => a.seat - b.seat);
+  room.spectators = keep;
+}
 function endGame(room) {
   const g = room.game;
   room.players.forEach((p) => { p.score += g.points[p.seat] || 0; });
@@ -107,6 +128,7 @@ function endGame(room) {
   snapshotRanks(room);
   room.game = null;
   room.phase = 'results';
+  promoteSpectators(room); // Round 92: mid-match spectators are members from here on
   // Playlist mode: if games remain in the queue, arm the intermission
   // auto-start; advance() fires it once the gap elapses (the DO alarm
   // stays armed meanwhile, and plain polling is the fallback). If that
@@ -6937,8 +6959,21 @@ function buildView(room, role, seat) {
     playlist: playlistView(room, t),
     game: room.game ? gameView(room, role, seat, t) : null,
     lastGame: room.lastGame,
-    you: seat ? { seat } : null,
+    // Round 92: mid-match spectators are public facts (names only —
+    // they hold no seat and no secrets); the lobby and host views
+    // show who is waiting to play from the next match.
+    spectators: (room.spectators || []).map((s) => ({ name: s.name })),
+    you: seat ? { seat } : (role === 'spectator' ? { spectator: true } : null),
   };
+  // Round 92 — THE SPECTATOR PROJECTION: a spectator's view is the
+  // host's public view and nothing else. It is built by this very
+  // call with seat null, so gameView never enters a per-seat secret
+  // branch, and the host-only attachments below (locals, localViews,
+  // myView — which DO carry other seats' secrets) are never added
+  // because they are gated on role === 'host'. tests/spectator-
+  // check.mjs proves the projection deep-equals the host public
+  // view for the secret games.
+  if (role === 'spectator') view.spectator = true;
   if (role === 'host') {
     // Keyboard ("local") seats live on THIS screen, so the host view
     // carries their mapping (all phases) and — while a game runs — each
@@ -7169,6 +7204,7 @@ function hrReap(room) {
   room._hrQueue = [];
   sigClear(room);
   room.phase = 'results';
+  promoteSpectators(room); // Round 92: the match is over — spectators are members now
   return true;
 }
 function hostDispatch(room, body) {
@@ -7211,6 +7247,7 @@ function hostAction(room, body) {
       room._hrQueue = [];
       sigClear(room);
       if (room.phase === 'playing' && !room.game) room.phase = (prev === 'lobby' || prev === 'choosing' || prev === 'results' || prev === 'podium') ? prev : 'choosing';
+      if (room.phase !== 'playing') promoteSpectators(room); // Round 92: no match running — spectators are members
     }
     return null;
   }
@@ -7248,6 +7285,7 @@ function hostAction(room, body) {
     if (body.lastGame && typeof body.lastGame === 'object' && typeof body.lastGame.id === 'string') room.lastGame = body.lastGame;
     room.guide = null; // the local match consumed the how-to screen
     room.phase = 'results';
+    promoteSpectators(room); // Round 92: a host-run/local match ended — spectators are members from here on
     room.playlistNextAt = null;
     delete room.localPlay;
     // Round 86: a host-run match is fully folded in — the relay

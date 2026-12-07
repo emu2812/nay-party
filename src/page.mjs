@@ -1121,7 +1121,54 @@ var S = { role: null, code: null, token: null, seat: null, view: null, sig: '', 
   fxReveal: '', fxRound: '', fxConfetti: '', blobN: 0, fxP: null, _nb: null, _koT: 0, _smT: 0,
   plMode: false, plQueue: [], raf: {}, rafLast: 0,
   phoneMode: false, mySeatSig: '', myTlSel: [], myTlSig: '',
-  lastOkAt: 0, lastWsAt: 0, ackBase: '', ackN: 0, ackPend: {} };
+  lastOkAt: 0, lastWsAt: 0, ackBase: '', ackN: 0, ackPend: {},
+  parked: false, claimNext: false, resumeOffer: null };
+// Round 92 — every page load is a distinct session INSTANCE. The
+// server keeps the live instance id per seat (stamped on claim);
+// an older instance that keeps sending is told takenOver and parks
+// (see park()). The BroadcastChannel is the same-browser fast path
+// for the same rule: a claim posted here parks any other tab
+// holding the same token immediately, without waiting for a poll.
+var NP_INST = 'i' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+var NP_BC = null;
+try { if (typeof BroadcastChannel !== 'undefined') NP_BC = new BroadcastChannel('np_seat'); } catch (e) { NP_BC = null; }
+if (NP_BC) NP_BC.onmessage = function (ev) {
+  var m = ev && ev.data;
+  if (m && m.k === 'claim' && S.role && S.token && m.token === S.token && m.inst !== NP_INST) park();
+};
+function npClaimPost() {
+  S.claimNext = true;
+  if (NP_BC && S.token) { try { NP_BC.postMessage({ k: 'claim', token: S.token, inst: NP_INST }); } catch (e) {} }
+}
+// Round 92 — PARKED: this tab's seat was taken over by a newer tab
+// or device. Stop EVERYTHING outbound (poll gate, act gate, pad
+// gates, socket dropped) and say so plainly. The durable
+// localStorage session is deliberately NOT cleared: it belongs to
+// the winning instance now; only this tab's sessionStorage copy
+// goes, so a reload here lands on the resume banner, not back in
+// the fight.
+function park() {
+  if (S.parked || !S.role) return;
+  S.parked = true;
+  wsDrop();
+  try { sessionStorage.removeItem('np_session'); } catch (e) {}
+  S.sig = '';
+  render();
+}
+// Round 92 — a spectator whose match has ended is a PLAYER now:
+// the server promoted the token into a seat (promoteSpectators),
+// and the first view that carries you.seat upgrades this page in
+// place — same token, same connection story, fresh claim on the
+// seat key, socket rebuilt under the player role.
+function specUpgrade(v) {
+  if (S.role !== 'spectator' || !v || !v.you || !v.you.seat) return;
+  S.role = 'player';
+  S.seat = v.you.seat;
+  S.sig = '';
+  wsDrop();
+  saveSession();
+  toast('Ván đã kết thúc — bạn đã có ghế, chơi từ ván sau nhé!');
+}
 function el(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
 function fmt(n) { var s = String(Math.round(Math.abs(n))); var out = ''; while (s.length > 3) { out = '.' + s.slice(-3) + out; s = s.slice(0, -3); } return (n < 0 ? '-' : '') + s + out; }
@@ -1464,7 +1511,7 @@ function api(path, body, cb) {
   // JSON error the server sent on purpose.
   fetch(path, opt).then(function (r) { return r.json(); }).then(cb).catch(function () { cb({ ok: false, error: 'Mất kết nối, thử lại nhé.', net: true }); });
 }
-function stateUrl() { return '/api/rooms/' + S.code + '/state?role=' + S.role + '&token=' + encodeURIComponent(S.token); }
+function stateUrl() { return '/api/rooms/' + S.code + '/state?role=' + S.role + '&token=' + encodeURIComponent(S.token) + '&inst=' + NP_INST + (S.claimNext ? '&claim=1' : ''); }
 // Stale-view watchdog. poll()'s own failure counter only counts failures
 // spaced >=600ms apart, so when polls fail FAST (flaky WiFi against the
 // 120ms in-game poll) an outage never registers and the screen can sit
@@ -1481,6 +1528,7 @@ function noteOk() {
 }
 function watchdog() {
   var b = el('recon');
+  if (S.parked) { if (b) b.style.display = 'none'; return; }
   if (!S.role || !S.code) { if (b) b.style.display = 'none'; return; }
   if (!S.lastOkAt) { S.lastOkAt = Date.now(); return; }
   var stale = Date.now() - S.lastOkAt;
@@ -1497,7 +1545,7 @@ function watchdog() {
 }
 var lastPollAt = 0;
 function poll() {
-  if (!S.code) return;
+  if (!S.code || S.parked) return;
   // Round 22: while a local game runs, the engine in this page IS the
   // source of truth — there is no server state to fetch, and the HTTP
   // poll + wsEnsure churn below only competes with the game for the
@@ -1521,7 +1569,7 @@ function poll() {
   if (wsOpen() && tPoll - lastPollAt < gateMs) return;
   lastPollAt = tPoll;
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
+    if (v && v.ok) { S.claimNext = false; if (v.takenOver) { park(); return; } specUpgrade(v); if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -1601,7 +1649,7 @@ function versionCheck() {
 // server room remains the membership shell; when a local game ends,
 // its score deltas sync back in one small action.
 // ---------------------------------------------------------------------
-var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null, rtcSeqMap: null };
+var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null, rtcSeqMap: null, hrSpecCount: 0 };
 function engReady() { return !!window.__NP_ENGINE; }
 // Invite QR (Round 74): the QR library (Arase, MIT) is served at
 // /qrcode.js and loaded lazily the first time a host lobby shows
@@ -1693,7 +1741,7 @@ function hostRunBegin(v, body) {
     return false;
   }
   L.active = true; S.localActive = true; S.hostRun = true; L.synced = false; L.syncTries = 0; L.syncNextAt = 0;
-  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0; L.hrAckPushed = {};
+  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0; L.hrAckPushed = {}; L.hrSpecCount = 0;
   L.rtcSeqMap = {}; // Round 88B: fresh pad-seq guard per match — it seeds from the first pad it sees, and the player's counter is monotonic for their whole tab session (persisted across reloads), so a reset guard can never shadow a live counter
   L.startScores = {};
   for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
@@ -1774,10 +1822,12 @@ function hrPump() {
   // queue as {type:'input'} frames; entry ids dedupe the two.
   if (t - (L.hrPullAt || 0) >= 120) {
     L.hrPullAt = t;
-    api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull' }, function (v) {
+    api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull', inst: NP_INST }, function (v) {
       if (!S.hostRun) return;
+      if (v && v.code === 'SESSION_TAKEN') { park(); return; }
       if (v && v.ok && v.hostRun === false) { localStop(); poll(); return; } // the server ended the match (this runner was reaped)
       if (v && v.ok && v.sig) rtcSigScan(v.sig); // Round 88B: signaling drained with the pull
+      if (v && v.ok && typeof v.spec === 'number') L.hrSpecCount = v.spec; // Round 92: mid-match spectators waiting for the public view
       if (v && v.ok && v.items) hrApplyItems(v.items);
     });
   }
@@ -1827,10 +1877,23 @@ function hrPump() {
       if (vw.ack && L.hrAckPushed) L.hrAckPushed[p.seat] = vw.ack.ackOf;
     }
   }
+  // Round 92: while the server room has mid-match spectators, the
+  // public projection rides the same push under key 0 — built from
+  // the mirror by the same buildView the server uses, so a
+  // spectator in a host-run room sees exactly what a spectator in
+  // a server-run room sees.
+  if (L.hrSpecCount > 0) {
+    var svw = null;
+    try { svw = E.buildView(L.room, 'spectator', null); } catch (e) { svw = null; }
+    if (svw) {
+      var skey = JSON.stringify(Object.assign({}, svw, { serverNow: 0 }));
+      if (L.hrViewCache[0] !== skey) { L.hrViewCache[0] = skey; views[0] = svw; }
+    }
+  }
   if (wsOpen() && wsConn) {
     try { wsConn.send(JSON.stringify({ type: 'hrViews', views: views, ack: L.hrAck || 0 })); return; } catch (e) {}
   }
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0 }, function () {});
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0, inst: NP_INST }, function () {});
 }
 // ---------------------------------------------------------------------
 // Round 88B — WebRTC DIRECT transport (Bloop's topology, forensics
@@ -2122,7 +2185,7 @@ function localStart(body) {
   L.active = true; S.localActive = true; L.synced = false; L.syncTries = 0;
   L.startScores = {};
   for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'localPlay', on: true }, function () {});
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'localPlay', on: true, inst: NP_INST }, function () {});
   // Round 22: NO second clock. The local engine used to advance on its
   // own 31ms timer while rafLoop rendered on the frame clock — under a
   // bursty load the two clocks drifted and bunched, which reads as
@@ -2179,7 +2242,7 @@ function localSyncResults() {
   for (var i = 0; i < room.players.length; i++) { var p = room.players[i]; var d = (p.score || 0) - (L.startScores[p.seat] || 0); if (d) deltas[p.seat] = d; }
   var bots = [];
   for (var j = 0; j < room.players.length; j++) { var bp = room.players[j]; if (bp.type === 'bot' && !(L.mirrorSeats && L.mirrorSeats[bp.seat])) bots.push({ seat: bp.seat, difficulty: bp.difficulty || 'vua' }); }
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'syncLocalResults', deltas: deltas, bots: bots, lastGame: room.lastGame || null }, function (v) {
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'syncLocalResults', deltas: deltas, bots: bots, lastGame: room.lastGame || null, inst: NP_INST }, function (v) {
     if (v && v.ok) { localStop(); S.view = v; S.sig = ''; render(); if (L.pendingStart) { var pb = L.pendingStart; L.pendingStart = null; act(pb); } }
     else if (L.active) { L.syncTries++; if (L.syncTries <= 5) { L.synced = false; L.syncNextAt = Date.now() + 3000; } else if (L.pendingStart) { var pb2 = L.pendingStart; L.pendingStart = null; L.startScores = {}; for (var k = 0; k < room.players.length; k++) L.startScores[room.players[k].seat] = room.players[k].score || 0; L.synced = false; L.syncTries = 0; L.syncNextAt = 0; try { localDispatch(pb2); } catch (e) {} } }
   });
@@ -2188,7 +2251,7 @@ function localStop() {
   if (L.timer) { clearInterval(L.timer); L.timer = null; }
   if (L.hrTimer) { clearInterval(L.hrTimer); L.hrTimer = null; }
   L.active = false; S.localActive = false; L.room = null;
-  S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = '';
+  S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = ''; L.hrSpecCount = 0;
   rtcHostCloseAll(); L.rtcSeqMap = null; // Round 88B: peers belong to the match that just ended
   // A local game just ended: this is the exact moment a stale tab
   // must catch a newer build, before the next game starts.
@@ -2202,6 +2265,12 @@ function localAbort() {
 }
 var PLAYER_VERBS = { answer: 1, choose: 1, vote: 1, symbol: 1, roll: 1, move: 1, wolfPick: 1, witchSave: 1, witchDone: 1, witchPoisonClear: 1, tlCard: 1, tlPlay: 1, tlPass: 1, tlClear: 1, setAim: 1, setWeapon: 1, tap: 1, chat: 1 };
 function act(body, cb) {
+  if (S.parked) { if (cb) cb({ ok: false, error: 'parked' }); return; }
+  // Round 92: every server action carries this page's instance id
+  // (and the one-shot claim while a claim is pending) so the
+  // takeover stamp can arbitrate between tabs.
+  body.inst = NP_INST;
+  if (S.claimNext) body.claim = 1;
   // Round 68: the online creator plays through the player page —
   // their game verbs belong to their seat, not to the host.
   if (S.hostPlayer && S.hSeat != null && PLAYER_VERBS[body.action]) { localAct(S.hSeat, body); if (cb) cb({ ok: true }); return; }
@@ -2227,7 +2296,7 @@ function act(body, cb) {
     // re-engage on the not-yet-updated server view.
     if (body.action === 'quitToChoosing' && S.hostRun) {
       L.hrQuitAt = Date.now();
-      api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'quitToChoosing' }, function () {});
+      api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'quitToChoosing', inst: NP_INST }, function () {});
     }
     var lerr = null;
     try { lerr = localDispatch(body); } catch (e) { lerr = null; }
@@ -2268,6 +2337,8 @@ function act(body, cb) {
   if (S.role === 'player' && rtcControlSend(body)) { if (cb) cb({ ok: true }); return; }
   body.role = S.role; body.token = S.token;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
+    if (v && !v.net) S.claimNext = false;
+    if (v && v.code === 'SESSION_TAKEN') { park(); if (cb) cb(v); return; }
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
     else if (v && v.error && v.error.indexOf('Không thấy phòng này') >= 0) { clearSession(); toast('Phòng đã đóng hoặc hết hạn, tạo phòng mới nhé.'); }
     else if (v && v.error && v.error.indexOf('Phiên ') === 0) clearSession(); // Round 38: only a dead SESSION ('Phiên ... không hợp lệ') may clear the session — generic rejections like 'Hành động không hợp lệ.' / 'Đáp án không hợp lệ.' must not nuke a live room
@@ -2288,8 +2359,9 @@ function tlSend(body) {
   // (see act) — a rejected play still just leaves the state
   // unchanged, exactly as a relayed one does in a host-run room.
   if (rtcControlSend(body)) return;
-  body.role = S.role; body.token = S.token;
+  body.role = S.role; body.token = S.token; body.inst = NP_INST;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
+    if (v && v.code === 'SESSION_TAKEN') { park(); return; }
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
     else if (v && v.error) { if (!noteAck(v)) toast(v.error); }
   });
@@ -2312,7 +2384,7 @@ var wsTimer = null;
 var WS_BACKOFFS = [1000, 2000, 5000, 10000];
 function wsUrl() {
   var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  return proto + location.host + '/api/rooms/' + S.code + '/ws?role=' + S.role + '&token=' + encodeURIComponent(S.token);
+  return proto + location.host + '/api/rooms/' + S.code + '/ws?role=' + S.role + '&token=' + encodeURIComponent(S.token) + '&inst=' + NP_INST + (S.claimNext ? '&claim=1' : '');
 }
 function wsOpen() { return !!wsConn && wsConn.readyState === 1; }
 // Push-channel watchdog (SMOOTH5). The stale-view watchdog above cannot
@@ -2371,7 +2443,7 @@ function wsWatchdog() {
   // still reconnects through onclose/wsSchedule.
 }
 function wsEnsure() {
-  if (!S.code || !S.role || !S.token) return;
+  if (!S.code || !S.role || !S.token || S.parked) return;
   if (wsConn || wsTimer) return; // already open/connecting, or a retry is scheduled
   if (typeof WebSocket === 'undefined') return;
   var sock = null;
@@ -2379,7 +2451,7 @@ function wsEnsure() {
   wsConn = sock;
   S.lastWsAt = 0;
   S.wsOpenAt = Date.now();
-  sock.onopen = function () { wsBackoff = 0; S.lastWsMsgAt = Date.now(); };
+  sock.onopen = function () { wsBackoff = 0; S.lastWsMsgAt = Date.now(); if (S.claimNext) S.claimNext = false; };
   sock.onmessage = function (ev) {
     var msg = null;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
@@ -2388,7 +2460,14 @@ function wsEnsure() {
     // return path is alive. Liveness and state-push freshness are
     // different signals and are tracked separately from here on.
     S.lastWsMsgAt = Date.now();
+    if (msg.type === 'takenover') {
+      // Round 92: the server says a newer instance owns this seat.
+      park();
+      return;
+    }
     if (msg.type === 'state' && msg.view && msg.view.ok) {
+      if (msg.view.takenOver) { park(); return; }
+      specUpgrade(msg.view);
       // Applied EXACTLY like a successful poll: fresh view, fresh
       // server-offset, watchdog stamp, render. The push-freshness stamp
       // is separate: only a real pushed state proves the socket lives.
@@ -3221,6 +3300,13 @@ function hostHTML(v) {
     h += '<div class="seats">';
     for (var s = 1; s <= 12; s++) h += seatCard(v, s);
     h += '</div>';
+    // Round 92: who is watching (mid-match joiners, promoted at
+    // match end — in the lobby they are simply members-to-be).
+    if (v.spectators && v.spectators.length) {
+      h += '<p class="center" style="margin-top:10px">';
+      for (var spi = 0; spi < v.spectators.length; spi++) h += '<span class="chip cool">👀 ' + esc(v.spectators[spi].name) + ' đang xem — chơi từ ván sau</span> ';
+      h += '</p>';
+    }
     var humans = 0; for (var j = 0; j < v.players.length; j++) if (v.players[j].type === 'human') humans++;
     h += '<p class="center" style="margin-top:14px">';
     if (humans < 1) h += '<span class="chip hot">' + (noTV(v) ? 'Cần ít nhất 1 người chơi — gửi link mời bạn bè vào phòng' : (S.mixRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở thẻ ghế, hoặc bạn bè vào bằng mã/link ở trên' : (S.kbRoom ? 'Cần ít nhất 1 người chơi — thêm ghế phím ở các thẻ ghế phía dưới' : 'Cần ít nhất 1 người chơi (điện thoại hoặc bàn phím)'))) + '</span>';
@@ -4405,6 +4491,17 @@ function render() {
   // host's private view can change (a dealt hand, a witch toggle)
   // while the public stage signature stands still.
   renderMySeat();
+  // Round 92: a parked tab renders exactly one thing — the notice
+  // that its seat lives elsewhere now. Nothing else may paint (the
+  // poll is gated, the socket is dropped, act/sendPad refuse).
+  if (S.parked) {
+    if (app.classList) { app.classList.remove('playhud'); app.classList.remove('perf'); }
+    if (S.sig !== 'park') {
+      S.sig = 'park'; S.ctrlKey = '';
+      app.innerHTML = '<div class="card center"><h2>🪑 Ghế này đã được mở ở nơi khác</h2><p class="muted">Cùng một ghế đang được dùng ở một tab hoặc thiết bị khác — tab này đã dừng điều khiển để hai nơi không giành nhau. Muốn chơi tiếp tại đây, về trang chính và bấm "Vào lại ghế" — lần mở mới nhất sẽ giữ ghế.</p><p><button class="btn blue" data-cmd="parkHome">Về trang chính</button></p></div>';
+    }
+    return;
+  }
   if (!S.role) { if (app.classList) { app.classList.remove('playhud'); app.classList.remove('perf'); } if (S.sig !== 'home') { S.sig = 'home'; S.ctrlKey = ''; app.innerHTML = homeHTML(); fillHomeDefaults(); } return; }
   var v = S.view;
   if (!v) { app.innerHTML = '<div class="card center"><h2>Đang nối phòng…</h2><p class="muted">Nếu chờ lâu vẫn không vào được, phòng có thể đã đóng hoặc hết hạn.</p><p><button class="btn ghost" data-cmd="reload">Về trang chính</button></p></div>'; return; }
@@ -4449,7 +4546,7 @@ function render() {
   S.sig = sig;
   S.fieldRect = null; // stage DOM is new: any cached field size is stale
   var savedSeatR = S.seat; if (S.hostPlayer) S.seat = hpSeat;
-  var pageHTML = S.role === 'host' && !usePlayer ? hostHTML(v) : playerHTML(rv);
+  var pageHTML = S.role === 'spectator' ? specHTML(v) : (S.role === 'host' && !usePlayer ? hostHTML(v) : playerHTML(rv));
   if (S.hostPlayer && (v.phase === 'results' || v.phase === 'podium' || v.phase === 'final')) pageHTML += '<div class="card center" style="margin-top:10px"><div class="baloo" style="font-size:17px;margin-bottom:8px">👑 Bạn là chủ phòng</div><button class="btn green" data-cmd="replay">Chơi lại ngay</button> <button class="btn blue" data-cmd="toChoosing">Chọn game khác</button>' + (v.phase === 'results' ? ' <button class="btn purple" data-cmd="continue">Bục vinh quang</button>' : '') + '</div>';
   app.innerHTML = pageHTML;
   if (app.classList) { app.classList.remove('vin'); void app.offsetWidth; app.classList.add('vin'); }
@@ -6485,6 +6582,15 @@ function tick() {
 
 function homeHTML() {
   var h = '<div class="lobbybanner" style="background-image:url(' + ART + 'lobby-bg.webp)"></div>';
+  // Round 92: the resume offer — the init probe found this device's
+  // saved seat still alive in its room. One tap takes it back
+  // (and takes it OVER, if another tab still holds it).
+  if (S.resumeOffer) {
+    var ro2 = S.resumeOffer;
+    h += '<div class="card center" style="margin-top:14px;border:3px solid #58C472;background:rgba(88,196,114,.10)"><div class="baloo" style="font-size:21px">🎟️ Phòng ' + esc(ro2.code) + ' đang chờ bạn</div>'
+      + '<p style="margin:6px 0">' + (ro2.role === 'host' ? 'Màn hình lớn của phòng này vẫn đang chờ — quay lại điều khiển phòng ngay.' : (ro2.role === 'spectator' ? 'Bạn đang xem dở một ván ở phòng này — quay lại xem tiếp nhé.' : 'Ghế của ' + esc(ro2.name || 'bạn') + ' vẫn còn nguyên' + (ro2.score != null ? ' · đang có ' + fmt(ro2.score) + ' điểm' : '') + '.')) + '</p>'
+      + '<p style="margin:0"><button class="btn green" data-cmd="resumeSeat" style="font-size:20px">Vào lại ghế của bạn ở phòng ' + esc(ro2.code) + '</button> <button class="btn ghost" data-cmd="resumeDrop">Bỏ qua</button></p></div>';
+  }
   h += '<div class="card center" style="margin-top:14px">';
   h += '<img class="mascot" alt="" src="' + ART + 'mascot-nay-party.webp" onerror="this.remove()">';
   h += '<div class="logo"><span class="word">nảy</span>' + blobSVG('blue', 'reo', 60) + blobSVG('pink', 'cuoi', 60) + '<span class="party"><span style="background:#4FA8E8">P</span><span style="background:#F77FB0">A</span><span style="background:#FFB35C">R</span><span style="background:#58C472">T</span><span style="background:#A78BFA">Y</span></span></div>';
@@ -6518,6 +6624,25 @@ function homeHTML() {
   h += '<p class="center muted small" style="margin-top:14px">25 game — 19 đấu · 6 hợp tác · phòng tới 12 người</p>';
   return h;
 }
+// Round 92 — the spectator screen: the host's public stage (the
+// view is the public projection, built server-side) under a plain
+// banner, with NO controls of any kind — no pad, no buttons into
+// the game, only the way out. When the match ends the page upgrades
+// itself to a player (see specUpgrade), so the results branches
+// below are just a one-frame fallback.
+function specHTML(v) {
+  var h = topbarHTML(v, false);
+  h += '<div class="card center" style="border:3px solid #38C6D9;background:rgba(56,198,217,.10)"><div class="baloo" style="font-size:20px">👀 Đang xem — bạn sẽ vào chơi từ ván sau</div><p class="muted" style="margin:4px 0 0">Phòng đang giữa ván nên bạn xem trước nhé. Ván này kết thúc là bạn có ghế chơi ngay, không cần vào lại phòng.</p><p style="margin:8px 0 0"><button class="btn ghost" data-cmd="specLeave">Rời phòng</button></p></div>';
+  if (v.phase === 'playing' && v.game) {
+    h += scoreStrip(v);
+    h += '<div class="stage g-' + v.game.id + (isActionGame(v.game.id) ? ' neon-stage' : '') + '">' + hostStage(v) + '</div>';
+    return h;
+  }
+  if (v.phase === 'results') return h + resultsHTML(v, false);
+  if (v.phase === 'podium') return h + podiumHTML(v, false);
+  if (v.phase === 'final') return h + finalHTML(v, false);
+  return h + '<div class="card center"><h2>Đang tải…</h2></div>';
+}
 function playerHTML(v) {
   var h = topbarHTML(v, false);
   var me = playerOf(v, S.seat);
@@ -6527,6 +6652,7 @@ function playerHTML(v) {
     h += '<h2 style="margin:6px 0">' + esc(me ? me.name : '') + ' đã vào phòng!</h2>';
     h += '<p class="muted">' + (noTV(v) ? 'Đợi chủ phòng chọn game…' : 'Đợi màn hình lớn chọn game…') + ' Trong phòng đang có:</p><p>';
     for (var i = 0; i < v.players.length; i++) { var p = v.players[i]; h += '<span class="chip' + (p.type === 'bot' ? ' hot' : ' cool') + '">' + esc(p.name) + (p.type === 'bot' ? ' (Máy)' : '') + '</span>'; }
+    if (v.spectators) for (var svi = 0; svi < v.spectators.length; svi++) h += '<span class="chip cool">👀 ' + esc(v.spectators[svi].name) + ' đang xem</span>';
     h += '</p>';
     // Round 70: in a shared-screen or hybrid room the player
     // chooses where their game shows — switchable right here.
@@ -7134,13 +7260,25 @@ function fillHomeDefaults() {
   }
 }
 function saveSession() {
-  try { sessionStorage.setItem('np_session', JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined, kbRoom: S.kbRoom ? true : undefined, mixRoom: S.mixRoom ? true : undefined })); } catch (e) {}
+  // Round 92: the session is written to BOTH stores — sessionStorage
+  // for this tab's reloads (the long-standing path) and localStorage
+  // so the seat survives the TAB (or the whole browser) dying: on
+  // the next visit the saved seat is probed and offered back (see
+  // the init probe). Every saveSession call is a session ADOPTION
+  // (create, join, recent rejoin, resume), so it also claims the
+  // seat for this instance — any older tab holding the same token
+  // parks itself.
+  var payload = JSON.stringify({ role: S.role, code: S.code, token: S.token, seat: S.seat, phoneMode: S.phoneMode ? true : undefined, kbRoom: S.kbRoom ? true : undefined, mixRoom: S.mixRoom ? true : undefined });
+  try { sessionStorage.setItem('np_session', payload); } catch (e) {}
+  try { localStorage.setItem('np_session', payload); } catch (e) {}
+  npClaimPost();
 }
 function clearSession() {
   wsDrop();
   rtcPlayerClose(); // Round 88B: the direct peer belongs to the session that just ended
   try { sessionStorage.removeItem('np_session'); } catch (e) {}
-  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; S.mixRoom = false; render();
+  try { localStorage.removeItem('np_session'); } catch (e) {}
+  S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; S.phoneMode = false; S.kbRoom = false; S.hostKb = false; S.mixRoom = false; S.parked = false; S.resumeOffer = null; render();
 }
 // A room created seconds ago may briefly be invisible to a phone whose
 // request lands somewhere the fresh room has not reached yet, and the
@@ -7150,9 +7288,15 @@ function clearSession() {
 var JOIN_RETRY_MS = 2000, JOIN_RETRY_MAX = 10;
 function tryJoin(code, name, attempt, pref) {
   api('/api/rooms/' + code + '/join', { name: name, pref: pref }, function (v) {
+    // Round 92: a mid-match join lands as a SPECTATOR (the match
+    // keeps its roster; this page watches the public stage and is
+    // promoted automatically when the match ends).
+    if (v && v.ok && v.spectator) { S.role = 'spectator'; S.code = code; S.token = v.specToken; S.seat = null; npSaveIdentity(name); npSaveRecent({ code: code, role: 'spectator', name: name, token: v.specToken, seat: null }); noteOk(); saveSession(); S.sig = ''; toast('Phòng đang giữa ván — bạn vào xem trước, ván sau sẽ được chơi nhé.'); poll(); return; }
     if (v && v.ok) { S.role = 'player'; S.code = code; S.token = v.playerToken; S.seat = v.seat; npSaveIdentity(name); npSaveRecent({ code: code, role: 'player', name: name, token: v.playerToken, seat: v.seat }); noteOk(); saveSession(); S.sig = ''; poll(); return; }
     var err = v && v.error ? v.error : '';
-    if (err.indexOf('Không thấy phòng này') >= 0 && attempt < JOIN_RETRY_MAX) {
+    // Round 92: the retry keys on the typed code (the prose match
+    // stays as a fallback for older servers).
+    if (((v && v.code === 'ROOM_NOT_FOUND') || err.indexOf('Không thấy phòng này') >= 0) && attempt < JOIN_RETRY_MAX) {
       toast('Đang tìm phòng…');
       setTimeout(function () { tryJoin(code, name, attempt + 1, pref); }, JOIN_RETRY_MS);
       return;
@@ -7292,6 +7436,27 @@ function runCmd(node) {
   } else if (cmd === 'reload') {
     clearSession();
     location.reload();
+  } else if (cmd === 'parkHome') {
+    // Round 92: leaving the park notice is a SOFT home — the
+    // durable session belongs to the winning instance and is not
+    // cleared here; this tab simply lets go of the room.
+    S.parked = false; S.role = null; S.code = null; S.token = null; S.seat = null; S.view = null; S.sig = ''; render();
+  } else if (cmd === 'specLeave') {
+    api('/api/rooms/' + S.code + '/action', { role: 'spectator', token: S.token, action: 'specLeave', inst: NP_INST }, function () {});
+    clearSession();
+    location.reload();
+  } else if (cmd === 'resumeSeat') {
+    var ro = S.resumeOffer;
+    if (ro) {
+      S.resumeOffer = null;
+      S.role = ro.role; S.code = ro.code; S.token = ro.token; S.seat = ro.seat || null;
+      S.phoneMode = !!ro.phoneMode; S.kbRoom = !!ro.kbRoom; S.mixRoom = !!ro.mixRoom;
+      noteOk(); saveSession(); S.sig = ''; wsEnsure(); poll(); render();
+    }
+  } else if (cmd === 'resumeDrop') {
+    S.resumeOffer = null;
+    try { localStorage.removeItem('np_session'); } catch (e) {}
+    S.sig = ''; render();
   } else if (cmd === 'hostPlayKb') {
     sfxTap();
     act({ action: 'addLocal', seat: +node.getAttribute('data-seat') });
@@ -7923,6 +8088,7 @@ function padHttpDrop(key) {
   q.latest = null; q.edge = null;
 }
 function sendPad() {
+  if (S.parked) return; // Round 92: a parked tab sends nothing, ever
   // Round 68: the online creator's pad relays for their own seat,
   // exactly like a local seat's pad (theirs is a host seat).
   if (S.hostPlayer && S.hSeat != null) {
@@ -8278,6 +8444,7 @@ function sendLocalPad(seat) {
   // Mirror of sendPad() for a local seat: WS bare object when the live
   // channel is open, else the HTTP tiny-ack path; replies are ignored.
   var st = LK[seat]; if (!st || !S.code) return;
+  if (S.parked && !S.localActive) return; // Round 92: parked host tab — no relay leaves this page
   if (S.localActive && L.room) {
     var E = window.__NP_ENGINE;
     for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'pad', pad: st.pad }); } catch (e) {} break; } }
@@ -8666,10 +8833,45 @@ window.addEventListener('blur', function () {
   renderLocalPanels();
 });
 (function init() {
+  var restored = false;
   try {
     var raw = sessionStorage.getItem('np_session');
-    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.kbRoom = !!s.kbRoom; S.mixRoom = !!s.mixRoom; S.lastOkAt = Date.now(); } }
+    if (raw) { var s = JSON.parse(raw); if (s && s.code && s.token) { S.role = s.role; S.code = s.code; S.token = s.token; S.seat = s.seat; S.phoneMode = !!s.phoneMode; S.kbRoom = !!s.kbRoom; S.mixRoom = !!s.mixRoom; S.lastOkAt = Date.now(); restored = true; } }
   } catch (e) {}
+  if (restored) {
+    // Same-tab continuation: mirror the session into the durable
+    // store (older builds only ever wrote sessionStorage) and
+    // claim the seat for this instance — a duplicated tab that
+    // restores later takes over cleanly instead of fighting.
+    saveSession();
+  } else {
+    // Round 92 — THE PROBE (Kahoot's liveness layer): a durable
+    // session exists but no live tab holds it (the tab died, the
+    // browser restarted, the phone purged it). Ask the server
+    // whether the seat is still ours BEFORE offering it back:
+    // seat alive -> the home screen offers "Vào lại ghế của bạn ở
+    // phòng XXXXXX"; room gone or seat gone -> the saved copy is
+    // cleared quietly; a network failure keeps it for next time.
+    try {
+      var rawL = localStorage.getItem('np_session');
+      if (rawL) {
+        var sl = JSON.parse(rawL);
+        if (sl && sl.code && sl.token && sl.role) {
+          api('/api/rooms/' + sl.code + '/state?role=' + sl.role + '&token=' + encodeURIComponent(sl.token), null, function (v) {
+            if (v && v.ok) {
+              var nm = null, sc = null;
+              if (sl.role === 'player' && sl.seat) { var pl = playerOf(v, sl.seat); if (pl) { nm = pl.name; sc = pl.liveScore; } }
+              if (sl.role === 'spectator') { var idn = npIdentity(); nm = idn ? idn.name : null; }
+              S.resumeOffer = { role: sl.role, code: sl.code, token: sl.token, seat: sl.seat || null, name: nm, score: sc, phoneMode: !!sl.phoneMode, kbRoom: !!sl.kbRoom, mixRoom: !!sl.mixRoom };
+              if (!S.role) { S.sig = ''; render(); }
+            } else if (v && !v.net) {
+              try { localStorage.removeItem('np_session'); } catch (e) {}
+            }
+          });
+        }
+      }
+    } catch (e) {}
+  }
   wsEnsure();
   render();
   if (RAF_OK) requestAnimationFrame(rafLoop);

@@ -62,25 +62,52 @@ export default {
       if (!m) return fail('Không tìm thấy đường dẫn.', 404);
       const code = m[1]; const kind = m[2];
       const room = await loadRoom(env, code);
-      if (!room) return fail('Không thấy phòng này. Kiểm tra lại mã nhé.', 404);
+      if (!room) return json({ ok: false, error: 'Không thấy phòng này. Kiểm tra lại mã nhé.', code: 'ROOM_NOT_FOUND' }, 404);
 
       if (kind === 'join' && request.method === 'POST') {
         const rawBody = await request.json().catch(() => null);
         const body = rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) ? rawBody : {};
-        // Joining is open in every phase except mid-game. Late joiners at
-        // results/podium/final are spectators for the finished game: that
-        // is safe because endGame() has already banked its points into
-        // p.score and snapshotted them into lastGame (both immutable by
-        // now), and room.game is null in those phases — so nothing the
-        // joiner does can touch the finished game. They become a full
-        // player from the next createGame(), which snapshots room.players.
-        if (room.phase === 'playing') return fail('Phòng đang chơi, đợi ván sau nhé.');
+        // Round 92: join failures are TYPED (B5) — a machine code
+        // rides next to the Vietnamese sentence so the page can tell
+        // "room still propagating" (retry) from "name taken" (ask
+        // for another name) without string-matching prose.
         const name = typeof body.name === 'string' ? body.name.trim().slice(0, 14) : '';
-        if (!name) return fail('Hãy nhập tên của bạn.');
-        if (room.players.length >= MAX_SEATS) return fail('Phòng đã đủ ' + MAX_SEATS + ' người.');
+        if (!name) return json({ ok: false, error: 'Hãy nhập tên của bạn.', code: 'NAME_EMPTY' }, 400);
+        const nameKey = name.toLowerCase();
+        const nameTaken = room.players.some((p) => p.type === 'human' && (p.name || '').toLowerCase() === nameKey)
+          || (room.spectators || []).some((s) => (s.name || '').toLowerCase() === nameKey);
+        if (nameTaken) return json({ ok: false, error: 'Tên "' + name + '" đã có người dùng trong phòng — chọn tên khác nhé.', code: 'NAME_TAKEN' }, 400);
+        const pref = (body.pref === 'own' || body.pref === 'ctrl') ? body.pref : undefined;
+        // Round 92 (B3): joining MID-MATCH no longer refuses — the
+        // newcomer becomes a SPECTATOR (public view only, no seat,
+        // no score, no controls) and is promoted into the roster by
+        // promoteSpectators() the moment the match ends. No game
+        // needs MATCH_LOCKED: every game's host view is already a
+        // public projection (proven for the secret games by
+        // tests/spectator-check.mjs), so spectating is safe for the
+        // whole catalogue. The cap counts players + spectators
+        // together so promotion at match end always has seats.
+        if (room.phase === 'playing') {
+          if (room.players.length + (room.spectators || []).length >= MAX_SEATS) return json({ ok: false, error: 'Phòng đã đủ ' + MAX_SEATS + ' người.', code: 'ROOM_FULL' });
+          if (!Array.isArray(room.spectators)) room.spectators = [];
+          const spec = { name, token: makeToken(), joinedAt: now(), pref };
+          room.spectators.push(spec);
+          await saveRoom(env, room);
+          pokeRoom(env, code, ctx);
+          return json({ ok: true, spectator: true, specToken: spec.token });
+        }
+        // Joining is open in every other phase. Late joiners at
+        // results/podium/final watch the finished game as ordinary
+        // members: that is safe because endGame() has already banked
+        // its points into p.score and snapshotted them into lastGame
+        // (both immutable by now), and room.game is null in those
+        // phases — so nothing the joiner does can touch the finished
+        // game. They become a full player from the next createGame(),
+        // which snapshots room.players.
+        if (room.players.length >= MAX_SEATS) return json({ ok: false, error: 'Phòng đã đủ ' + MAX_SEATS + ' người.', code: 'ROOM_FULL' });
         let seat = 1;
         while (playerAt(room, seat)) seat += 1;
-        const player = { seat, type: 'human', name, token: makeToken(), score: 0, pref: (body.pref === 'own' || body.pref === 'ctrl') ? body.pref : undefined };
+        const player = { seat, type: 'human', name, token: makeToken(), score: 0, pref };
         room.players.push(player);
         room.players.sort((x, y) => x.seat - y.seat);
         advance(room);
@@ -93,13 +120,45 @@ export default {
         const role = url.searchParams.get('role');
         const token = url.searchParams.get('token') || '';
         let seat = null;
+        let specRec = null;
+        let instKey = null;
         if (role === 'host') {
           if (token !== room.hostToken) return fail('Phiên màn hình lớn không hợp lệ.', 403);
+          instKey = 'host';
+        } else if (role === 'spectator') {
+          // Round 92: a spectator token resolves to its spectator
+          // record — UNLESS the spectator has been promoted at match
+          // end, in which case the token now owns a seat and this
+          // very answer is the full player view (the page upgrades
+          // itself the moment it sees you.seat).
+          const p = room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === token);
+          if (p) { seat = p.seat; instKey = 's' + seat; }
+          else {
+            specRec = (room.spectators || []).find((s) => s.token === token) || null;
+            if (!specRec) return fail('Phiên khán giả không hợp lệ.', 403);
+            instKey = 'x' + token;
+          }
         } else {
           const p = room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === token);
           if (!p) return fail('Phiên tay cầm không hợp lệ.', 403);
           seat = p.seat;
+          instKey = 's' + seat;
         }
+        // Round 92 — TAKEOVER STAMP (Kahoot/CrowdParty pattern): a
+        // page instance CLAIMS its seat (claim=1, sent once when a
+        // session is adopted: fresh join, tab restore, resume tap).
+        // The newest claim wins. A later request carrying a
+        // DIFFERENT instance id and no claim is the stale holder:
+        // its view is stamped takenOver and its page parks itself.
+        // Requests without an inst (older builds) are never stamped
+        // or blocked — the guard only arbitrates between claimants.
+        const inst = url.searchParams.get('inst') || '';
+        const claim = url.searchParams.get('claim') === '1';
+        if (claim && inst && instKey) {
+          room._inst = room._inst || {};
+          if (room._inst[instKey] !== inst) { room._inst[instKey] = inst; await saveRoom(env, room); }
+        }
+        const takenOver = !!(inst && !claim && instKey && room._inst && room._inst[instKey] && room._inst[instKey] !== inst);
         // Round 86: a poll is a reap chance, and while a match is
         // host-run a player's state IS the view the host pushed for
         // their seat (relayed through the Durable Object's memory) —
@@ -113,20 +172,26 @@ export default {
         // _sig — the guaranteed delivery lane when the player's
         // socket missed the instant forward. With nothing pending
         // the relayed view is returned byte-verbatim as before.
+        // Round 92: a spectator's relayed view lives under key 0
+        // (the public projection the host page pushes alongside the
+        // per-seat views); spectators have no signals to drain.
         let stateSig = null;
         if (room.hostRun && role !== 'host') {
-          const drained = sigDrain(room, seat);
-          if (drained.length) { stateSig = drained; await saveRoom(env, room); }
+          if (!specRec) {
+            const drained = sigDrain(room, seat);
+            if (drained.length) { stateSig = drained; await saveRoom(env, room); }
+          }
           try {
             const stub = roomStub(env, code);
             if (stub) {
-              const r = await stub.fetch('https://room/hrstate?seat=' + seat);
+              const r = await stub.fetch('https://room/hrstate?seat=' + (specRec ? 0 : seat));
               if (r.ok) {
                 const text = await r.text();
-                if (!stateSig) return new Response(text, { headers: { 'content-type': 'application/json; charset=utf-8' } });
+                if (!stateSig && !takenOver) return new Response(text, { headers: { 'content-type': 'application/json; charset=utf-8' } });
                 try {
                   const vw = JSON.parse(text);
-                  vw._sig = stateSig;
+                  if (stateSig) vw._sig = stateSig;
+                  if (takenOver) vw.takenOver = true;
                   return json(vw);
                 } catch (e) { return new Response(text, { headers: { 'content-type': 'application/json; charset=utf-8' } }); }
               }
@@ -135,8 +200,9 @@ export default {
         }
         advance(room);
         await saveRoom(env, room);
-        const stateView = buildView(room, role === 'host' ? 'host' : 'player', seat);
+        const stateView = buildView(room, specRec ? 'spectator' : (role === 'host' ? 'host' : 'player'), seat);
         if (stateSig) stateView._sig = stateSig;
+        if (takenOver) stateView.takenOver = true;
         return json(stateView);
       }
 
@@ -152,8 +218,18 @@ export default {
         const role = url.searchParams.get('role');
         const token = url.searchParams.get('token') || '';
         let seat = null;
+        let fwdRole = 'player';
         if (role === 'host') {
           if (token !== room.hostToken) return fail('Phiên màn hình lớn không hợp lệ.', 403);
+          fwdRole = 'host';
+        } else if (role === 'spectator') {
+          // Round 92: spectator sockets are validated like /state —
+          // a promoted spectator's token resolves to its seat and
+          // the socket is forwarded as a plain player socket.
+          const p = room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === token);
+          if (p) { seat = p.seat; fwdRole = 'player'; }
+          else if ((room.spectators || []).some((s) => s.token === token)) fwdRole = 'spectator';
+          else return fail('Phiên khán giả không hợp lệ.', 403);
         } else {
           const p = room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === token);
           if (!p) return fail('Phiên tay cầm không hợp lệ.', 403);
@@ -166,9 +242,14 @@ export default {
         const fwd = new Request('https://room/ws', {
           headers: {
             Upgrade: 'websocket',
-            'x-np-role': role === 'host' ? 'host' : 'player',
+            'x-np-role': fwdRole,
             'x-np-seat': seat === null ? '' : String(seat),
             'x-np-token': token,
+            // Round 92: the takeover stamp rides the upgrade too —
+            // the Durable Object re-stamps on claim and silences a
+            // stale instance's socket (see roomstore._acceptWs).
+            'x-np-inst': url.searchParams.get('inst') || '',
+            'x-np-claim': url.searchParams.get('claim') === '1' ? '1' : '',
           },
         });
         return roomStub(env, code).fetch(fwd);
@@ -178,12 +259,48 @@ export default {
         const rawBody = await request.json().catch(() => null);
         const body = rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) ? rawBody : {};
         let seat = null; let player = null;
+        let instKey = null;
         if (body.role === 'host') {
           if (body.token !== room.hostToken) return fail('Phiên màn hình lớn không hợp lệ.', 403);
+          instKey = 'host';
+        } else if (body.role === 'spectator') {
+          // Round 92: a spectator's ONLY action is leaving the
+          // spectator list (specLeave). Everything else is refused —
+          // a spectator token must never become a control channel.
+          const si = (room.spectators || []).findIndex((s) => s.token === body.token);
+          if (si < 0) return fail('Phiên khán giả không hợp lệ.', 403);
+          const sInst = typeof body.inst === 'string' ? body.inst : '';
+          if (sInst && room._inst && room._inst['x' + body.token] && room._inst['x' + body.token] !== sInst && !body.claim) {
+            return json({ ok: false, error: 'Ghế xem này đã được mở ở nơi khác.', code: 'SESSION_TAKEN' });
+          }
+          if (body.action === 'specLeave') {
+            room.spectators.splice(si, 1);
+            await saveRoom(env, room);
+            pokeRoom(env, code, ctx);
+            return json({ ok: true });
+          }
+          return fail('Khán giả chỉ xem thôi nhé.', 403);
         } else {
           player = room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === body.token) || null;
           if (!player) return fail('Phiên tay cầm không hợp lệ.', 403);
           seat = player.seat;
+          instKey = 's' + seat;
+        }
+        // Round 92 — takeover enforcement, mirroring /state: a
+        // claim (re)stamps the seat's live instance; an action from
+        // a DIFFERENT stamped instance is the parked tab still
+        // trying to drive — refuse it with a typed code. Actions
+        // without an inst (older builds) pass, as before.
+        {
+          const aInst = typeof body.inst === 'string' ? body.inst : '';
+          if (aInst && instKey) {
+            if (body.claim) {
+              room._inst = room._inst || {};
+              if (room._inst[instKey] !== aInst) { room._inst[instKey] = aInst; await saveRoom(env, room); }
+            } else if (room._inst && room._inst[instKey] && room._inst[instKey] !== aInst) {
+              return json({ ok: false, error: 'Ghế này đã được mở ở nơi khác.', code: 'SESSION_TAKEN' });
+            }
+          }
         }
         // Round 86: an action POST is a reap chance too.
         if (hrReap(room)) await saveRoom(env, room);
@@ -232,7 +349,10 @@ export default {
         if (body.role === 'host' && body.action === 'hrPull') {
           const sig = sigDrain(room, 'host');
           if (sig.length) await saveRoom(env, room);
-          return json({ ok: true, hostRun: !!room.hostRun, items: room._hrQueue || [], seq: room._hrSeq || 0, sig });
+          // Round 92: the spectator count rides the pull — it is
+          // how the host page learns mid-match spectators exist and
+          // starts pushing the public view (key 0) for them.
+          return json({ ok: true, hostRun: !!room.hostRun, items: room._hrQueue || [], seq: room._hrSeq || 0, sig, spec: (room.spectators || []).length });
         }
         advance(room);
         // Round 86: while a match is host-run, a PLAYER's action is

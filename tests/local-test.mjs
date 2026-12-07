@@ -478,19 +478,26 @@ async function main() {
   await sDrv.act({ action: 'addBot', seat: 2 });
   let sr = await sDrv.act({ action: 'startGame', game: 'do-vui' });
   assert(sr.ok === true && sr.phase === 'playing', 'spectator scenario: duel starts');
+  // Round 92 (B3) CHANGED this expectation: a mid-match join is no
+  // longer rejected — the newcomer SPECTATES (public view only, no
+  // seat, no controls) and is promoted into the roster the moment
+  // the match ends. tests/spectator-check.mjs proves the spectator
+  // projection leaks no secrets.
   const midJoin = await sDrv.join('Tre');
-  assert(midJoin.ok === false && midJoin.error.indexOf('Phòng đang chơi') >= 0, 'joining mid-game is still rejected');
+  assert(midJoin.ok === true && midJoin.spectator === true && typeof midJoin.specToken === 'string', 'joining mid-game seats a spectator (Round 92), not a rejection');
   const resV = await duelToResults(sDrv);
   const banked = JSON.parse(JSON.stringify(resV.lastGame.points));
   const bankedScores = resV.players.map((p) => [p.seat, p.score]);
+  const treSeat = resV.players.find((p) => p.name === 'Tre');
+  assert(treSeat && treSeat.seat === 3 && treSeat.score === 0, 'the mid-match spectator is promoted at results (seat 3, score 0)');
   const xem = await sDrv.join('Xem');
-  assert(xem.ok === true && xem.seat === 3, 'spectator can join at results (seat 3)');
+  assert(xem.ok === true && xem.seat === 4, 'a results joiner takes the next seat (seat 4)');
   let sv = await sDrv.state();
-  assert(sv.players.length === 3 && sv.players.find((p) => p.seat === 3).score === 0, 'spectator appears with a 0 cumulative score');
-  assert(JSON.stringify(sv.lastGame.points) === JSON.stringify(banked), 'finished game results are unchanged by the spectator join');
+  assert(sv.players.length === 4 && sv.players.find((p) => p.seat === 4).score === 0, 'results joiner appears with a 0 cumulative score');
+  assert(JSON.stringify(sv.lastGame.points) === JSON.stringify(banked), 'finished game results are unchanged by the joins');
   assert(bankedScores.every((bs) => sv.players.find((p) => p.seat === bs[0]).score === bs[1]), 'banked scores of the original players are unchanged');
   const xemView = await sDrv.pState(xem.playerToken);
-  assert(xemView.ok === true && xemView.phase === 'results', 'spectator state view works at results');
+  assert(xemView.ok === true && xemView.phase === 'results', 'results joiner state view works at results');
   const staleTap = await sDrv.pAct(chu.playerToken, { action: 'tap' });
   const staleAns = await sDrv.pAct(chu.playerToken, { action: 'answer', choice: 1 });
   assert(staleTap.ok === false && staleAns.ok === false, 'stale inputs after the game ended are clean errors');
@@ -500,7 +507,7 @@ async function main() {
   sv = await sDrv.state();
   assert(sv.phase === 'podium', 'host advances to podium');
   const muon = await sDrv.join('Muon');
-  assert(muon.ok === true && muon.seat === 4, 'a second spectator can join at podium (seat 4)');
+  assert(muon.ok === true && muon.seat === 5, 'a second late joiner can join at podium (seat 5)');
   await sDrv.act({ action: 'toChoosing' });
   sr = await sDrv.act({ action: 'startGame', game: 'do-vui' });
   assert(sr.ok === true && sr.game && sr.game.id === 'do-vui', 'next game starts with the spectators as full players');
@@ -545,16 +552,24 @@ async function main() {
   const again = await fDrv.act({ action: 'startGame', game: 'do-vui' });
   assert(again.ok === true && again.game && again.game.id === 'do-vui', 'final-joiner counts as a full player for the next start gate');
 
-  console.log('Audit F: duplicate-name joins keep distinct seats/tokens');
+  console.log('Audit F: duplicate-name joins are refused with NAME_TAKEN');
+  // Round 92 (B5) CHANGED this expectation: duplicate names used
+  // to mint a second seat silently — with session recovery that
+  // ambiguity is untenable (a name is how a returning player is
+  // recognised), so the second join is refused with the typed
+  // NAME_TAKEN code and the first session is untouched.
   const dDrv = await newDrv();
   const t1 = await dDrv.join('Trung');
   const t2 = await dDrv.join('Trung');
-  assert(t1.ok && t2.ok && t1.seat !== t2.seat && t1.playerToken !== t2.playerToken, 'same name twice -> two distinct seats and tokens (no re-seat, no crash)');
+  assert(t1.ok && t2.ok === false && t2.code === 'NAME_TAKEN', 'same name twice -> NAME_TAKEN (Round 92), no second seat');
+  const t2b = await dDrv.join('trung');
+  assert(t2b.ok === false && t2b.code === 'NAME_TAKEN', 'the name check is case-insensitive');
   const dv = await dDrv.state();
-  assert(dv.players.filter((p) => p.name === 'Trung').length === 2, 'both same-name players are in the room');
+  assert(dv.players.filter((p) => p.name === 'Trung').length === 1, 'exactly one Trung is in the room');
   const t1v = await dDrv.pState(t1.playerToken);
-  const t2v = await dDrv.pState(t2.playerToken);
-  assert(t1v.ok && t1v.you.seat === t1.seat && t2v.ok && t2v.you.seat === t2.seat, 'each same-name session resolves to its own seat');
+  assert(t1v.ok && t1v.you.seat === t1.seat, 'the original session still resolves to its own seat');
+  const t3 = await dDrv.join('Trung2');
+  assert(t3.ok && t3.seat !== t1.seat && t3.playerToken !== t1.playerToken, 'a different name joins with its own seat and token');
 
   console.log('Audit G: room-code collision + recycled code after expiry');
   const first = await withRandomQueue([rFor(555555)], () => call('POST', '/api/rooms', {}));

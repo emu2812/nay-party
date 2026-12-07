@@ -170,15 +170,19 @@ export class RoomStore {
         // a player socket gets its relayed view when the host has
         // pushed one, else the buildView shell (phase 'playing',
         // game null, hostRun marker) until the first push lands.
+        // Round 92: a spectator socket gets the relayed PUBLIC view
+        // (key 0), else the spectator shell built here.
         if (att.role === 'host') return;
-        const view = (att.seat != null && this.hrViews.get(att.seat)) || buildView(room, 'player', att.seat || null);
+        const view = att.role === 'spectator'
+          ? (this.hrViews.get(0) || buildView(room, 'spectator', null))
+          : ((att.seat != null && this.hrViews.get(att.seat)) || buildView(room, 'player', att.seat || null));
         const diffKey = JSON.stringify(Object.assign({}, view, { serverNow: 0 }));
         if (this.lastSent.get(ws) === diffKey) return;
         this.lastSent.set(ws, diffKey);
         ws.send(JSON.stringify({ type: 'state', view }));
         return;
       }
-      const view = buildView(room, att.role === 'host' ? 'host' : 'player', att.seat || null);
+      const view = buildView(room, att.role === 'host' ? 'host' : (att.role === 'spectator' ? 'spectator' : 'player'), att.seat || null);
       const diffKey = JSON.stringify(Object.assign({}, view, { serverNow: 0 }));
       if (this.lastSent.get(ws) === diffKey) return;
       this.lastSent.set(ws, diffKey);
@@ -246,24 +250,43 @@ export class RoomStore {
     if (typeof WebSocketPair !== 'function' || !this.state || typeof this.state.acceptWebSocket !== 'function') {
       return fail('Kênh WebSocket chưa khả dụng.', 501);
     }
-    const role = request.headers.get('x-np-role') === 'host' ? 'host' : 'player';
+    const roleH = request.headers.get('x-np-role');
+    let role = roleH === 'host' ? 'host' : (roleH === 'spectator' ? 'spectator' : 'player');
     const seatRaw = parseInt(request.headers.get('x-np-seat') || '', 10);
-    const seat = role === 'player' && Number.isInteger(seatRaw) ? seatRaw : null;
+    let seat = role === 'player' && Number.isInteger(seatRaw) ? seatRaw : null;
     const token = request.headers.get('x-np-token') || '';
+    const inst = request.headers.get('x-np-inst') || '';
     const loaded = await this._loadRoom();
     if (!loaded) return fail('Không thấy phòng này. Kiểm tra lại mã nhé.', 404);
     // The worker already validated this identity; re-check it against
     // the stored room anyway so the object never trusts headers alone.
     if (role === 'host') {
       if (token !== loaded.room.hostToken) return fail('Phiên màn hình lớn không hợp lệ.', 403);
+    } else if (role === 'spectator') {
+      // Round 92: a spectator token owns a spectator record — or,
+      // after promotion at match end, a seat (then this socket is a
+      // player socket in everything but the name it arrived with).
+      if ((loaded.room.spectators || []).some((s) => s.token === token)) { /* spectator */ }
+      else {
+        const p = loaded.room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.token === token);
+        if (!p) return fail('Phiên khán giả không hợp lệ.', 403);
+        role = 'player'; seat = p.seat;
+      }
     } else {
       const p = loaded.room.players.find((x) => x.type === 'human' && !x.local && !x.hostSeat && x.seat === seat && x.token === token);
       if (!p) return fail('Phiên tay cầm không hợp lệ.', 403);
     }
+    // Round 92: a claiming socket (re)stamps its seat's live
+    // instance on the stored room — the same stamp /state writes.
+    if (inst && request.headers.get('x-np-claim') === '1') {
+      const key = role === 'host' ? 'host' : (role === 'spectator' ? 'x' + token : 's' + seat);
+      loaded.room._inst = loaded.room._inst || {};
+      if (loaded.room._inst[key] !== inst) { loaded.room._inst[key] = inst; await this._saveIfChanged(loaded); }
+    }
     const pair = new WebSocketPair();
     const client = pair[0]; const server = pair[1];
-    this.state.acceptWebSocket(server, role === 'host' ? ['host'] : ['player', 'seat-' + seat]);
-    try { server.serializeAttachment({ role, seat, token }); } catch (e) { /* tags still identify it */ }
+    this.state.acceptWebSocket(server, role === 'host' ? ['host'] : (role === 'spectator' ? ['spectator'] : ['player', 'seat-' + seat]));
+    try { server.serializeAttachment({ role, seat, token, inst }); } catch (e) { /* tags still identify it */ }
     try {
       // Greet exactly like a /state poll would: advance the sim, persist
       // if it moved, then hand this socket its personalized view.
@@ -296,10 +319,34 @@ export class RoomStore {
       let player = null;
       if (att.role === 'host') {
         if (!att.token || att.token !== room.hostToken) { this._bye(ws); return; }
+      } else if (att.role === 'spectator') {
+        // Round 92: the spectator record must still exist (a
+        // promotion moves the token into players — the page then
+        // upgrades and reconnects as a player; this socket's job
+        // is done, so it is closed like any dead session).
+        if (!(room.spectators || []).some((s) => s.token === att.token)) { this._bye(ws); return; }
       } else {
         player = room.players.find((p) => p.type === 'human' && !p.local && !p.hostSeat && p.seat === att.seat && p.token === att.token) || null;
         if (!player) { this._bye(ws); return; }
       }
+      // Round 92 — takeover gate: if this socket's instance is not
+      // the seat's stamped live instance, a newer tab owns the
+      // seat. Tell this page once ({type:'takenover'} — it parks
+      // itself) and never dispatch anything from it again.
+      if (att.inst) {
+        const iKey = att.role === 'host' ? 'host' : (att.role === 'spectator' ? 'x' + att.token : 's' + att.seat);
+        if (room._inst && room._inst[iKey] && room._inst[iKey] !== att.inst) {
+          if (!this._takenW) this._takenW = new WeakSet();
+          if (!this._takenW.has(ws)) {
+            this._takenW.add(ws);
+            try { ws.send(JSON.stringify({ type: 'takenover' })); } catch (e) { /* socket dying */ }
+          }
+          return;
+        }
+      }
+      // Spectators never dispatch: their socket exists to RECEIVE
+      // the public view (and answer pings, handled above).
+      if (att.role === 'spectator') return;
       this._drivePrev = this._lastDrive;
       this._lastDrive = Date.now();
       // Tick-pump rate gate: the host page drives the loop with
