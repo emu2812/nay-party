@@ -901,7 +901,7 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
   border: 3px solid #FFE3B3; border-radius: 16px; padding: 12px 16px; background: #FFFDF8; outline: none; }
 .digits { display: flex; gap: 8px; justify-content: center; }
 .digits input { width: 48px; height: 60px; text-align: center; font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 30px; padding: 4px; }
-#toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #4A3226; color: #FFF3DF; font-weight: 700;
+#toast { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); background: #4A3226; color: #FFF3DF; font-weight: 700;
   padding: 12px 22px; border-radius: 999px; display: none; z-index: 50; max-width: 92vw; text-align: center; }
 #recon { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #B3261E; color: #FFE9E6; font-weight: 700;
   padding: 9px 18px; border-radius: 999px; display: none; z-index: 60; max-width: 92vw; text-align: center; }
@@ -1121,7 +1121,7 @@ var S = { role: null, code: null, token: null, seat: null, view: null, sig: '', 
   fxReveal: '', fxRound: '', fxConfetti: '', blobN: 0, fxP: null, _nb: null, _koT: 0, _smT: 0,
   plMode: false, plQueue: [], raf: {}, rafLast: 0,
   phoneMode: false, mySeatSig: '', myTlSel: [], myTlSig: '',
-  lastOkAt: 0, lastWsAt: 0 };
+  lastOkAt: 0, lastWsAt: 0, ackBase: '', ackN: 0, ackPend: {} };
 function el(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
 function fmt(n) { var s = String(Math.round(Math.abs(n))); var out = ''; while (s.length > 3) { out = '.' + s.slice(-3) + out; s = s.slice(0, -3); } return (n < 0 ? '-' : '') + s + out; }
@@ -1133,6 +1133,48 @@ function noTV(v) { return !!v && (v.mode === 'online' || v.screen === 'none'); }
 function gameMeta(v, id) { if (!v || !v.games) return null; for (var i = 0; i < v.games.length; i++) if (v.games[i].id === id) return v.games[i]; return null; }
 function seatLocked(gm, n) { return !!gm && ((gm.min && n < gm.min) || (gm.max && n > gm.max)); }
 function toast(msg) { var t = el('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 3200); }
+// Round 91: discrete player commands carry a client-generated aid
+// (see playerActionAck in the engine). The authority's verdict
+// returns as view.ack — in the action response, a state push, or a
+// host-run relayed view — and noteAck matches it against the
+// commands this page still awaits: a rejection toasts exactly once
+// (the engine's own sentence), an ok silently resolves the wait. A
+// verdict that never lands is forgotten by the poll() sweep after
+// ~2.5 s — nothing alarming and no resend: the authority dedupes by
+// aid, so a re-tap is simply a new command, and no control is ever
+// locked while waiting (there is nothing to re-enable).
+var ACK_DISCRETE_PAGE = { setAim: 1, setWeapon: 1, chat: 1, tap: 1, answer: 1, vote: 1, wolfShoot: 1, wolfVote: 1, wolfGuard: 1, wolfSeer: 1, wolfWitch: 1, roll: 1, move: 1, chessMove: 1, caroMove: 1, oaqMove: 1, humMove: 1, ctMove: 1, play: 1, pass: 1 };
+function stampAid(body) {
+  if (!body || !ACK_DISCRETE_PAGE[body.action] || body.aid) return;
+  if (!S.ackBase) S.ackBase = 'a' + Math.random().toString(36).slice(2, 9);
+  S.ackN += 1;
+  body.aid = S.ackBase + ':' + S.ackN;
+  S.ackPend[body.aid] = Date.now();
+}
+function noteAck(v) {
+  var a = v && v.ack;
+  if (!a || !a.ackOf || !S.ackPend[a.ackOf]) return false;
+  delete S.ackPend[a.ackOf];
+  if (!a.ok && a.msg) { toast(a.msg); return true; }
+  return false;
+}
+// Round 91 (stretch, forensics B4): a neutral "n/N đã chọn" progress
+// count for phases whose per-seat cast flags are ALREADY public in
+// the view (Đố Vui's answered map, Ma Sói's day-vote voted map) —
+// the count summarises public flags and reveals nothing new. Ma Sói
+// NIGHT actions deliberately get NO count: how many night actors
+// have acted would leak which roles are still alive and deciding.
+function pickedCount(g, v, field, aliveOnly) {
+  var n = 0, tot = 0;
+  if (!g || !v || !v.players) return { n: 0, tot: 0 };
+  for (var i = 0; i < v.players.length; i++) {
+    var p = v.players[i];
+    if (aliveOnly && g.aliveMap && !g.aliveMap[p.seat]) continue;
+    tot += 1;
+    if (g[field] && g[field][p.seat]) n += 1;
+  }
+  return { n: n, tot: tot };
+}
 function blobSVG(color, mood, size) {
   S.blobN += 1;
   var gid = 'bg' + S.blobN;
@@ -1462,6 +1504,10 @@ function poll() {
   // main thread and the network. localStop() clears S.localActive, so
   // the safety-net poll resumes on its own for the next game.
   if (S.localActive) return;
+  // Round 91: forget discrete commands whose verdict never arrived
+  // (2.5 s) — silently, by design (see stampAid/noteAck).
+  var ackCut = Date.now() - 2500;
+  for (var ackK in S.ackPend) if (S.ackPend[ackK] < ackCut) delete S.ackPend[ackK];
   wsEnsure();
   // While the WebSocket channel is live it pushes every change the
   // moment it happens, so polling demotes itself to a ~2s safety net.
@@ -1647,7 +1693,7 @@ function hostRunBegin(v, body) {
     return false;
   }
   L.active = true; S.localActive = true; S.hostRun = true; L.synced = false; L.syncTries = 0; L.syncNextAt = 0;
-  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0;
+  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0; L.hrAckPushed = {};
   L.rtcSeqMap = {}; // Round 88B: fresh pad-seq guard per match — it seeds from the first pad it sees, and the player's counter is monotonic for their whole tab session (persisted across reloads), so a reset guard can never shadow a live counter
   L.startScores = {};
   for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
@@ -1695,7 +1741,15 @@ function hrApplyOne(seat, body) {
   var pl = null;
   for (var j = 0; j < L.room.players.length; j++) if (L.room.players[j].seat === seat) { pl = L.room.players[j]; break; }
   if (!pl) return false;
-  try { E.playerAction(L.room, pl, body); } catch (e) { return false; }
+  // Round 91: discrete commands go through the ack wrapper — the
+  // verdict is recorded on the mirror (room._ackLast) and rides the
+  // next pushed view back to the issuing player, closing the
+  // Round-86 silence. A dual-delivered command (relay + RTC) hits
+  // the wrapper's aid cache and never applies twice.
+  try {
+    if (E.playerActionAck) E.playerActionAck(L.room, pl, body);
+    else E.playerAction(L.room, pl, body);
+  } catch (e) { return false; }
   return true;
 }
 function hrApplyItems(items) {
@@ -1741,10 +1795,26 @@ function hrPump() {
     sig = L.room.phase + '|' + JSON.stringify(L.room.game) + '|' + sc.join(',');
   } catch (e) { sig = ''; }
   var changed = sig !== L.hrSig;
-  if (!changed && !beatDue) return;
+  // Round 91: a seat holding an unpushed command verdict is dirty
+  // even when the game state stands still — a rejected move changes
+  // nothing, but its ack must still ride the next push or the
+  // player hears silence (the Round-86 gap). The verdict lives in
+  // the view itself (buildView attaches room._ackLast), so the
+  // serialized diff below picks the seat up on its own.
+  var ackDirty = false;
+  if (L.room._ackLast) {
+    if (!L.hrAckPushed) L.hrAckPushed = {};
+    for (var ai2 = 0; ai2 < L.room.players.length; ai2++) {
+      var ap2 = L.room.players[ai2];
+      if (ap2.type !== 'human' || ap2.local || ap2.hostSeat) continue;
+      var av2 = L.room._ackLast[ap2.seat];
+      if (av2 && L.hrAckPushed[ap2.seat] !== av2.ackOf) { ackDirty = true; break; }
+    }
+  }
+  if (!changed && !beatDue && !ackDirty) return;
   L.hrSig = sig; L.hrPushAt = t; L.hrBeatAt = t;
   var views = {};
-  if (changed) {
+  if (changed || ackDirty) {
     if (!L.hrViewCache) L.hrViewCache = {};
     for (var i = 0; i < L.room.players.length; i++) {
       var p = L.room.players[i];
@@ -1754,6 +1824,7 @@ function hrPump() {
       if (!vw) continue;
       var key = JSON.stringify(Object.assign({}, vw, { serverNow: 0 }));
       if (L.hrViewCache[p.seat] !== key) { L.hrViewCache[p.seat] = key; views[p.seat] = vw; }
+      if (vw.ack && L.hrAckPushed) L.hrAckPushed[p.seat] = vw.ack.ackOf;
     }
   }
   if (wsOpen() && wsConn) {
@@ -2185,6 +2256,10 @@ function act(body, cb) {
     });
     return;
   }
+  // Round 91: stamp a command id on discrete player verbs BEFORE
+  // either lane carries them — the verdict finds its way back by
+  // aid whichever lane delivers it (see noteAck).
+  if (S.role === 'player') stampAid(body);
   // Round 88B: a remote player's discrete game verbs ride the
   // direct WebRTC 'control' channel while it is open (ordered +
   // reliable — a move, vote or answer must never be lost). The
@@ -2196,7 +2271,7 @@ function act(body, cb) {
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
     else if (v && v.error && v.error.indexOf('Không thấy phòng này') >= 0) { clearSession(); toast('Phòng đã đóng hoặc hết hạn, tạo phòng mới nhé.'); }
     else if (v && v.error && v.error.indexOf('Phiên ') === 0) clearSession(); // Round 38: only a dead SESSION ('Phiên ... không hợp lệ') may clear the session — generic rejections like 'Hành động không hợp lệ.' / 'Đáp án không hợp lệ.' must not nuke a live room
-    else if (v && v.error) toast(v.error);
+    else if (v && v.error) { if (!noteAck(v)) toast(v.error); }
     if (cb) cb(v);
   });
 }
@@ -2206,6 +2281,9 @@ function act(body, cb) {
 // errors ('Bài không hợp lệ.'). Errors only toast, and the player's
 // card selection (S.tlSel) survives the rejection untouched.
 function tlSend(body) {
+  // Round 91: Tiến Lên plays/passes are discrete commands — stamp
+  // the aid before either lane (see stampAid).
+  stampAid(body);
   // Round 88B: Tiến Lên plays ride the direct control channel too
   // (see act) — a rejected play still just leaves the state
   // unchanged, exactly as a relayed one does in a host-run room.
@@ -2213,7 +2291,7 @@ function tlSend(body) {
   body.role = S.role; body.token = S.token;
   api('/api/rooms/' + S.code + '/action', body, function (v) {
     if (v && v.ok && !viewStale(v)) { S.view = v; noteServerTime(v.serverNow); S.sig = ''; noteOk(); render(); }
-    else if (v && v.error) toast(v.error);
+    else if (v && v.error) { if (!noteAck(v)) toast(v.error); }
   });
 }
 // ---------------------------------------------------------------------
@@ -2343,7 +2421,10 @@ function wsEnsure() {
     } else if (msg.type === 'pong') {
       if (msg.t) { S._rttH = S._rttH || []; S._rttH.push(Date.now() - msg.t); if (S._rttH.length > 10) S._rttH.shift(); }
     } else if (msg.type === 'error' && msg.error) {
-      toast(msg.error);
+      // Round 91: a socket-carried rejection may bring its ack —
+      // noteAck toasts it once and resolves the wait; older frames
+      // without an ack toast exactly as before.
+      if (!noteAck(msg)) toast(msg.error);
     } else if (msg.type === 'bye') {
       // The server is closing this socket for a fatal reason; the
       // safety-net poll arbitrates what happens to the session.
@@ -2946,6 +3027,8 @@ function mySeatInner(v) {
     } else if (g.phase === 'vote') {
       if (g.voted && g.voted[seat]) h += '<p class="center baloo" style="font-size:19px">Đã bỏ phiếu! Đợi kết quả…</p>';
       else { h += '<div class="baloo" style="font-size:19px">⚖️ Treo cổ ai? Chọn người bạn nghi là sói:</div>' + pickBtns('myVote', null, true, null); }
+      var vc93 = pickedCount(g, v, 'voted', true);
+      h += '<p class="center muted" style="margin:2px 0">⚖️ Đã bỏ phiếu: ' + vc93.n + '/' + vc93.tot + '</p>';
     } else if (g.phase === 'execute') {
       h += '<p class="center baloo" style="font-size:19px">' + (g.exec && g.exec.seat ? '⚖️ ' + esc(nm(g.exec.seat)) + ' bị treo cổ — là ' + (WOLF_ROLE_NAMES[g.exec.role] || '') : '⚖️ Hôm nay không ai bị treo cổ.') + '</p>';
     } else if (g.phase === 'wolfEnd') {
@@ -3266,6 +3349,8 @@ function hostStage(v) {
       h += '</div>';
       if (g.phase === 'question') {
         h += '<div class="scorebar">';
+        var qc91 = pickedCount(g, v, 'answered', false);
+        h += '<span class="scorechip">✋ ' + qc91.n + '/' + qc91.tot + ' đã trả lời</span>';
         for (var b = 0; b < v.players.length; b++) { var q = v.players[b]; h += '<span class="scorechip">' + blobSVG(q.color, q.mood, 28) + ' ' + esc(q.name) + ' ' + (g.answered && g.answered[q.seat] ? '✓' : '…') + '</span>'; }
         h += '</div>';
       } else if (g.reveal) {
@@ -3466,6 +3551,8 @@ function hostStage(v) {
     } else if (g.phase === 'vote') {
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
       h += '<div class="scorebar">';
+      var vc91 = pickedCount(g, v, 'voted', true);
+      h += '<span class="scorechip">⚖️ ' + vc91.n + '/' + vc91.tot + ' đã bỏ phiếu</span>';
       for (var vI4 = 0; vI4 < v.players.length; vI4++) { var vp5 = v.players[vI4]; var isDead = g.aliveMap && !g.aliveMap[vp5.seat]; h += '<span class="scorechip">' + blobSVG(vp5.color, vp5.mood, 28) + ' ' + esc(vp5.name) + ' ' + (isDead ? '💀' : (g.voted && g.voted[vp5.seat] ? 'đã bỏ phiếu ✓' : 'đang nghĩ…')) + '</span>'; }
       h += '</div>';
       if (v.locals && v.locals.length) h += '<p class="center" style="font-size:17px;margin-top:6px">⌨️ Ghế bàn phím: bỏ phiếu trong panel góc của mình (phím nào đã ghi sẵn trong panel). Panel viền vàng = chờ bạn chọn.</p>';
@@ -4321,6 +4408,11 @@ function render() {
   if (!S.role) { if (app.classList) { app.classList.remove('playhud'); app.classList.remove('perf'); } if (S.sig !== 'home') { S.sig = 'home'; S.ctrlKey = ''; app.innerHTML = homeHTML(); fillHomeDefaults(); } return; }
   var v = S.view;
   if (!v) { app.innerHTML = '<div class="card center"><h2>Đang nối phòng…</h2><p class="muted">Nếu chờ lâu vẫn không vào được, phòng có thể đã đóng hoặc hết hạn.</p><p><button class="btn ghost" data-cmd="reload">Về trang chính</button></p></div>'; return; }
+  // Round 91: every applied view passes here exactly once — resolve
+  // any command verdict it carries (a host-run rejection reaches the
+  // player ONLY this way; DO-run verdicts usually resolve earlier,
+  // in the action response, and this call then no-ops).
+  noteAck(v);
   if (app.classList) app.classList.toggle('playhud', !!(S.role === 'host' && !S.phoneMode && v.phase === 'playing' && v.game && FIELD_GAMES[v.game.id]));
   // PERF (the Round 23 effect strip) covers EVERY game while playing
   // — the user ordered the strip for all games, not just field games
@@ -6579,6 +6671,8 @@ function playerGame(v) {
     if (g.phase === 'question') {
       h += '<div class="baloo" style="font-size:22px">' + esc(g.question) + '</div>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - DUR['do-vui']) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+      var qc92 = pickedCount(g, v, 'answered', false);
+      h += '<p class="center muted" style="margin:2px 0">✋ Đã trả lời: ' + qc92.n + '/' + qc92.tot + '</p>';
       if (g.mine == null) {
         h += '<div class="optgrid">';
         for (var a = 0; a < 4; a++) h += '<button class="opt qopt q' + a + '" data-cmd="answer" data-i="' + a + '"><span class="qsh">' + QSHAPES[a] + '</span>' + LETTERS[a] + '. ' + esc(g.options[a]) + '</button>';
@@ -6783,6 +6877,8 @@ function playerGame(v) {
         for (var vv = 0; vv < v.players.length; vv++) { var vvp = v.players[vv]; if (vvp.seat === S.seat || (g.aliveMap && !g.aliveMap[vvp.seat])) continue; h += '<button class="opt" data-cmd="vote" data-i="' + vvp.seat + '">' + esc(vvp.name) + '</button>'; }
         h += '</div>';
       }
+      var vc92 = pickedCount(g, v, 'voted', true);
+      h += '<p class="center muted" style="margin:2px 0">⚖️ Đã bỏ phiếu: ' + vc92.n + '/' + vc92.tot + '</p>';
       h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 30000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
     } else if (g.phase === 'execute') {
       if (g.exec && g.exec.seat) { var ep3 = playerOf(v, g.exec.seat); h += '<div class="center baloo" style="font-size:25px">⚖️ ' + esc(ep3 ? ep3.name : '') + ' bị treo cổ — là ' + (WOLF_ROLE_NAMES[g.exec.role] || '') + '</div>'; }

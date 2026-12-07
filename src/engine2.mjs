@@ -6977,6 +6977,12 @@ function buildView(room, role, seat) {
       view.as = own ? 'own' : 'ctrl';
     }
   }
+  // Round 91: the seat's latest discrete-command verdict rides its
+  // own view (see playerActionAck) — the issuing page matches ackOf
+  // against the commands it still awaits and toasts a rejection
+  // exactly once. Host views never carry it: a host's own commands
+  // are answered synchronously in the action response.
+  if (role !== 'host' && seat && room._ackLast && room._ackLast[seat]) view.ack = room._ackLast[seat];
   return view;
 }
 
@@ -7535,6 +7541,61 @@ function padNudge(room, seat, prev, np, t) {
   b.x += dx * STEP_X * frac; b.y += dy * STEP_Y * frac;
   // day-ra mirrors its stepper exactly: no positional clamp — the
   // ring-out verdict belongs to the next regular tick.
+}
+// ---------------------------------------------------------------------------
+// Round 91 — ACKED discrete commands (adopts forensics B1: CrowdParty's
+// {ok, errorCode} authority replies + Jackbox's typed error table).
+// A DISCRETE player command (a board move, a vote, a card play, an
+// answer — anything that is not a continuous pad/aim level) may carry
+// a client-generated `aid`. The authority then records the verdict
+// for (seat, aid) on the room — { err, code } in room._ackCache, the
+// latest per seat in room._ackLast — and buildView attaches that
+// latest verdict to the seat's OWN view as view.ack, so it rides
+// every transport the view already rides (the HTTP action response,
+// WS state pushes, /state polls, and the Round-86 host-run view
+// relay) with no new lane. A REPEATED aid returns the recorded
+// verdict with already:true and NEVER re-dispatches: a retry of a
+// command that already applied cannot double-apply it (a second chat
+// line, a second dice roll, a second rowing splash), and a command
+// rejected the first time is rejected identically instead of earning
+// a misleading second verdict (NOT_YOUR_TURN after your own move
+// landed). Commands without an aid — and pads/aim, which are levels,
+// not commands — take the plain path and are never recorded. The
+// cache is bounded (12 verdicts per seat). In a host-run room the
+// "room" here is the host page's mirror: the same wrapper records
+// the verdict there and the mirror's buildView carries it into the
+// pushed views, which is exactly the feedback Round 86 left silent.
+// ---------------------------------------------------------------------------
+const ACK_DISCRETE = { setAim: 1, setWeapon: 1, chat: 1, tap: 1, answer: 1, vote: 1, wolfShoot: 1, wolfVote: 1, wolfGuard: 1, wolfSeer: 1, wolfWitch: 1, roll: 1, move: 1, chessMove: 1, caroMove: 1, oaqMove: 1, humMove: 1, ctMove: 1, play: 1, pass: 1 };
+// The typed vocabulary over playerAction's Vietnamese verdicts. The
+// player still SEES the engine's own sentence (ack.msg); the code is
+// for machines, tests and future UIs. First matching rule wins.
+export function ackClassify(a, err) {
+  if (!err) return 'OK';
+  if (err === 'Chưa vào game.') return 'GAME_OVER';
+  if (err.indexOf('đã chết') >= 0) return 'GAME_OVER';
+  if (err.indexOf('tới lượt') >= 0) return 'NOT_YOUR_TURN';
+  if (err.indexOf('Chưa đến lúc') >= 0 || err.indexOf('Chỉ trò chuyện') === 0 || err.indexOf('chưa chọn') >= 0) return 'WRONG_PHASE';
+  if (err.indexOf('dùng hết') >= 0 || err.indexOf('hết loại đạn') >= 0) return 'NOT_ENOUGH';
+  return 'ILLEGAL_MOVE';
+}
+export function playerActionAck(room, player, body) {
+  const aid = body && typeof body.aid === 'string' && body.aid ? body.aid.slice(0, 48) : null;
+  if (!aid || !body || !ACK_DISCRETE[body.action]) return { err: playerAction(room, player, body), ack: null };
+  const seat = player.seat;
+  if (!room._ackCache) room._ackCache = {};
+  const mine = room._ackCache[seat] || (room._ackCache[seat] = {});
+  const prev = mine[aid];
+  if (prev) return { err: prev.err, ack: { ackOf: aid, ok: !prev.err, code: prev.code, msg: prev.err || '', already: true } };
+  const err = playerAction(room, player, body);
+  const code = ackClassify(body.action, err);
+  mine[aid] = { err: err || null, code };
+  const keys = Object.keys(mine);
+  if (keys.length > 12) for (let i = 0; i < keys.length - 12; i++) delete mine[keys[i]];
+  if (!room._ackLast) room._ackLast = {};
+  const ack = { ackOf: aid, ok: !err, code, msg: err || '' };
+  room._ackLast[seat] = ack;
+  return { err, ack };
 }
 function playerAction(room, player, body) {
   // Round 70: a player's own display choice in hybrid rooms —

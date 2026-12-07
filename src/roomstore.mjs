@@ -392,15 +392,16 @@ export class RoomStore {
       // not dispatched either — it is queued for relay to the host's
       // engine and forwarded to the host socket at once. The save +
       // broadcast below still run (the queue lives on the room).
-      let err = null;
+      let err = null; let ack = null;
       if (body.action === 'tick') err = null;
       else if (att.role !== 'host' && room.hostRun) {
         const entry = hrEnqueue(room, player.seat, body);
         if (entry) this._forwardQueue(room, [entry]);
-      } else err = att.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body);
+      } else if (att.role === 'host') err = hostDispatch(room, body);
+      else { const ar = playerActionAck(room, player, body); err = ar.err; ack = ar.ack; }
       if (err) {
         await this._saveIfChanged(loaded);
-        try { ws.send(JSON.stringify({ type: 'error', error: err })); } catch (e) { /* socket dying */ }
+        try { ws.send(JSON.stringify(ack ? { type: 'error', error: err, ack } : { type: 'error', error: err })); } catch (e) { /* socket dying */ }
         this._broadcast(room);
         await this._syncAlarm(room);
         return;

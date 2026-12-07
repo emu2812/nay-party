@@ -21,7 +21,7 @@ const engineSrc = engine1 + engine2;
 // engine's own function, so the page and the tests share one rule).
 const engineBrowser = '(function () {\n'
   + engineSrc.replace(/^export /gm, '')
-  + '\nwindow.__NP_ENGINE = { newRoom: newRoom, hostDispatch: hostDispatch, playerAction: playerAction, advance: advance, buildView: buildView, rtcSeqAccept: rtcSeqAccept };\n})();\n';
+  + '\nwindow.__NP_ENGINE = { newRoom: newRoom, hostDispatch: hostDispatch, playerAction: playerAction, playerActionAck: playerActionAck, advance: advance, buildView: buildView, rtcSeqAccept: rtcSeqAccept };\n})();\n';
 const hash = createHash('sha256').update(engineBrowser).digest('hex').slice(0, 10);
 
 if (!main.includes('/*__ENGINE_BUNDLE__*/')) throw new Error('main.mjs is missing the /*__ENGINE_BUNDLE__*/ marker');

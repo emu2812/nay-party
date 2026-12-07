@@ -240,14 +240,21 @@ export default {
         // it joins the relay queue for the host's in-page engine.
         // The poke below makes the Durable Object forward it to the
         // host socket; the host's hrPull lane is the second copy.
-        let err = null;
+        let err = null; let ack = null;
         if (body.role !== 'host' && room.hostRun) {
           hrEnqueue(room, seat, body);
           err = null;
+        } else if (body.role === 'host') {
+          err = hostDispatch(room, body);
         } else {
-          err = body.role === 'host' ? hostDispatch(room, body) : playerAction(room, player, body);
+          // Round 91: discrete player commands go through the ack
+          // wrapper — a rejection's verdict rides this error JSON,
+          // and every later view for the seat carries it as
+          // view.ack (see playerActionAck in the engine).
+          const ar = playerActionAck(room, player, body);
+          err = ar.err; ack = ar.ack;
         }
-        if (err) { await saveRoom(env, room); pokeRoom(env, code, ctx); return fail(err); }
+        if (err) { await saveRoom(env, room); pokeRoom(env, code, ctx); return ack ? json({ ok: false, error: err, ack }) : fail(err); }
         advance(room);
         await saveRoom(env, room);
         // Round 86: a host-run VIEW PUSH (host action hrPush) carries
