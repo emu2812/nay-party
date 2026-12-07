@@ -5901,7 +5901,7 @@ function moveEl(node, x, y, fam, vx, vy) {
     // not wall-clock now: rafLoop draws at rt, so an offset measured
     // against "now" is wrong by vx * delay and the render jumps by
     // exactly that error whenever the delay is engaged.
-    var rtN = serverNow() - (e.bal ? Math.min(S._rDelayCur || 0, 25) : (ownMover(node.id) ? OWN_DELAY_MS : (S._rDelayCur || 0))); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix); Round 52: measure the gap on the same clock the render uses for this mover (ballistic cap included) or the offset is wrong by the delay difference; Round 60: own movers measure at their own near-zero delay for the same reason
+    var rtN = serverNow() - (e.bal ? Math.min(S._rDelayCur || 0, 25) : (ownMover(node.id) ? OWN_DELAY_MS : (S._rDelayCur || 0))); // _rDelayCur is in ms, like serverNow() — dividing by 1000 made the render delay a no-op (Round 32 fix); Round 52: measure the gap on the same clock the render uses for this mover (ballistic cap included) or the offset is wrong by the delay difference; Round 60: own movers measure at their own near-zero delay for the same reason; Round 97: non-own movers in host-page modes measure at the one-tick delay rafLoop now renders them at (S._rDelayCur is snapped to it there)
     // Round 35: measure the gap against the new segment EVALUATED
     // at the render instant — interpolate inside the window,
     // extrapolate only past the newest anchor. The old formula
@@ -6165,7 +6165,27 @@ function rafLoop(ts) {
     // moved 239/240 frames). Local delay is the floor, snapped not
     // glided: the glide's 2 ms/frame would leave ~1.4 s of stepping
     // at every match start.
-    if (S.localActive) rDelayT = 75;
+    // Round 97: in host-page modes (local play + host-run) the
+    // delay is EXACTLY one physics tick (62.5 ms), superseding
+    // the Round 52/57 75 ms floor for these modes. The mirror's
+    // anchors are metronomic (one per tick, stamped by buildView
+    // the moment the tick lands), so a one-tick delay puts the
+    // render instant inside the newest anchor window essentially
+    // every frame: every non-own mover is drawn by TRUE
+    // INTERPOLATION between the last two physics states — never
+    // by extrapolation past the newest state, which was the
+    // stall-surge source at 75 ms (rt kept slipping past atS
+    // whenever a tick's work bunched). The local seats' own
+    // movers keep their near-zero extrapolated path — measured
+    // better for a mover whose input is on this machine (see the
+    // rt computation below). The authoritative sim stays at its
+    // protected 16 Hz: a naive 60 Hz retime was measured to break
+    // the discrimination battery (tank dx 8.02 vs 5.330 protected,
+    // bomb fuse 800 ms vs 3000, stickman air 500 ms vs 2000 —
+    // proof in ROUND97_NOTES), so the Bloop gap is closed on the
+    // render side instead: Bloop draws a 60 Hz sim with ~0 delay;
+    // we draw a 16 Hz sim exactly one tick behind truth, smoothly.
+    if (S.localActive) rDelayT = TICK_MS_CLIENT;
     // Round 35 note: local play keeps this same gap-driven delay
     // (its history is empty, so the delay is 0 and movers render at
     // the newest anchor). A fixed one-tick local delay was tried
@@ -6180,6 +6200,20 @@ function rafLoop(ts) {
     if (S._rDelayCur === undefined || S.localActive) S._rDelayCur = rDelayT;
     else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
     else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
+    // Round 97: the one-tick interpolation delay above applies
+    // to every mover EXCEPT the local seats' own movers. Measured
+    // reason (probe97, weak profile, dua-may-bay): routing the
+    // own plane through the 62.5 ms interpolation made its sync
+    // deviation WORSE (median 0.166 -> 0.374u, max 0.65 -> 1.67u)
+    // while the bots improved (0.40-0.43 -> 0.30-0.38u median).
+    // This engine's velocities are piecewise-constant between
+    // ticks, so extrapolating the newest anchor at OWN_DELAY_MS
+    // is exact between ticks for a mover whose input sits on
+    // THIS machine — it is the local analogue of Bloop drawing
+    // its in-process sim with no buffer at all. Everyone else
+    // (bots, remote humans on this stage) takes the one-tick
+    // true interpolation: no extrapolation past the newest state,
+    // no stall-surge at velocity changes.
     var rt = nowS - (e.bal ? Math.min(S._rDelayCur, 25) : (ownMover(id) ? OWN_DELAY_MS : S._rDelayCur)); // ms clock minus ms delay (the old /1000 silently zeroed the jitter buffer — Round 32); Round 52: ballistic movers cap the delay at 25 ms (see the floor note above); Round 60: own movers render at OWN_DELAY_MS (see ownMover)
     var gx, gy;
     if (e.atS == null || e.atP == null || e.atS <= e.atP || rt >= e.atS) {
@@ -6731,7 +6765,15 @@ function tick() {
     if (rem <= 3000 && rem > 0) { var s2 = Math.ceil(rem / 1000); if (s2 !== S.lastTickSec) { S.lastTickSec = s2; beep(1150, 0.045, 'square', 0.09); } }
     else if (rem > 3000) S.lastTickSec = -1;
   }
-  patchPositions(v);
+  // Round 97: in host-page modes localApply() already patches the
+  // newest view on every tick (and on every pad, see sendLocalPad);
+  // this 150 ms timer's patch re-ran the whole per-game sync
+  // (syncDyn registry scans, laser/bomb sync, dozens of getElementById
+  // lookups) against the SAME view — measured at ~30% of all
+  // patchPositions calls in local play (293 calls in 13 s vs 207
+  // applies) for zero new information. Server-run pages keep it:
+  // their views also land here between pushes.
+  if (!S.localActive) patchPositions(v);
   var rows = document.querySelectorAll('.rev');
   for (var ri = 0; ri < rows.length; ri++) {
     if (!rows[ri].classList.contains('shown') && t >= +rows[ri].getAttribute('data-reveal')) {
@@ -8305,6 +8347,7 @@ function sendPad() {
     if (S.localActive && L.room) {
       var EP = window.__NP_ENGINE;
       for (var hp = 0; hp < L.room.players.length; hp++) { var hpl = L.room.players[hp]; if (hpl.seat === hseat) { try { EP.playerAction(L.room, hpl, { action: 'pad', pad: S.padState }); } catch (e) {} break; } }
+      if (L.room.phase === 'playing') localApply(); // Round 97: publish the onset nudge now, not at the next tick (see sendLocalPad)
       return;
     }
     if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: hseat, pad: S.padState })); padHttpDrop('L' + hseat); return; } catch (e) {} }
@@ -8656,6 +8699,16 @@ function sendLocalPad(seat) {
   if (S.localActive && L.room) {
     var E = window.__NP_ENGINE;
     for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'pad', pad: st.pad }); } catch (e) {} break; } }
+    // Round 97: a pad landing mid-tick can move the sim NOW (the
+    // engine's onset nudge applies a fraction of a step at once),
+    // but until now nothing published that state until the next
+    // tick's apply — the press answered up to a full tick late on
+    // screen even though the engine had already moved. Publish
+    // immediately: the fresh anchor lands in this frame's render,
+    // and the interpolation window simply starts from it. Cost is
+    // one buildView per key event (human rate, and key auto-repeat
+    // is still two orders below the tick rate).
+    if (L.room.phase === 'playing') localApply();
     return;
   }
   if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: seat, pad: st.pad })); padHttpDrop('L' + seat); return; } catch (e) {} }
