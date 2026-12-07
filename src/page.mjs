@@ -2272,6 +2272,7 @@ function localMirror() {
 }
 function localApply() {
   var E = window.__NP_ENGINE; if (!E || !L.room) return;
+  L._applyAt = Date.now(); // Round 99: shared apply clock — every publish path stamps it, the play-phase publishers respect it
   var v = E.buildView(L.room, 'host', null);
   // NOTE: S.sig must NOT be cleared here. Clearing it defeats
   // render()'s signature gate and rebuilds the entire app DOM on
@@ -2335,7 +2336,20 @@ function localTick() {
     var lg = L.room.game;
     var akey = L.room.phase + '|' + (lg ? lg.id + '|' + lg.phase : '')
       + (L.room.phase === 'playing' ? '' : '|' + Math.floor(Date.now() / 1000));
-    if (stepped > 0 || akey !== L._applyKey) { L._applyKey = akey; localApply(); }
+    // Round 99: decouple the VIEW-apply rate from the SIM rate. Round
+    // 98's 60 Hz sim made stepped>0 true on every frame, so the full
+    // buildView+render+patchPositions pipeline ran 60x/s instead of
+    // the 16x/s the render interpolation was designed around — on a
+    // modest CPU (or a 144 Hz frame budget) that multiplier, not the
+    // steppers, is what collapsed the frame rate (probe99 A/B +
+    // in-page intervention, ROUND99_NOTES.md). During play, applies
+    // are capped at one per 50 ms — the interpolation anchors bridge
+    // exactly as they did at 16 Hz — while phase changes (akey) and
+    // the countdown stay instant, and discrete actions keep their own
+    // immediate localApply through localDispatch.
+    var keyChanged = akey !== L._applyKey;
+    var inCountdown = !!(lg && lg.phase === 'countdown');
+    if (keyChanged || (stepped > 0 && (inCountdown || Date.now() - (L._applyAt || 0) >= 50))) { L._applyKey = akey; localApply(); }
   } catch (e) { localAbort(); return; }
   // The local engine ticking proves this page is alive. Server contact
   // is gated off while local (poll/tick/pump, Round 22), so without
@@ -8347,7 +8361,7 @@ function sendPad() {
     if (S.localActive && L.room) {
       var EP = window.__NP_ENGINE;
       for (var hp = 0; hp < L.room.players.length; hp++) { var hpl = L.room.players[hp]; if (hpl.seat === hseat) { try { EP.playerAction(L.room, hpl, { action: 'pad', pad: S.padState }); } catch (e) {} break; } }
-      if (L.room.phase === 'playing') localApply(); // Round 97: publish the onset nudge now, not at the next tick (see sendLocalPad)
+      if (L.room.phase === 'playing' && Date.now() - (L._applyAt || 0) >= 50) localApply(); // Round 97: publish the onset nudge now — Round 99: on the shared 50 ms apply clock, so held-key auto-repeat cannot out-publish the cap (the engine action above is already applied either way)
       return;
     }
     if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: hseat, pad: S.padState })); padHttpDrop('L' + hseat); return; } catch (e) {} }
@@ -8708,7 +8722,12 @@ function sendLocalPad(seat) {
     // and the interpolation window simply starts from it. Cost is
     // one buildView per key event (human rate, and key auto-repeat
     // is still two orders below the tick rate).
-    if (L.room.phase === 'playing') localApply();
+    // Round 99: the publish respects the shared 50 ms apply clock —
+    // at the 60 Hz sim rate a held key's auto-repeat (~30/s) would
+    // otherwise re-drive the full view pipeline between capped
+    // applies; the playerAction above has already landed the nudge
+    // in the mirror, and the next capped apply publishes it.
+    if (L.room.phase === 'playing' && Date.now() - (L._applyAt || 0) >= 50) localApply();
     return;
   }
   if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'pad', forSeat: seat, pad: st.pad })); padHttpDrop('L' + seat); return; } catch (e) {} }
