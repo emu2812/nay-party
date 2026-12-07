@@ -232,22 +232,32 @@ function beginRound(room) {
       let choice;
       if (Math.random() < B.quizCorrect) choice = g.current.correct;
       else { const wrong = [0, 1, 2, 3].filter((i) => i !== g.current.correct); choice = pick(wrong); }
-      g.botPlan[p.seat] = { choice, at: t + botDelay(p.difficulty, B.quizDelay) };
+      // Round 100 FORCE: bot answer timing = Bloop cuatoan think
+      // ramp (thinkStart 3.2s -> thinkEnd 1.8s across the match,
+      // thinkFinale 0.45s on the last question) replacing our
+      // per-tier quizDelay ranges; +-15% jitter is ours (their
+      // values are point values — lockstep answers would read as
+      // one bot). Correctness stays per-tier (their correctness
+      // model is not extractable).
+      const frac = g.totalRounds > 1 ? (g.round - 1) / (g.totalRounds - 1) : 0;
+      const thinkMs = g.round >= g.totalRounds ? 450 : Math.round(3200 + (1800 - 3200) * frac);
+      g.botPlan[p.seat] = { choice, at: t + Math.round(thinkMs * rand(0.85, 1.15)) };
     });
   } else if (g.id === 'day-ra') {
     g.phase = 'arena';
     g.arenaVariant = layoutPick(room, 'day-ra', 6);
-    g.arenaR = (g.arenaVariant === 1 || g.arenaVariant === 5) ? ARENA_R0 - 2.5 : (g.arenaVariant === 4 ? ARENA_R0 - 1.5 : ARENA_R0); // Round 47: variant 4 'Chảo lửa' — mid-size ring, thin centre pillar, fast shrink
+    g.arenaR = (g.arenaVariant === 1 || g.arenaVariant === 5) ? SUMO_R0 - 2.5 : (g.arenaVariant === 4 ? SUMO_R0 - 1.5 : SUMO_R0); // Round 100 FORCE: base radius ARENA_R0 -> SUMO_R0 (see engine1). Round 47: variant 4 'Chảo lửa' — mid-size ring, thin centre pillar, fast shrink
     g.shrinkEvery = g.arenaVariant === 5 ? 60 : (g.arenaVariant === 1 || g.arenaVariant === 4 ? 75 : 98); // Round 98: 16/20/26 ticks at 62.5ms x3.75 (26 -> 97.5, rounded to 98: shrink interval 1633ms vs 1625, +0.5%) // Round 49: variant 5 'Bão lửa' — small ring, thin pillar, fastest shrink // Round 43: ring closes ~25% faster (was 24/32)
     g.pillar = g.arenaVariant === 2 ? 2.3 : (g.arenaVariant === 3 ? 3.2 : ((g.arenaVariant === 4 || g.arenaVariant === 5) ? 1.8 : 0));
-    g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + ARENA_MS;
+    g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + SUMO_ROUND_MS; // Round 100 FORCE: per-round 22s (was one ARENA_MS match clock)
+    if (!g.roundWins) { g.roundWins = {}; room.players.forEach((p) => { g.roundWins[p.seat] = 0; }); }
     g.blobs = {}; g.elimOrder = []; g.botIntent = {}; g.dashCd = {}; g.shoveCd = {}; preservePads(room);
     room.players.forEach((p, i) => {
       const ang = (i / Math.max(1, room.players.length)) * Math.PI * 2;
       g.blobs[p.seat] = {
-        x: Math.round(Math.cos(ang) * ARENA_R0 * 0.55 * (4 / 3) * 100) / 100,
-        y: Math.round(Math.sin(ang) * ARENA_R0 * 0.55 * (3 / 4) * 100) / 100,
-        lives: ARENA_LIVES, alive: true,
+        x: Math.round(Math.cos(ang) * SUMO_R0 * 0.55 * (4 / 3) * 100) / 100,
+        y: Math.round(Math.sin(ang) * SUMO_R0 * 0.55 * (3 / 4) * 100) / 100,
+        lives: 1, alive: true, // Round 100 FORCE: one fall loses the round (sumo has no lives; ARENA_LIVES no longer applies to day-ra). Spawn ring follows the forced ring radius.
       };
       g.dashCd[p.seat] = 0; g.shoveCd[p.seat] = 0;
     });
@@ -381,7 +391,8 @@ function beginRound(room) {
     g.layout = layoutPick(room, 'nguoi-que', FIGHT_LAYOUTS.length);
     g.plats = FIGHT_LAYOUTS[g.layout];
     g.phase = 'fight';
-    g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FIGHT_MS;
+    g.tickCount = 0; g.nextTickAt = t + TICK_MS; g.endsAt = t + FIGHT_ROUND_MS; // Round 100 FORCE: per-round 30s (was one FIGHT_MS match clock)
+    if (!g.roundWins) { g.roundWins = {}; room.players.forEach((p) => { g.roundWins[p.seat] = 0; }); }
     g.blobs = {}; g.elimOrder = []; g.elimTick = {}; g.botIntent = {}; preservePads(room); g.invuln = {};
     g.vel = {}; g.dmg = {}; g.face = {}; g.jumps = {}; g.atkCd = {}; g.hitT = {}; g.atkT = {}; g.dashT = {}; g.dashDir = {};
     g.dashCd = {}; g.hvyCd = {}; g.hvyT = {};
@@ -389,7 +400,7 @@ function beginRound(room) {
     g.wpnEvery = [WPN_SPAWN_TICKS, 110, 84][g.layout || 0] || WPN_SPAWN_TICKS;
     room.players.forEach((p, i) => {
       const sx = FIGHT_SPAWN_X[i % FIGHT_SPAWN_X.length];
-      g.blobs[p.seat] = { x: sx, y: (g.plats || FIGHT_PLATFORMS)[0].y - PLAT_HH, vx: 0, vy: 0, ground: true, lives: FIGHT_LIVES, alive: true };
+      g.blobs[p.seat] = { x: sx, y: (g.plats || FIGHT_PLATFORMS)[0].y - PLAT_HH, vx: 0, vy: 0, ground: true, lives: 1, alive: true }; // Round 100 FORCE: one ring-out loses the round (damloan rounds replace FIGHT_LIVES)
       g.dmg[p.seat] = 0; g.face[p.seat] = sx < 0 ? 1 : -1; g.jumps[p.seat] = 0;
       g.atkCd[p.seat] = 0; g.hitT[p.seat] = 0; g.atkT[p.seat] = 0; g.dashT[p.seat] = 0; g.dashDir[p.seat] = 1;
       g.dashCd[p.seat] = 0; g.hvyCd[p.seat] = 0; g.hvyT[p.seat] = 0;
@@ -653,8 +664,27 @@ const PRESS_TTL_TICKS = 75, PRESS_QUEUE_CAP = 8; // Round 98: 20 ticks at 62.5ms
 function bufHit(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; return !!(pb && pb[bit] && pb[bit].length > 0); }
 function bufTake(g, seat, bit) { const pb = g.pressBuf && g.pressBuf[seat]; if (pb && pb[bit] && pb[bit].length) { pb[bit].shift(); if (!pb[bit].length) delete pb[bit]; } }
 function bufPush(pb, bit) { const q = pb[bit] || (pb[bit] = []); q.push(PRESS_TTL_TICKS); if (q.length > PRESS_QUEUE_CAP) q.shift(); }
-function advance(room) {
+// Round 100 (P2): per-call substep budget — Bloop's MAXDT clamp
+// (forensics §3.2: a hitching frame runs at most ~3 steps and
+// DROPS the rest; no spiral of death, ever), adapted to our three
+// drivers. The tick steppers' catch-up loops used to run up to 30
+// substeps (500 ms of sim) in one call, so any busy frame was
+// followed by an 18–22 ms catch-up spike (measured Round 99). A
+// caller may now pass a budget: the host page passes 6 while its
+// frame driver is healthy (see localTick), so a hitch becomes a
+// brief slow-motion beat — the steppers' existing resync line
+// drops the deeper backlog — instead of a spike. Callers that owe
+// more by design (the DO alarm at 62.5 ms cadence, state reads in
+// 125 ms quanta, the page's own starved-driver regime) pass
+// nothing and keep the full 30: a flat 3-step cap would run those
+// rooms at a fraction of game speed, which the Round 100
+// parameter table already proved arithmetically. Module-level
+// because advance() is fully synchronous — no interleaving, and
+// no new field ever rides the serialized room.
+let subCapNow = 30;
+function advance(room, budget) {
   playlistAutoStart(room);
+  subCapNow = budget || 30;
   let guard = 0, stepped = 0;
   while (guard++ < 40) { padEdgeApply(room); if (!step(room)) break; stepped++; padEdgeConsume(room); }
   return stepped;
@@ -775,7 +805,17 @@ function resolveQuiz(room, t) {
 function stepArena(room, t) {
   const g = room.game;
   if (g.phase !== 'arena') return false;
-  if (t >= g.endsAt) { finishArena(room); return true; }
+  if (t >= g.endsAt) {
+    // Round 100 FORCE (sumo format): the 22s round cap — the round
+    // goes to the standing blob closest to the centre.
+    let winSeat = null, winD = 1e9;
+    room.players.forEach((p) => {
+      const b = g.blobs[p.seat];
+      if (b && b.alive && !b.out) { const d = ellipseDist(b, g.arenaR); if (d < winD) { winD = d; winSeat = p.seat; } }
+    });
+    arenaRoundEnd(room, winSeat);
+    return true;
+  }
   if (t >= g.nextTickAt) {
     // Catch-up: a caller arriving k>=2 ticks late simulates up to 4
     // of the missed ticks in this call instead of dropping all but
@@ -783,7 +823,7 @@ function stepArena(room, t) {
     // sleep can never spiral. Behind by <=1 the loop runs exactly
     // once — bit-identical to the old 1-tick-per-call semantics.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'arena') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'arena') {
       simulateTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -796,9 +836,8 @@ function stepArena(room, t) {
 }
 function botBrain(room, p) {
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; // Round 98: 8/16/24 ticks x3.75 (same 0.5s/1s/1.5s cadence)
-  const prev = g.botIntent[p.seat];
-  if (prev && (g.tickCount + p.seat) % every !== 0) return { x: prev.x, y: prev.y, shove: false };
+  // Round 100: no internal cadence gate — botDecide (the SKILL
+  // pipeline) owns think/react timing; this brain always plans fresh.
   const me = g.blobs[p.seat];
   let tx = 0, ty = 0, shove = false;
   const dC = Math.hypot(me.x, me.y);
@@ -874,7 +913,7 @@ function simulateTick(room) {
       mv.shove = !!pad.a;
       mv.dash = (!!pad.b && !(g.padPrev[p.seat] || {}).b) || bufHit(g, p.seat, 'b');
     } else {
-      const intent = botBrain(room, p);
+      const intent = botDecide(room, p, () => botBrain(room, p));
       mv.x = intent.x; mv.y = intent.y; mv.shove = intent.shove;
     }
     moves[p.seat] = mv;
@@ -986,7 +1025,38 @@ function simulateTick(room) {
   room.players.forEach((p) => { if (p.type === 'human') snap[p.seat] = Object.assign({}, g.pad[p.seat] || {}); });
   g.padPrev = snap;
   const aliveCount = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive).length;
-  if (aliveCount <= 1) finishArena(room);
+  if (aliveCount <= 1) {
+    // Round 100 FORCE (sumo format): a round ends when one blob
+    // remains; the match itself ends in arenaRoundEnd when a
+    // player reaches SUMO_TARGET round-wins.
+    const winner = room.players.find((p) => g.blobs[p.seat] && g.blobs[p.seat].alive);
+    arenaRoundEnd(room, winner ? winner.seat : null);
+  }
+}
+// Round 100 FORCE — Bloop sumo match format {round:22, target:5}:
+// rounds of SUMO_ROUND_MS, one fall eliminates for the round, first
+// to SUMO_TARGET round-wins takes the match. A round that reaches
+// the 22s cap with several blobs standing goes to the blob closest
+// to the centre (our tiebreak — the dossier does not extract
+// theirs); every round therefore produces a winner or a named
+// draw only when nobody is left standing, so a match always
+// terminates within 2*TARGET-1 rounds.
+function arenaRoundEnd(room, winnerSeat) {
+  const g = room.game;
+  if (!g.roundWins) { g.roundWins = {}; room.players.forEach((p) => { g.roundWins[p.seat] = 0; }); }
+  if (winnerSeat) g.roundWins[winnerSeat] = (g.roundWins[winnerSeat] || 0) + 1;
+  g.lastRound = { round: g.round, entries: room.players.map((p) => ({ seat: p.seat, points: 0, wins: g.roundWins[p.seat] || 0, winner: p.seat === winnerSeat })) };
+  if (winnerSeat && g.roundWins[winnerSeat] >= SUMO_TARGET) { finishSumo(room); return; }
+  g.round += 1;
+  setupCountdown(room);
+}
+function finishSumo(room) {
+  const g = room.game;
+  const ranking = room.players.slice().sort((a, b) => ((g.roundWins[b.seat] || 0) - (g.roundWins[a.seat] || 0)) || (a.seat - b.seat));
+  const entries = ranking.map((p, i) => ({ seat: p.seat, points: placementAt(i), wins: g.roundWins[p.seat] || 0, alive: true }));
+  entries.forEach((e) => { g.points[e.seat] = (g.points[e.seat] || 0) + e.points; });
+  g.lastRound = { round: g.round, entries };
+  endGame(room);
 }
 function finishArena(room) {
   const g = room.game;
@@ -1017,7 +1087,7 @@ function stepDodge(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'dodge') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'dodge') {
       simulateDodgeTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1035,9 +1105,7 @@ function botBrainDodge(room, p) {
   // (kho re-reads every 8 ticks — inside the 12-tick telegraph; de
   // every 24 — often too late, as an easy bot should be).
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; // Round 98: 8/16/24 x3.75
-  const prev = g.botIntent[p.seat];
-  if (prev && (g.tickCount + p.seat) % every !== 0) return { x: prev.x, y: prev.y, jump: false };
+  // Round 100: no internal cadence gate — botDecide owns the timing.
   const me = g.blobs[p.seat];
   if (!me) return { x: 0, y: 0, jump: false };
   let mx = 0, my = 0, jump = false;
@@ -1112,7 +1180,7 @@ function simulateDodgeTick(room) {
       // press a few ticks before landing is honoured.
       mv.jump = !!pad.a || bufHit(g, p.seat, 'a');
     } else {
-      const intent = botBrainDodge(room, p);
+      const intent = botDecide(room, p, () => botBrainDodge(room, p));
       mv.x = intent.x; mv.y = intent.y; mv.jump = !!intent.jump;
     }
     moves[p.seat] = mv;
@@ -1278,7 +1346,7 @@ function collectMoves(room, brain) {
       mv.burst = !!pad.a && !(g.padPrev[p.seat] || {}).a;
       mv.dash = (!!pad.b && !(g.padPrev[p.seat] || {}).b) || bufHit(g, p.seat, 'b');
     } else {
-      const intent = brain(room, p);
+      const intent = botDecide(room, p, () => brain(room, p)); // Round 100: every brain runs through the SKILL pipeline
       mv.x = intent.x; mv.y = intent.y; mv.shove = !!intent.shove;
       mv.dash = !!intent.dash; mv.burst = !!intent.burst;
     }
@@ -1433,11 +1501,103 @@ function rowWindowMs(room) {
   const g = room.game;
   return g.distance >= ROW_COURSE * 0.8 ? Math.round(ROW_WINDOW_MS * 1.35) : ROW_WINDOW_MS;
 }
-function brainCadence(p) { return p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; } // Round 98: 8/16/24 ticks x3.75 (same 0.5s/1s/1.5s)
-function cachedIntent(room, p) {
+// Round 100 FORCE — the bot decision layer, rebuilt to Bloop's
+// SKILL architecture (user order 2026-12-07 23:18; values from
+// BLOOP_GAME_CONFIGS.md module 207 + BLOOP_FORENSICS.md §3.5):
+//   think: every bot re-plans at most every 50 ms (3 ticks);
+//   react: a NEW plan does not execute at once — it matures after
+//     the tier's stimulus->action delay (0.32 / 0.16 / 0.05 s,
+//     tick-quantised to 20 / 10 / 3 ticks);
+//   aim:   at execution the plan's direction is perturbed by a
+//     random angle within +-aim radians (0.35 / 0.15 / 0.04),
+//     re-quantised to the 8-way grid our intents use;
+//   slip:  at execution, with probability slip (0.25 / 0.08 / 0)
+//     the plan drops to neutral for that cycle;
+//   look:  prediction horizons scale by look (0.35 / 0.7 / 1.1) —
+//     wired where a brain leads a moving target (soccer).
+// The brains stay our own planners; botDecide wraps every brain
+// call so the pipeline is uniform across games. This REPLACES the
+// old per-tier decision cadence (30/60/90 ticks): the R100
+// parameter experiment proved the cadence knob alone could not
+// carry their react values (soccer 0/6 finishes, 0 goals); with
+// the error channels present, their exact tier values run here,
+// gated by the bot-vs-bot acceptance battery.
+const SKILL = {
+  de:  { reactTicks: 20, aim: 0.35, slip: 0.25, look: 0.35 },
+  vua: { reactTicks: 10, aim: 0.15, slip: 0.08, look: 0.7 },
+  kho: { reactTicks: 3,  aim: 0.04, slip: 0,    look: 1.1 },
+};
+function skillOf(p) { return SKILL[p.difficulty] || SKILL.vua; }
+function intentChanged(a, b) {
+  if (!a || !b) return true;
+  for (const k in b) if (a[k] !== b[k]) return true;
+  for (const k in a) if (!(k in b)) return true;
+  return false;
+}
+function neutralOf(intent) {
+  const o = {};
+  for (const k in intent) { const v = intent[k]; o[k] = typeof v === 'number' ? 0 : (typeof v === 'boolean' ? false : v); }
+  return o;
+}
+function aimPerturb(intent, aim) {
+  if (!aim || typeof intent.x !== 'number' || typeof intent.y !== 'number' || (intent.x === 0 && intent.y === 0)) return intent;
+  const th = (Math.random() * 2 - 1) * aim;
+  const cos = Math.cos(th), sin = Math.sin(th);
+  const nx = intent.x * cos - intent.y * sin, ny = intent.x * sin + intent.y * cos;
+  const o = Object.assign({}, intent);
+  if (Number.isInteger(intent.x) && Number.isInteger(intent.y)) {
+    o.x = Math.abs(nx) > 0.4 ? Math.sign(nx) : 0;
+    o.y = Math.abs(ny) > 0.4 ? Math.sign(ny) : 0;
+  } else { o.x = nx; o.y = ny; }
+  return o;
+}
+// One-shot edge fields: flags whose consumer TOGGLES on every
+// read (the frog gulp swallows when empty, spits when full — a
+// persisted gulp read as a level flickers the passenger in and
+// out every tick, measured in r100-frog-diag2). In Bloop's model
+// bot outputs are pad MESSAGES — edges fire once. Here: an edge
+// field is present in the returned intent only on the FIRST tick
+// after its plan matures; later returns of the same plan carry it
+// cleared. The other edge flags (kick, atk, shove, dash, burst)
+// are NOT in this set: their consumers are cooldown-gated
+// (kickCd / atkCd / shoveCd / dashCd / fireCd all exceed the
+// plan-persistence window), so a held flag cannot double-fire.
+const EDGE_ONCE = { gulp: 1 };
+function botDecide(room, p, freshFn) {
   const g = room.game;
-  const prev = g.botIntent[p.seat];
-  if (prev && (g.tickCount + p.seat) % brainCadence(p) !== 0) return { x: prev.x, y: prev.y, shove: false, dash: false, burst: false };
+  if (!g.botPipe) g.botPipe = {};
+  let st = g.botPipe[p.seat];
+  if (!st || st.round !== g.round) st = g.botPipe[p.seat] = { round: g.round, active: null, pending: null, at: 0, edgeLive: false };
+  const sk = skillOf(p);
+  if (st.pending && g.tickCount >= st.at) {
+    let act = st.pending; st.pending = null;
+    if (sk.slip > 0 && Math.random() < sk.slip) act = neutralOf(act);
+    else act = aimPerturb(act, sk.aim);
+    st.active = act;
+    st.edgeLive = true;
+  }
+  if ((g.tickCount + p.seat) % 3 === 0) { // the 50 ms think loop, seat-phased
+    const fresh = freshFn();
+    if (fresh && intentChanged(fresh, st.pending || st.active)) {
+      if (!st.pending) st.at = g.tickCount + sk.reactTicks;
+      st.pending = Object.assign({}, fresh);
+    }
+    if (!st.active) st.active = neutralOf(st.pending || fresh || { x: 0, y: 0 });
+  }
+  if (!st.active) return { x: 0, y: 0 };
+  if (st.edgeLive) { st.edgeLive = false; return st.active; }
+  let hasEdge = false;
+  for (const k in EDGE_ONCE) if (st.active[k]) { hasEdge = true; break; }
+  if (!hasEdge) return st.active;
+  const out = Object.assign({}, st.active);
+  for (const k in EDGE_ONCE) if (out[k]) out[k] = false;
+  return out;
+}
+function brainCadence(p) { return p.difficulty === 'kho' ? 30 : p.difficulty === 'vua' ? 60 : 90; } // Round 98: 8/16/24 ticks x3.75 (same 0.5s/1s/1.5s). Round 100: superseded by the SKILL pipeline above (botDecide) — no brain gates on it any more; kept for the record.
+function cachedIntent(room, p) {
+  // Round 100: the cadence cache is gone — botDecide owns the
+  // think/react timing now, so a brain reached through it always
+  // computes its fresh plan. Returning null forces exactly that.
   return null;
 }
 function nearestFoe(room, p) {
@@ -1527,11 +1687,14 @@ function botBrainSteal(room, p) {
 function stepSteal(room, t) {
   const g = room.game;
   if (g.phase !== 'steal') return false;
+  // Round 100 FORCE: Bloop tromqua target:5 — the first player to
+  // bank 5 stars ends the match immediately.
+  if (room.players.some((p) => (g.banked[p.seat] || 0) >= STEAL_TARGET)) { finishByValue(room, g.banked, 'banked'); return true; }
   if (t >= g.endsAt) { finishByValue(room, g.banked, 'banked'); return true; }
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'steal') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'steal') {
       simulateStealTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1644,7 +1807,7 @@ function stepCrown(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'crown') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'crown') {
       simulateCrownTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -1762,7 +1925,7 @@ function stepShared(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'shared') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'shared') {
       simulateSharedTick(room);
       if (room.game !== g) return true; // hearts ran out mid-tick
       g.nextTickAt += TICK_MS;
@@ -1786,7 +1949,7 @@ function simulateSharedTick(room) {
       ix = (pad.r ? 1 : 0) - (pad.l ? 1 : 0);
       iy = (pad.d ? 1 : 0) - (pad.u ? 1 : 0);
     } else {
-      const intent = botBrainShared(room, p);
+      const intent = botDecide(room, p, () => botBrainShared(room, p));
       ix = intent.x; iy = intent.y;
     }
     if (ix > 0 && g.owners.r === p.seat) mx += 1;
@@ -1983,11 +2146,14 @@ function botBrainBox(room, p) {
 function stepBox(room, t) {
   const g = room.game;
   if (g.phase !== 'box') return false;
+  // Round 100 FORCE: Bloop xephop goal:10 — the co-op completes
+  // the moment the 10th delivery lands, ahead of the round cap.
+  if ((g.deliveries || 0) >= BOX_GOAL) { finishBox(room); return true; }
   if (t >= g.endsAt) { finishBox(room); return true; }
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'box') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'box') {
       simulateBoxTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -2296,7 +2462,11 @@ function stepShells(room, opts) {
         if (q.seat === s.seat && !(opts.ricochet && (s.bounces || 0) >= 1)) continue;
         const tb = g.blobs[q.seat];
         if (tb && tb.alive && (g.invuln[q.seat] || 0) <= 0 && Math.hypot(tb.x - s.x, tb.y - s.y) <= SHELL_HIT_DIST) {
-          damageBlob(room, q.seat); dead = true; break;
+          damageBlob(room, q.seat); dead = true;
+          // Round 100 FORCE: Bloop tank target:5 counts hits
+          // inflicted per firer (see finishTankTarget).
+          if (g.id === 'xe-tank') { if (!g.tankKills) g.tankKills = {}; g.tankKills[s.seat] = (g.tankKills[s.seat] || 0) + 1; }
+          break;
         }
       }
     }
@@ -2346,7 +2516,7 @@ function stepTank(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'tank') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'tank') {
       simulateTankTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -2373,8 +2543,20 @@ function simulateTankTick(room) {
   stepShells(room, { walls: g.tankBlocks || TANK_BLOCKS, hitPlayers: true, ricochet: true });
   tickInvuln(room);
   snapshotPad(room);
+  // Round 100 FORCE: Bloop tank target:5 — first to 5 hits
+  // inflicted ends the match, ranked by hits then lives.
+  if (g.tankKills && room.players.some((p) => (g.tankKills[p.seat] || 0) >= TANK_TARGET)) { finishTankTarget(room); return; }
   const aliveCount = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive).length;
   if (aliveCount <= 1) finishArena(room);
+}
+function finishTankTarget(room) {
+  const g = room.game;
+  const ranking = room.players.slice().sort((a, b) => ((g.tankKills[b.seat] || 0) - (g.tankKills[a.seat] || 0))
+    || (((g.blobs[b.seat] || {}).lives || 0) - ((g.blobs[a.seat] || {}).lives || 0)) || (a.seat - b.seat));
+  const entries = ranking.map((p, i) => ({ seat: p.seat, points: placementAt(i), kills: g.tankKills[p.seat] || 0, lives: (g.blobs[p.seat] || {}).lives || 0, alive: g.blobs[p.seat] ? g.blobs[p.seat].alive : false }));
+  entries.forEach((e) => { g.points[e.seat] = (g.points[e.seat] || 0) + e.points; });
+  g.lastRound = { round: 1, entries };
+  endGame(room);
 }
 function shellPathBlocked(blocks, x1, y1, x2, y2) {
   for (let i = 1; i < 10; i++) {
@@ -2559,7 +2741,7 @@ function stepBomber(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'bomber') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'bomber') {
       simulateBomberTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -3522,9 +3704,7 @@ function flyGatePos(room, seat) {
 }
 function botBrainFly(room, p) {
   const g = room.game;
-  const every = p.difficulty === 'kho' ? 23 : p.difficulty === 'vua' ? 45 : 75; // Round 98: 6/12/20 ticks x3.75 (same 375/750/1250ms)
-  const prev = g.botIntent[p.seat];
-  if (prev && (g.tickCount + p.seat) % every !== 0) return prev;
+  // Round 100: no internal cadence gate — botDecide owns the timing.
   const me = g.blobs[p.seat];
   const gate = g.fly.gates[p.seat];
   let tx = gate.x - me.x, ty = gate.y - me.y;
@@ -3547,7 +3727,7 @@ function stepFly(room, t) {
   if (t >= g.endsAt) { finishFly(room); return true; }
   if (t < g.nextTickAt) return false;
   let nCU = 0;
-  while (nCU < 30 && t >= g.nextTickAt && g.phase === 'fly') {
+  while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'fly') {
     flyTick(room);
     if (room.game !== g) return true;
     g.nextTickAt += TICK_MS;
@@ -3588,7 +3768,7 @@ function flyTick(room) {
     if (p.type === 'human') {
       const pad = g.pad[p.seat] || {};
       moves[p.seat] = { x: (pad.r ? 1 : 0) - (pad.l ? 1 : 0), y: (pad.d ? 1 : 0) - (pad.u ? 1 : 0), boost: !!pad.a, brake: !!pad.b };
-    } else moves[p.seat] = botBrainFly(room, p);
+    } else moves[p.seat] = botDecide(room, p, () => botBrainFly(room, p));
   });
   room.players.forEach((p) => {
     const b = g.blobs[p.seat]; const mv = moves[p.seat];
@@ -4717,7 +4897,7 @@ function stepDefend(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'defend') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'defend') {
       simulateDefendTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -4961,11 +5141,24 @@ function platStep(e, solids, grav, maxFall) {
 function stepFight(room, t) {
   const g = room.game;
   if (g.phase !== 'fight') return false;
-  if (t >= g.endsAt) { finishFight(room); return true; }
+  if (t >= g.endsAt) {
+    // Round 100 FORCE (damloan format): the 30s round cap — the
+    // round goes to the least-damaged standing fighter.
+    let winSeat = null, winDmg = 1e9, winDealt = -1;
+    room.players.forEach((p) => {
+      const b = g.blobs[p.seat];
+      if (b && b.alive) {
+        const d = g.dmg[p.seat] || 0, dealt = g.dmgDealt[p.seat] || 0;
+        if (d < winDmg || (d === winDmg && dealt > winDealt)) { winDmg = d; winDealt = dealt; winSeat = p.seat; }
+      }
+    });
+    fightRoundEnd(room, winSeat);
+    return true;
+  }
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'fight') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'fight') {
       simulateFightTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -4995,7 +5188,7 @@ function fightIntent(room, p) {
       dash: (!!pad.b && !prev.b) || bufHit(g, p.seat, 'b'),
     };
   }
-  return botBrainFight(room, p);
+  return botDecide(room, p, () => botBrainFight(room, p));
 }
 // One melee swing from `seat`: the arc reaches FIGHT reach in the
 // facing direction and a full body height up/down, same test either
@@ -5221,7 +5414,27 @@ function simulateFightTick(room) {
   });
   snapshotPad(room);
   const aliveCount = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive).length;
-  if (aliveCount <= 1) finishFight(room);
+  if (aliveCount <= 1) {
+    // Round 100 FORCE (damloan format): the round ends; the match
+    // ends in fightRoundEnd after FIGHT_ROUNDS rounds.
+    const winner = room.players.find((p) => g.blobs[p.seat] && g.blobs[p.seat].alive);
+    fightRoundEnd(room, winner ? winner.seat : null);
+  }
+}
+// Round 100 FORCE — Bloop damloan match format {rounds:3,
+// roundTime:30}: three rounds of FIGHT_ROUND_MS, one ring-out
+// eliminates for the round, match ranked by round-wins (tiebreak:
+// total damage dealt across the match, then seat). A round that
+// reaches the 30s cap goes to the least-damaged standing fighter
+// (our tiebreak — the dossier does not extract theirs).
+function fightRoundEnd(room, winnerSeat) {
+  const g = room.game;
+  if (!g.roundWins) { g.roundWins = {}; room.players.forEach((p) => { g.roundWins[p.seat] = 0; }); }
+  if (winnerSeat) g.roundWins[winnerSeat] = (g.roundWins[winnerSeat] || 0) + 1;
+  g.lastRound = { round: g.round, entries: room.players.map((p) => ({ seat: p.seat, points: 0, wins: g.roundWins[p.seat] || 0, winner: p.seat === winnerSeat })) };
+  if (g.round >= FIGHT_ROUNDS) { finishFight(room); return; }
+  g.round += 1;
+  setupCountdown(room);
 }
 function botBrainFight(room, p) {
   const g = room.game;
@@ -5237,16 +5450,13 @@ function botBrainFight(room, p) {
     else if (Math.abs(me.x) > 12.7 && (g.dashCd[p.seat] || 0) <= 0) intent.dash = true;
     return intent;
   }
-  // Combat steering, re-decided on the usual per-difficulty cadence.
-  const cached = g.botIntent[p.seat];
-  let dir = cached && typeof cached.x === 'number' ? cached.x : 0;
-  if (!cached || (g.tickCount + p.seat) % brainCadence(p) === 0) {
-    const near = nearestFoe(room, p);
-    dir = near.foe ? (Math.abs(near.foe.x - me.x) > 0.3 ? Math.sign(near.foe.x - me.x) : 0) : 0;
-    // Never chase a foe off the edge: near the rim, hold inward.
-    if (Math.abs(me.x) > 10.4 && dir === Math.sign(me.x)) dir = -Math.sign(me.x);
-    g.botIntent[p.seat] = { x: dir, y: 0 };
-  }
+  // Combat steering. Round 100: the per-difficulty cadence cache
+  // is gone — botDecide owns think/react timing; steer fresh.
+  const nearS = nearestFoe(room, p);
+  let dir = nearS.foe ? (Math.abs(nearS.foe.x - me.x) > 0.3 ? Math.sign(nearS.foe.x - me.x) : 0) : 0;
+  // Never chase a foe off the edge: near the rim, hold inward.
+  if (Math.abs(me.x) > 10.4 && dir === Math.sign(me.x)) dir = -Math.sign(me.x);
+  g.botIntent[p.seat] = { x: dir, y: 0 };
   intent.x = dir;
   const nearW = nearestFoe(room, p);
   // Unarmed bots detour to a weapon pickup when no foe is on top of
@@ -5283,6 +5493,22 @@ function botBrainFight(room, p) {
 }
 function finishFight(room) {
   const g = room.game;
+  // Round 100 FORCE (damloan format): when the match ran its
+  // rounds, rank by round-wins (tiebreak: match damage dealt,
+  // then seat). The legacy single-match ranking stays as a
+  // fallback for any path that ends a fight without rounds.
+  if (g.roundWins) {
+    const ranking = room.players.slice().sort((a, b) => ((g.roundWins[b.seat] || 0) - (g.roundWins[a.seat] || 0))
+      || ((g.dmgDealt[b.seat] || 0) - (g.dmgDealt[a.seat] || 0)) || (a.seat - b.seat));
+    const entries = ranking.map((p, i) => ({
+      seat: p.seat, points: placementAt(i), wins: g.roundWins[p.seat] || 0,
+      dmg: g.dmg[p.seat] || 0, alive: g.blobs[p.seat] ? g.blobs[p.seat].alive : false,
+    }));
+    entries.forEach((e) => { g.points[e.seat] = (g.points[e.seat] || 0) + e.points; });
+    g.lastRound = { round: g.round, entries };
+    endGame(room);
+    return;
+  }
   const aliveRanked = room.players.filter((p) => g.blobs[p.seat] && g.blobs[p.seat].alive)
     .sort((a, b) => (g.blobs[b.seat].lives - g.blobs[a.seat].lives)
       || ((g.dmg[a.seat] || 0) - (g.dmg[b.seat] || 0)) || (a.seat - b.seat));
@@ -5319,7 +5545,7 @@ function stepTemple(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'temple') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'temple') {
       simulateTempleTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5343,7 +5569,7 @@ function templeIntent(room, p) {
       jump: !!pad.u || !!pad.a || !!pad.y || bufHit(g, p.seat, 'u') || bufHit(g, p.seat, 'a') || bufHit(g, p.seat, 'y'),
     };
   }
-  return botBrainTemple(room, p);
+  return botDecide(room, p, () => botBrainTemple(room, p));
 }
 const TEMP_CRATE_HW = 0.45, TEMP_CRATE_HH = 0.45;
 function crateOnButton(crate) {
@@ -5550,7 +5776,7 @@ function stepSoccer(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'soccer') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'soccer') {
       simulateSoccerTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5575,7 +5801,7 @@ function soccerIntent(room, p) {
       dash: (!!pad.b && !prev.b) || bufHit(g, p.seat, 'b'),
     };
   }
-  return botBrainSoccer(room, p);
+  return botDecide(room, p, () => botBrainSoccer(room, p));
 }
 function simulateSoccerTick(room) {
   const g = room.game;
@@ -5755,8 +5981,14 @@ function botBrainSoccer(room, p) {
   // |x| 15.3). Soccer bots now use the shared brainCadence like
   // every other game (kho 30 / vua 60 / de 90 ticks): with it, 6/6
   // sampled bot matches finish with sane scores (2-1).
-  const sc = g.botIntent[p.seat];
-  if (sc && (g.tickCount + p.seat) % brainCadence(p) !== 0) return sc;
+  // Round 100 SUPERSEDED: the cadence is replaced by the SKILL
+  // pipeline (botDecide: 50 ms think + react delay + aim/slip
+  // error channels, their exact tier values) — see the SKILL
+  // block. The retune's lesson is preserved in the acceptance
+  // battery: if a tier cannot terminate soccer under the new
+  // architecture it is recorded as a GAP, never shipped silently.
+  // Round 100: the cadence gate is gone — botDecide owns the
+  // timing, and the SKILL look factor scales the ball lead below.
   const ball = g.ball;
   const tm = soccerTeam(p.seat);
   const atk = tm === 'do' ? 1 : -1;
@@ -5774,7 +6006,7 @@ function botBrainSoccer(room, p) {
       const qb = g.blobs[q.seat];
       if (qb && Math.hypot(ball.x - qb.x, ball.y - qb.y) < Math.hypot(ball.x - me.x, ball.y - me.y)) closest = false;
     });
-    tx = closest ? ball.x + ball.vx * (p.difficulty === 'kho' ? 30 : 0) : ball.x * 0.45 - atk * 2; // Round 98: kho ball-lead 8 ticks -> 30 (same 0.5s)
+    tx = closest ? ball.x + ball.vx * Math.round(27.3 * skillOf(p).look) : ball.x * 0.45 - atk * 2; // Round 98: kho ball-lead 8 ticks -> 30 (same 0.5s). Round 100 FORCE: the lead is now look-scaled for every tier — lead ticks = 27.3 x SKILL.look (de 10, vua 19, kho 30 — the kho value is unchanged, the lower tiers gain their share of prediction instead of none).
   }
   if (Math.abs(tx - me.x) > 0.35) intent.x = Math.sign(tx - me.x);
   const dBall = Math.hypot(ball.x - me.x, ball.y - me.y);
@@ -5855,7 +6087,7 @@ function stepFrog(room, t) {
   if (t >= g.nextTickAt) {
     // Catch-up (see stepArena): up to 8 missed ticks, then resync.
     let nCU = 0;
-    while (nCU < 30 && t >= g.nextTickAt && g.phase === 'frog') {
+    while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'frog') {
       simulateFrogTick(room);
       if (room.game !== g) return true; // the tick ended the game
       g.nextTickAt += TICK_MS;
@@ -5882,7 +6114,7 @@ function frogIntent(room, p) {
       gulp: (!!pad.b && !prev.b) || (!!pad.x && !prev.x) || bufHit(g, p.seat, 'b') || bufHit(g, p.seat, 'x'),
     };
   }
-  return botBrainFrog(room, p);
+  return botDecide(room, p, () => botBrainFrog(room, p));
 }
 function crateStep(c, solids) {
   // platStep's axis-separated resolution with the crate's own 0.6 half extents.
@@ -6054,6 +6286,14 @@ function botBrainFrog(room, p) {
   const wp = route[idx];
   const dx = wp.x - f.x;
   const dy = (wp.y != null ? wp.y : f.y) - f.y;
+  // Round 100: the timed actions (gulp/spit) are EXECUTION-OBSERVED,
+  // not decision-assumed. Under the SKILL pipeline a decided gulp
+  // executes reactTicks later; the old brain advanced the route at
+  // decide time, so the gulp fired late at the wrong place and the
+  // route had already moved on (the carry never happened). The
+  // brain now re-issues the gulp while its conditions hold and
+  // advances the route only when the effect is visible in state.
+  if (wp.swallow && f.belly != null) { g.wpIdx[p.seat] = idx + 1; g.wpAt[p.seat] = 0; return intent; } // the swallow landed — take the carry route
   if (wp.swallow && f.belly == null) {
     // Park at the swallow point until a free teammate is in range to
     // gulp down; a 20s timeout keeps a lone bot from freezing the run.
@@ -6064,19 +6304,14 @@ function botBrainFrog(room, p) {
       const qf = g.frogs[q.seat];
       if (qf && qf.by == null && qf.belly == null && Math.hypot(qf.x - f.x, qf.y - f.y) <= 1.7) mateNear = true;
     });
-    if (mateNear && Math.abs(dx) < 1.2) {
-      intent.gulp = true;
-      g.wpIdx[p.seat] = idx + 1;
-      g.wpAt[p.seat] = 0;
-      return intent;
-    }
+    if (mateNear && Math.abs(dx) < 1.2) { intent.gulp = true; return intent; }
     if (g.tickCount - (g.wpAt[p.seat] || 0) > 320) { g.wpIdx[p.seat] = idx + 1; g.wpAt[p.seat] = 0; return intent; }
     if (Math.abs(dx) >= 0.45) intent.x = Math.sign(dx);
     return intent;
   }
+  if (wp.spit && f.belly == null && Math.abs(dx) < 0.6) { g.wpIdx[p.seat] = idx + 1; return intent; } // the spit landed — route on
   if (wp.spit && f.belly != null && f.ground && Math.abs(dx) < 0.6) {
     intent.gulp = true;
-    g.wpIdx[p.seat] = idx + 1;
     return intent;
   }
   if (Math.abs(dx) < 0.45 && (wp.y == null || Math.abs(dy) < 0.8)) { g.wpIdx[p.seat] = idx + 1; return intent; }
@@ -6086,8 +6321,14 @@ function botBrainFrog(room, p) {
     else {
       // Hazard probe: jump as the near edge of a spike strip comes
       // underfoot — a carrying bot leaves it later (0.5) because its
-      // boosted jump needs the latest safe takeoff.
-      const lead = f.belly != null ? 0.6 : 1.15;
+      // boosted jump needs the latest safe takeoff. Round 100: the
+      // SKILL pipeline executes the jump reactTicks AFTER this
+      // decision, so the decision lead grows by react x run speed —
+      // the EXECUTION point stays at the tuned base lead (a vua
+      // carry jump decided at 1.03 still takes off at 0.6). Without
+      // the compensation the reaction delay eats the whole lead
+      // and the carrier walks into the strip (r100-frog-diag2).
+      const lead = (f.belly != null ? 0.6 : 1.15) + skillOf(p).reactTicks * FROG_RUN;
       for (const sp of L.spikes) {
         const edge = intent.x > 0 ? sp.x : sp.x + sp.w;
         const dist = (edge - f.x) * intent.x;
@@ -6195,7 +6436,7 @@ function stepCannon(room, t) {
       // Edges still fire once: padPrev tracks the pad after the first
       // sub-tick, so the A fire / X flip cannot repeat inside the loop.
       let nCU = 0;
-      while (nCU < 30 && t >= g.nextTickAt && g.phase === 'aim') {
+      while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'aim') {
         const pad = g.pad[seat] || {};
         const prev = g.padPrev[seat] || {};
         if (pad.u) c.angle = Math.min(85, c.angle + 0.4666667); // Round 98: aim rate 1.75/tick x(16/60) (same 105 deg/s) // Round 44: faster aim
@@ -6226,7 +6467,7 @@ function stepCannon(room, t) {
     if (t >= g.nextTickAt) {
       // Catch-up (see stepArena): up to 8 missed ticks, then resync.
       let nCU = 0;
-      while (nCU < 30 && t >= g.nextTickAt && g.phase === 'shell') {
+      while (nCU < subCapNow && t >= g.nextTickAt && g.phase === 'shell') {
         simulateShellTick(room);
         if (room.game !== g) return true; // the tick ended the game
         g.nextTickAt += TICK_MS;
@@ -6491,6 +6732,7 @@ function gameView(room, role, seat, t) {
     if (seat) { const inp = g.inputs[seat]; v.mine = inp ? inp.choice : null; v.myStreak = g.streaks[seat] || 0; }
   } else if (g.id === 'day-ra') {
     v.arenaR = g.arenaR;
+    v.roundWins = g.roundWins || {}; // Round 100 FORCE: sumo round-win tally is the match score now
     v.pillar = g.pillar || 0;
     v.arenaVariant = g.arenaVariant || 0;
     v.layoutName = ['Cổ điển', 'Vòng nhỏ', 'Trụ giữa', 'Trụ lớn', 'Chảo lửa', 'Bão lửa'][g.arenaVariant || 0];
@@ -6800,7 +7042,8 @@ function gameView(room, role, seat, t) {
     v.waveName = DEF_WAVE_NAMES[g.wave || 0];
     v.pads = (g.pads || []).map((pd) => ({ x: pd.x, y: pd.y, type: pd.type, level: pd.level, cost: pd.level === 0 ? DEF_BUILD_COST : pd.level === 1 ? DEF_UPGRADE_COST : 0 }));
   } else if (g.id === 'nguoi-que') {
-    v.phaseDur = FIGHT_MS;
+    v.phaseDur = FIGHT_ROUND_MS; // Round 100 FORCE: the phase clock is the 30s round now
+    v.roundWins = g.roundWins || {}; // Round 100 FORCE: damloan round-win tally is the match score
     v.platforms = g.plats || FIGHT_PLATFORMS;
     v.fightLayout = g.layout || 0;
     v.blobs = {};

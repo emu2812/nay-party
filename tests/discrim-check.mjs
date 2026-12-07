@@ -206,7 +206,7 @@ async function step62(drv, n) {
     airTicks++;
   }
   const apex = y0 - minY, airMs = airTicks * 62.5;
-  console.log('5a. TEMPLE jump: apex =', apex.toFixed(2), 'u (Round 98 target 3.15, tol 0.10 = 3%) ->', Math.abs(apex - 3.15) <= 0.10 ? 'PASS' : 'FAIL',
+  console.log('5a. TEMPLE jump: apex =', apex.toFixed(2), 'u (target 3.20, tol 0.10 = 3%) ->', Math.abs(apex - 3.20) <= 0.10 ? 'PASS' : 'FAIL', // forced to Bloop value per user order Round 100 (blooppark JUMP_H 3.2; was Round 98 target 3.15)
     '| air time =', airMs, 'ms (Round 98 target 1750, tol 62.5 = one read quantum) ->', Math.abs(airMs - 1750) <= 62.5 ? 'PASS' : 'FAIL');
 }
 {

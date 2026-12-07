@@ -1738,7 +1738,7 @@ function versionCheck() {
 // server room remains the membership shell; when a local game ends,
 // its score deltas sync back in one small action.
 // ---------------------------------------------------------------------
-var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrViewCache: null, hrSig: '', hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null, rtcSeqMap: null, hrSpecCount: 0 };
+var L = { room: null, active: false, synced: true, startScores: null, timer: null, engLoading: false, syncTries: 0, hrAck: 0, hrDirty: false, hrPhaseKey: '', hrSpecSeen: -1, hrPullAt: 0, hrPushAt: 0, hrBeatAt: 0, hrQuitAt: 0, hrTimer: null, rtcSeqMap: null, hrSpecCount: 0 };
 function engReady() { return !!window.__NP_ENGINE; }
 // Invite QR (Round 74): the QR library (Arase, MIT) is served at
 // /qrcode.js and loaded lazily the first time a host lobby shows
@@ -1830,7 +1830,7 @@ function hostRunBegin(v, body) {
     return false;
   }
   L.active = true; S.localActive = true; S.hostRun = true; L.synced = false; L.syncTries = 0; L.syncNextAt = 0;
-  L.hrAck = 0; L.hrViewCache = {}; L.hrSig = ''; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0; L.hrAckPushed = {}; L.hrSpecCount = 0;
+  L.hrAck = 0; L.hrDirty = true; L.hrPhaseKey = ''; L.hrSpecSeen = -1; L.hrPullAt = 0; L.hrPushAt = 0; L.hrBeatAt = 0; L.hrAckPushed = {}; L.hrSpecCount = 0;
   L.rtcSeqMap = {}; // Round 88B: fresh pad-seq guard per match — it seeds from the first pad it sees, and the player's counter is monotonic for their whole tab session (persisted across reloads), so a reset guard can never shadow a live counter
   L.startScores = {};
   for (var i = 0; i < room.players.length; i++) L.startScores[room.players[i].seat] = room.players[i].score || 0;
@@ -1887,6 +1887,7 @@ function hrApplyOne(seat, body) {
     if (E.playerActionAck) E.playerActionAck(L.room, pl, body);
     else E.playerAction(L.room, pl, body);
   } catch (e) { return false; }
+  L.hrDirty = true; // Round 100 (P1): every successful remote apply dirties the mirror for hrPump's change check
   return true;
 }
 function hrApplyItems(items) {
@@ -1909,7 +1910,14 @@ function hrPump() {
   try { rtcHostService(); } catch (e) {}
   // Input pull (HTTP lane). The WebSocket lane delivers the same
   // queue as {type:'input'} frames; entry ids dedupe the two.
-  if (t - (L.hrPullAt || 0) >= 120) {
+  // Round 100 (P1): while the socket is provably alive it carries
+  // BOTH lanes (inputs above, RTC signaling frames — both deduped),
+  // so the HTTP pull drops to a 1 s backstop that still drains
+  // anything a half-open socket blackholed and still notices a
+  // server-side reap / takeover within a second. The moment the
+  // socket goes quiet (wsAlive false) the 120 ms pull resumes.
+  var pullEvery = wsAlive() ? 1000 : 120;
+  if (t - (L.hrPullAt || 0) >= pullEvery) {
     L.hrPullAt = t;
     api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull', inst: NP_INST }, function (v) {
       if (!S.hostRun) return;
@@ -1921,19 +1929,30 @@ function hrPump() {
     });
   }
   // View push + heartbeat: at most one push per 75 ms, and only
-  // when the game state actually moved (a cheap signature over the
-  // mirror) — a quiet turn-based position costs one beat a second.
+  // when the game state actually moved — a quiet turn-based
+  // position costs one beat a second.
+  // Round 100 (P1): the change check is a DIRTY FLAG, not the old
+  // per-gate JSON.stringify of the whole game. Every mutation of
+  // the mirror crosses a page funnel that sets L.hrDirty: a
+  // stepped sim (localTick), a remote apply (hrApplyOne), a host
+  // action (localDispatch), a mouse aim (sendAim). The old
+  // signature stringified the full game state at every 75 ms gate
+  // just to learn what those funnels already know — and during
+  // real-time play it ALWAYS differed, so the stringify was pure
+  // waste exactly when the frame budget was tightest (Round 99
+  // measured the gated pump work at ~67 ms/s under throttle; the
+  // CPU profile attributes most of the remainder to the pull/push
+  // transports, which the pull gate above now also diets on the
+  // live WS path). A cheap phase key (scalars only) covers the
+  // one mutation class with no funnel: playlist auto-start's
+  // phase/game transitions ride inside advance(), and the key
+  // catches any phase edge the steppers' stepped>0 might straddle.
   var due = t - (L.hrPushAt || 0) >= 75;
   var beatDue = t - (L.hrBeatAt || 0) >= 1000;
   if (!due && !beatDue) return;
   var E = window.__NP_ENGINE; if (!E || !L.room) return;
-  var sig = '';
-  try {
-    var sc = [];
-    for (var s2 = 0; s2 < L.room.players.length; s2++) sc.push(L.room.players[s2].score || 0);
-    sig = L.room.phase + '|' + JSON.stringify(L.room.game) + '|' + sc.join(',');
-  } catch (e) { sig = ''; }
-  var changed = sig !== L.hrSig;
+  var pkey = L.room.phase + '|' + (L.room.game ? L.room.game.id + '|' + L.room.game.phase : '');
+  var changed = !!L.hrDirty || pkey !== L.hrPhaseKey;
   // Round 91: a seat holding an unpushed command verdict is dirty
   // even when the game state stands still — a rejected move changes
   // nothing, but its ack must still ride the next push or the
@@ -1951,18 +1970,24 @@ function hrPump() {
     }
   }
   if (!changed && !beatDue && !ackDirty) return;
-  L.hrSig = sig; L.hrPushAt = t; L.hrBeatAt = t;
+  L.hrDirty = false; L.hrPhaseKey = pkey; L.hrPushAt = t; L.hrBeatAt = t;
   var views = {};
   if (changed || ackDirty) {
-    if (!L.hrViewCache) L.hrViewCache = {};
+    // Round 100 (P1): no per-seat stringify compare any more. The
+    // compare existed to skip seats whose view stood still — but
+    // it stringified every seat's full view at every gate to find
+    // out, and during play the answer was always "changed". A seat
+    // whose view genuinely stood still (a secret-phase action by
+    // someone else) now receives an identical view one extra time;
+    // the receiving page's render is signature-gated, so the cost
+    // is one frame of network, never a repaint.
     for (var i = 0; i < L.room.players.length; i++) {
       var p = L.room.players[i];
       if (p.type !== 'human' || p.local || p.hostSeat) continue;
       var vw = null;
       try { vw = E.buildView(L.room, 'player', p.seat); } catch (e) { vw = null; }
       if (!vw) continue;
-      var key = JSON.stringify(Object.assign({}, vw, { serverNow: 0 }));
-      if (L.hrViewCache[p.seat] !== key) { L.hrViewCache[p.seat] = key; views[p.seat] = vw; }
+      views[p.seat] = vw;
       if (vw.ack && L.hrAckPushed) L.hrAckPushed[p.seat] = vw.ack.ackOf;
     }
   }
@@ -1971,14 +1996,16 @@ function hrPump() {
   // the mirror by the same buildView the server uses, so a
   // spectator in a host-run room sees exactly what a spectator in
   // a server-run room sees.
-  if (L.hrSpecCount > 0) {
+  // Round 100 (P1): the spectator view is a pure projection of the
+  // mirror, so it is rebuilt exactly when the mirror changed (or
+  // the spectator count did) — the old per-gate stringify compare
+  // of it is gone with the seat compares.
+  if (L.hrSpecCount > 0 && (changed || ackDirty || L.hrSpecCount !== L.hrSpecSeen)) {
     var svw = null;
     try { svw = E.buildView(L.room, 'spectator', null); } catch (e) { svw = null; }
-    if (svw) {
-      var skey = JSON.stringify(Object.assign({}, svw, { serverNow: 0 }));
-      if (L.hrViewCache[0] !== skey) { L.hrViewCache[0] = skey; views[0] = svw; }
-    }
+    if (svw) views[0] = svw;
   }
+  if (L.hrSpecCount !== L.hrSpecSeen) L.hrSpecSeen = L.hrSpecCount;
   if (wsOpen() && wsConn) {
     try { wsConn.send(JSON.stringify({ type: 'hrViews', views: views, ack: L.hrAck || 0 })); return; } catch (e) {}
   }
@@ -2283,11 +2310,67 @@ function localApply() {
   // the signature exactly as they do there.
   S.view = v; render(); patchPositions(v);
 }
+// Round 100 (B4): frame-rate anchor feed — the render-side half of
+// Bloop's in-sim smoothing, adopted after measurement (see
+// ROUND100_NOTES). localApply publishes a full view at most every
+// 50 ms (Round 99 P0), so between applies the interpolation anchors
+// are up to three sim steps stale and the render extrapolates past
+// the newest one — the residual sync deviation Rounds 97-99 could
+// not remove. The sim itself steps at 60 Hz on this page (Round
+// 98); feeding moveEl straight from the engine state after every
+// stepped frame makes the anchor stream as dense as the sim, so
+// the one-tick render delay interpolates inside the newest window
+// instead of extrapolating beyond it. A deep-compare (probe100-
+// b4compare) proved buildView's mover fields are the engine's own
+// fields rounded to 2dp for every family — blobs, chars, frogs,
+// ball, shared, crate, crown — so the feed changes anchor DENSITY
+// only, never the values' meaning. Fly is the one exception: the
+// view's planes are derived in buildView, so the feed sources the
+// engine's blobs (same seats, same x/y/vx/vy). Everything else
+// patchPositions does (classes, texts, dyn registries) stays on
+// the apply path untouched; this feed only calls moveEl.
+function feedEl(node, x, y, sc, vx, vy) {
+  // Own movers are EXCLUDED: they ride tuned paths of their own
+  // (full pad prediction in PRED_GAMES, the 12 ms OWN_DELAY
+  // extrapolation elsewhere — Rounds 49/50/60/97) whose anchor
+  // cadence is part of the tuning; the A/B's first run confirmed
+  // it (fly's own plane got slightly worse with dense anchors
+  // while every interpolated mover improved). ownMover() also
+  // covers 'sharedblob', the co-op body every local seat steers.
+  if (node && !ownMover(node.id)) moveEl(node, x, y, sc, vx, vy);
+}
+function liveFeed() {
+  var eg = L.room && L.room.game;
+  var vg = S.view && S.view.game;
+  if (!eg || !vg || eg.id !== vg.id || eg.phase !== vg.phase) return;
+  var prevT = S._anchorT;
+  S._anchorT = Date.now(); // the engine's own clock domain: buildView stamps views with engine now(), which IS Date.now()
+  try {
+    var id = eg.id, bs, bn;
+    if (eg.blobs && id !== 'dua-may-bay') {
+      var sc = id === 'da-bong' ? 'soc' : 'std';
+      for (bs in eg.blobs) { bn = el('ablob-' + bs); if (bn) feedEl(bn, eg.blobs[bs].x, eg.blobs[bs].y, sc, eg.blobs[bs].vx, eg.blobs[bs].vy); }
+    }
+    if (id === 'dua-may-bay' && eg.blobs) {
+      for (bs in eg.blobs) { bn = el('aplane-' + bs) || el('ablob-' + bs); if (bn) feedEl(bn, eg.blobs[bs].x, eg.blobs[bs].y, 'std', eg.blobs[bs].vx, eg.blobs[bs].vy); }
+    }
+    if (id === 'da-bong' && eg.ball) { var bl = el('sball'); if (bl) feedEl(bl, eg.ball.x, eg.ball.y, 'soc', eg.ball.vx, eg.ball.vy); }
+    if (eg.chars) { for (bs in eg.chars) { bn = el('achar-' + bs); if (bn) feedEl(bn, eg.chars[bs].x, eg.chars[bs].y, 'std', eg.chars[bs].vx, eg.chars[bs].vy); } }
+    if (eg.crateT) { bn = el('acrateT'); if (bn) feedEl(bn, eg.crateT.x, eg.crateT.y, 'std'); }
+    if (eg.frogs) { for (bs in eg.frogs) { var fg = eg.frogs[bs]; if (fg.state === 'in') continue; bn = el('afrog-' + bs); if (bn) feedEl(bn, fg.x, fg.y, 'std', fg.vx, fg.vy); } }
+    if (eg.shell) { bn = el('shellpt'); if (bn) feedEl(bn, eg.shell.x, eg.shell.y, 'std', eg.shell.vx, eg.shell.vy); }
+    if (eg.crown) { bn = el('acrown'); if (bn) { var cx = eg.crown.x, cy = eg.crown.y, cvx = eg.crown.vx || 0, cvy = eg.crown.vy || 0; if (eg.crown.holder && eg.blobs && eg.blobs[eg.crown.holder]) { var hb = eg.blobs[eg.crown.holder]; cx = hb.x; cy = hb.y; cvx = hb.vx || 0; cvy = hb.vy || 0; } feedEl(bn, cx, cy, 'std', cvx, cvy); } }
+    if (id === 'chung-mot-than' && eg.star) { bn = el('cstar'); if (bn) feedEl(bn, eg.star.x, eg.star.y, 'std', 0, 0); }
+    if (id === 'day-hop' && eg.crate) { bn = el('acrate'); if (bn) feedEl(bn, eg.crate.x, eg.crate.y, 'std', eg.crate.vx, eg.crate.vy); }
+  } catch (e) {}
+  S._anchorT = prevT;
+}
 function localDispatch(body) {
   var E = window.__NP_ENGINE; if (!E || !L.room) return 'Phòng tại chỗ chưa sẵn sàng.';
   E.advance(L.room);
   var err = E.hostDispatch(L.room, body);
   E.advance(L.room);
+  L.hrDirty = true; // Round 100 (P1): host actions dirty the mirror (see hrPump)
   localApply();
   return err;
 }
@@ -2321,7 +2404,24 @@ function localTick() {
   if (!L.active || !L.room) return;
   var E = window.__NP_ENGINE;
   try {
-    var stepped = E.advance(L.room);
+    // Round 100 (P2): per-call catch-up budget for the engine (see
+    // advance() in the engine): while THIS page's frame driver is
+    // healthy (last advance ≤ 200 ms ago — rAF alive at any sane
+    // refresh rate) a call runs at most 3 substeps (50 ms of sim)
+    // and the steppers resync-drop the rest — Bloop's MAXDT
+    // 0.05 s, forced to their exact value per user order Round 100
+    // (was 6 in the first P2 pass): a hitch becomes a brief
+    // slow-motion beat instead of an 18–22 ms catch-up spike.
+    // When the driver itself was starved (background tab on the
+    // 250 ms backup timer, a long sleep) there is no frame budget
+    // to protect and the full catch-up (30) runs exactly as
+    // before — the arithmetic exception stands (a flat cap would
+    // run those drivers at a fraction of game speed).
+    var advNow = Date.now();
+    var advGap = L._advAt ? advNow - L._advAt : 16;
+    L._advAt = advNow;
+    var stepped = E.advance(L.room, advGap > 200 ? 30 : 3);
+    if (stepped > 0) L.hrDirty = true; // Round 100 (P1): a stepped sim is a changed mirror — hrPump's dirty flag replaces its per-gate full-game JSON signature
     // Apply when the sim actually changed something, not once per
     // frame: steppers return true only when they acted, and rAF runs
     // 4x faster than the 16 Hz sim — rebuilding the entire view
@@ -2350,7 +2450,21 @@ function localTick() {
     var keyChanged = akey !== L._applyKey;
     var inCountdown = !!(lg && lg.phase === 'countdown');
     if (keyChanged || (stepped > 0 && (inCountdown || Date.now() - (L._applyAt || 0) >= 50))) { L._applyKey = akey; localApply(); }
-  } catch (e) { localAbort(); return; }
+    if (stepped > 0) liveFeed(); // Round 100 (B4): dense anchors from live engine state (see liveFeed)
+    L._tickStrikes = 0;
+  } catch (e) {
+    // Round 100 (B1): per-callback error containment, Bloop's rule
+    // (forensics §3.1: the loop catches each callback's error and
+    // carries on). A single transient throw in one frame's step
+    // used to abort the WHOLE local match to the server path
+    // (localAbort) — a sneeze killed the game. Now a strike is
+    // counted and the frame is skipped; only THREE CONSECUTIVE
+    // failures abort, so a genuinely corrupt state still falls
+    // back exactly as before, just one or two frames later.
+    L._tickStrikes = (L._tickStrikes || 0) + 1;
+    if (L._tickStrikes >= 3) { L._tickStrikes = 0; localAbort(); }
+    return;
+  }
   // The local engine ticking proves this page is alive. Server contact
   // is gated off while local (poll/tick/pump, Round 22), so without
   // this stamp the stale-view watchdog would reload the page mid-game
@@ -2380,7 +2494,7 @@ function localStop() {
   if (L.timer) { clearInterval(L.timer); L.timer = null; }
   if (L.hrTimer) { clearInterval(L.hrTimer); L.hrTimer = null; }
   L.active = false; S.localActive = false; L.room = null;
-  S.hostRun = false; L.hrAck = 0; L.hrViewCache = null; L.hrSig = ''; L.hrSpecCount = 0;
+  S.hostRun = false; L.hrAck = 0; L.hrDirty = false; L.hrPhaseKey = ''; L.hrSpecSeen = -1; L.hrSpecCount = 0;
   rtcHostCloseAll(); L.rtcSeqMap = null; // Round 88B: peers belong to the match that just ended
   hrTele = {}; // Round 93: telemetry samples belong to the match that just ended too
   // A local game just ended: this is the exact moment a stale tab
@@ -2922,7 +3036,7 @@ function sendAim(seat, x, y) {
   if (!S.code) return;
   if (S.localActive && L.room) {
     var E = window.__NP_ENGINE;
-    for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'aim', x: x, y: y }); } catch (e) {} break; } }
+    for (var pi = 0; pi < L.room.players.length; pi++) { var pl = L.room.players[pi]; if (pl.seat === seat) { try { E.playerAction(L.room, pl, { action: 'aim', x: x, y: y }); L.hrDirty = true; } catch (e) {} break; } }
     return;
   }
   if (wsOpen() && !wsStale()) { try { wsConn.send(JSON.stringify({ action: 'aim', forSeat: seat, x: x, y: y })); return; } catch (e) {} }
@@ -3496,6 +3610,11 @@ function hostHTML(v) {
       h += '<button class="btn blue" data-cmd="plRandom">🎲 Ngẫu nhiên 5 game</button> ';
       h += '<button class="btn orange" data-cmd="plAll">🏆 Tất cả game</button> ';
       h += '<button class="btn ghost" data-cmd="plMode">Tắt liên hoàn</button></p>';
+      // Round 100: PARTY_SIZES presets, forced to Bloop's values
+      // [5, 8, 10] per user order — one tap fills the queue with
+      // that many random seat-legal games (the free-form builder
+      // above stays untouched).
+      h += '<p class="small" style="margin:6px 0 0">Bộ ván nhanh: <button class="btn small ghost" data-cmd="plPreset" data-n="5">5 ván</button> <button class="btn small ghost" data-cmd="plPreset" data-n="8">8 ván</button> <button class="btn small ghost" data-cmd="plPreset" data-n="10">10 ván</button></p>';
     }
     h += '</div>';
     h += '<div class="cathead">🏆 Đấu với nhau</div><div class="games">';
@@ -5347,7 +5466,14 @@ function cvTextStyle(elm) {
 function cvDescribe(e) {
   var node = e.el, kind = e.cvKind;
   var prevD = e.desc || null;
-  var d = e.desc = { kind: kind, sub: 'plain', img: null, raster: null, w: 0, h: 0, boxW: 0, boxH: 0, ready: false, rekey: null, prevRaster: prevD ? prevD.raster : null, prevImg: prevD ? prevD.img : null };
+  // Round 100 (found by the UI-flow sweep): prevImg must only
+  // carry a GOOD image forward. An errored image is "complete"
+  // with naturalWidth 0, and drawImage on it throws
+  // InvalidStateError — carrying one forward unconditionally
+  // flooded 2,086 page errors into a single 45 s ech-op match
+  // in the sandbox (art unreachable there; on a real connection
+  // the same flood hits any user whose sprite file fails).
+  var d = e.desc = { kind: kind, sub: 'plain', img: null, raster: null, w: 0, h: 0, boxW: 0, boxH: 0, ready: false, rekey: null, prevRaster: prevD ? prevD.raster : null, prevImg: (prevD && prevD.img && prevD.img.complete && prevD.img.naturalWidth > 0) ? prevD.img : null };
   var nameEl = node.querySelector('.aname');
   d.name = nameEl ? nameEl.textContent : '';
   d.nameSt = cvTextStyle(nameEl);
@@ -7730,6 +7856,16 @@ function runCmd(node) {
     var picked = [];
     while (picked.length < 5 && pool.length) { var rix = Math.floor(Math.random() * pool.length); picked.push(pool.splice(rix, 1)[0]); }
     S.plQueue = picked;
+    sfxTap(); S.sig = ''; render();
+  } else if (cmd === 'plPreset') {
+    // Round 100: PARTY_SIZES [5, 8, 10] — same random fill as
+    // plRandom, sized by the tapped preset.
+    var pn = parseInt(node.getAttribute('data-n'), 10) || 5;
+    var ppool = [];
+    for (var ppi = 0; ppi < S.view.games.length; ppi++) { var pgm2 = S.view.games[ppi]; if (!seatLocked(pgm2, S.view.players.length)) ppool.push(pgm2.id); }
+    var ppicked = [];
+    while (ppicked.length < pn && ppool.length) { var pix = Math.floor(Math.random() * ppool.length); ppicked.push(ppool.splice(pix, 1)[0]); }
+    S.plQueue = ppicked;
     sfxTap(); S.sig = ''; render();
   } else if (cmd === 'plAll') {
     S.plQueue = [];

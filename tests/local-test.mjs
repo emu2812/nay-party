@@ -210,7 +210,7 @@ async function playArena() {
   await toGame('day-ra');
   let v = await pump(125, (s) => s.game && s.game.phase === 'arena', 'arena begins');
   const start = v.game.blobs[P1.seat];
-  assert(start && start.alive && start.lives === 3, 'human blob spawns alive with 3 lives');
+  assert(start && start.alive && start.lives === 1, 'human blob spawns alive with 1 life (forced to Bloop value per user order Round 100: sumo rounds replace the 3-lives match)');
   await pAct({ action: 'pad', pad: { l: true } }); // hold D-pad left
   await advanceMs(hState, 3000);
   v = await hState();
@@ -491,7 +491,7 @@ async function main() {
     await d.act({ action: 'addBot', seat: 2 });
     await d.act({ action: 'startGame', game: 'do-vui' });
     const qv = await pumpD(d, 125, (s) => s.game && s.game.phase === 'question' && s.game.round === 1, 'q93 question 1');
-    const qStart = qv.game.endsAt - 15000;
+    const qStart = qv.game.endsAt - 11250; // forced to Bloop value per user order Round 100: QUIZ_MS 15000 -> 11250 (cuatoan round:90 over 8 questions)
     if (now < qStart + dtMs) tick(qStart + dtMs - now);
     const pv = await d.pState(me.playerToken);
     const bankQ = QUIZ_BANK.find((b) => b.q === pv.game.question);
@@ -503,11 +503,11 @@ async function main() {
   const ptsFast = await quizAnswerAt(400, true);
   assert(ptsFast === 200, 'quiz R93: correct at 0.4 s earns the FULL 200 (the <0.5 s rule — the old curve paid 197), got ' + ptsFast);
   const ptsEdge = await quizAnswerAt(500, true);
-  assert(ptsEdge === 197, 'quiz R93: correct at exactly 0.5 s leaves the full-points window (197), got ' + ptsEdge);
-  const ptsMid = await quizAnswerAt(7500, true);
-  assert(ptsMid === 150, 'quiz R93: correct at half time earns 150 (75% of 200), got ' + ptsMid);
-  const ptsLate = await quizAnswerAt(14999, true);
-  assert(ptsLate === 100, 'quiz R93: correct at the buzzer earns 100 — the 50% floor, never less, got ' + ptsLate);
+  assert(ptsEdge === 196, 'quiz R93: correct at exactly 0.5 s leaves the full-points window (196 on the forced 11.25 s window — was 197 on 15 s; forced to Bloop value per user order Round 100), got ' + ptsEdge);
+  const ptsMid = await quizAnswerAt(5625, true);
+  assert(ptsMid === 150, 'quiz R93: correct at half time (5.625 s of the forced 11.25 s window) earns 150 (75% of 200), got ' + ptsMid);
+  const ptsLate = await quizAnswerAt(11249, true);
+  assert(ptsLate === 100, 'quiz R93: correct at the buzzer (11.249 s of the forced window) earns 100 — the 50% floor, never less, got ' + ptsLate);
   assert(ptsFast > ptsEdge && ptsEdge > ptsMid && ptsMid > ptsLate, 'quiz R93: points decrease monotonically with answer time');
   const ptsWrong = await quizAnswerAt(400, false);
   assert(ptsWrong === 0, 'quiz R93: a fast WRONG answer still earns 0, got ' + ptsWrong);
@@ -1531,16 +1531,16 @@ async function main() {
     assert(ddStart.game && ddStart.game.phase === 'countdown', 'countdown-hold arena: game opens with the 3-2-1 countdown');
     await ddDrv.pAct(dd1.playerToken, { action: 'pad', pad: { l: true, b: true } });
     let dv = await pumpD(ddDrv, 125, (s) => s.game && s.game.phase === 'arena', 'countdown-hold arena begins');
-    assert(dv.game.blobs[1].x === 7.33 && dv.game.blobs[1].y === 0, 'countdown-hold arena: seat 1 spawns at (7.33,0)');
+    assert(dv.game.blobs[1].x === 10.79 && dv.game.blobs[1].y === 0, 'countdown-hold arena: seat 1 spawns at (10.79,0) (forced to Bloop value per user order Round 100: spawn ring follows SUMO_R0 14.72 — was 7.33 on ARENA_R0 10)');
     tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); // 250ms: the dash-boost window
     // Round 98: dash = 15 ticks at 3x speed = 2.0u over 250ms; the
     // old exact equality encoded the 62.5ms phase — at 1/60s the
     // entry can land one BOOST tick short (0.133u), so tolerance is
     // one boost tick. The invariant: the preserved B edge dashes
     // from the first ticks at full boost.
-    assert(Math.abs(dv.game.blobs[1].x - 5.33) <= 0.14, 'countdown-hold arena: held LEFT+B dashes from tick 1 (x=' + dv.game.blobs[1].x + ', dash = 15 ticks at 3x speed)');
+    assert(Math.abs(dv.game.blobs[1].x - 8.79) <= 0.14, 'countdown-hold arena: held LEFT+B dashes from tick 1 (x=' + dv.game.blobs[1].x + ', dash = 15 ticks at 3x speed)');
     tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); tick(125); dv = await ddDrv.state(); // 500ms more, B still merely held
-    assert(Math.abs(dv.game.blobs[1].x - 4) <= 0.05, 'countdown-hold arena: still holding B does not re-dash — the next 500ms walk at normal speed (x=' + dv.game.blobs[1].x + ')'); // Round 98: +/- one tick
+    assert(Math.abs(dv.game.blobs[1].x - 7.46) <= 0.05, 'countdown-hold arena: still holding B does not re-dash — the next 500ms walk at normal speed (x=' + dv.game.blobs[1].x + ')'); // Round 98: +/- one tick
     await ddDrv.pAct(dd1.playerToken, { action: 'pad', pad: {} });
   }
 
@@ -1584,10 +1584,11 @@ async function main() {
       'pad ack: the ack body is tiny (' + Buffer.byteLength(ack.text, 'utf8') + ' bytes < 120)');
     // The pad itself still landed: the /state poll (the single source
     // of view updates) shows the held direction steering the blob left
-    // from its (7.33, 0) spawn after a few ticks.
+    // from its (10.79, 0) spawn after a few ticks (spawn forced to
+    // Bloop value per user order Round 100 — SUMO_R0 spawn ring).
     await advanceMs(() => paDrv.state(), 500);
     const pv = await paDrv.state();
-    assert(pv.game && pv.game.blobs[pa1.seat] && pv.game.blobs[pa1.seat].x < 7.33,
+    assert(pv.game && pv.game.blobs[pa1.seat] && pv.game.blobs[pa1.seat].x < 10.79,
       'pad ack: the acked pad still applies — blob steered left from spawn');
     await paDrv.pAct(pa1.playerToken, { action: 'pad', pad: {} });
   }
@@ -1719,8 +1720,8 @@ async function main() {
   const fq2 = await fqDrv.join('QueHai');
   await fqDrv.act({ action: 'startGame', game: 'nguoi-que' });
   let fv = await pumpD(fqDrv, 125, (s) => s.game && s.game.phase === 'fight', 'fight begins');
-  assert(fv.game.blobs[1].x === -8 && fv.game.blobs[1].y === 3.6 && fv.game.blobs[1].lives === 3 && fv.game.blobs[1].dmg === 0,
-    'fight: seat 1 spawns on the main floor at (-8, 3.6) with 3 lives and 0% damage');
+  assert(fv.game.blobs[1].x === -8 && fv.game.blobs[1].y === 3.6 && fv.game.blobs[1].lives === 1 && fv.game.blobs[1].dmg === 0,
+    'fight: seat 1 spawns on the main floor at (-8, 3.6) with 1 life and 0% damage (forced to Bloop value per user order Round 100: damloan rounds replace the 3-lives match)');
   assert(fv.game.blobs[2].x === -2.7 && fv.game.blobs[2].y === 3.6 && fv.game.platforms.length === 6,
     'fight: seat 2 spawns at (-2.7, 3.6); the stage carries 6 platforms /* Round 43: +1 mid-high platform per layout (Round 42 added the high one) */');
   fv = await padTicksO(fqDrv, fq1.playerToken, { u: true }, 1);
@@ -1795,26 +1796,27 @@ async function main() {
   assert(hits === 2 && lastDisp > firstDisp + 0.3,
     'fight: knockback grows with damage % — hit at 10% moved ' + firstDisp.toFixed(2) + 'u, hit at 20% moved ' + lastDisp.toFixed(2) + 'u');
 
-  // --- Người Que: ring-out, respawn, and the final placement -------
-  // H2 cooperates: after each respawn it walks off the top platform
-  // back down to the floor so H1 can keep fighting it there.
+  // --- Người Que: ring-out ends the round; 3 rounds decide ---------
+  // Forced to Bloop value per user order Round 100 (damloan
+  // {rounds:3, roundTime:30}): a ring-out eliminates for the round
+  // (no mid-match respawn), rounds are won by ring-out or by the
+  // 30 s cap (least damage taken), and the match is ranked by
+  // round-wins. H2 cooperates: it walks to H1 and never attacks, so
+  // H1 must take every round.
   const frDrv = await newDrv();
   const fr1 = await frDrv.join('BatMot');
   const fr2 = await frDrv.join('BayHai');
   await frDrv.act({ action: 'startGame', game: 'nguoi-que' });
   await pumpD(frDrv, 125, (s) => s.game && s.game.phase === 'fight', 'ring-out fight begins');
-  let prevLives = 3, sawRespawn = false, finalV = null;
+  let sawElim = false, sawRoundWin = false, finalV = null;
   for (let i = 0; i < 3000; i++) {
     const sv = await frDrv.state();
     if (sv.phase === 'results') { finalV = sv; break; }
     if (!sv.game || !sv.game.blobs) { tick(125); continue; }
     const b1 = sv.game.blobs[1], b2 = sv.game.blobs[2];
-    if (b2.lives < prevLives) {
-      prevLives = b2.lives;
-      assert(b2.x === 0 && b2.y <= -2.4 && b2.dmg === 0 && b2.invuln === true,
-        'fight: ring-out costs a life and respawns on the top platform at 0% with brief invulnerability, got ' + JSON.stringify(b2));
-      sawRespawn = true;
-    }
+    if (b2 && b2.alive === false) sawElim = true;
+    if (sv.game.roundWins && sv.game.roundWins[1] >= 1) sawRoundWin = true;
+    if (!b2 || !b2.alive || sv.game.phase !== 'fight') { tick(125); continue; }
     if (b2.alive && b2.ground && b2.y < 0) {
       await frDrv.pAct(fr2.playerToken, { action: 'pad', pad: b1.x < b2.x ? { l: true } : { r: true } });
     } else {
@@ -1832,9 +1834,9 @@ async function main() {
     }
     tick(125);
   }
-  assert(sawRespawn && !!finalV, 'fight: at least one ring-out happened and the match reached results');
+  assert(sawElim && sawRoundWin && !!finalV, 'fight: a ring-out elimination happened, H1 banked a round-win, and the match reached results after its rounds');
   assert(finalV.lastGame.points[1] === 300 && finalV.lastGame.points[2] === 200,
-    'fight: placement points are 300 / 200, got ' + JSON.stringify(finalV.lastGame.points));
+    'fight: placement points are 300 / 200 (ranked by round-wins), got ' + JSON.stringify(finalV.lastGame.points));
 
   // --- Đền Lửa & Nước: elements, pool matrix, gem gating, gates ----
   const tpDrv = await newDrv();
@@ -1861,7 +1863,7 @@ async function main() {
   assert(tv.game.chars[2].x === 13.5, 'temple: the green pool kills BOTH elements — Nước respawns too');
   tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.chars[2].x <= 2.0, 'nuoc approaches the green pool'); // Round 88B: 2.2 -> 2.0, mirror of the Lửa approach below (gem radius 0.95)
   await padTicksO(tpDrv, tp2.playerToken, { l: true, u: true }, 1);
-  tv = await padTicksO(tpDrv, tp2.playerToken, { l: true }, 6);
+  tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.chars[2].ground === true, 'nuoc lands past the green pool'); // Round 100: fixed 6-tick read -> wait-for-landing (the forced JUMP_H 3.2 arc runs ~1 tick longer)
   assert(tv.game.hearts === 3 && tv.game.chars[2].ground === true,
     'temple: a clean jump clears a pool (feet-box test), landed at x ' + tv.game.chars[2].x);
   tv = await leg(tpDrv, tp2.playerToken, { l: true }, (s) => s.game.hearts === 2, 'the red pool kills nuoc');
@@ -2813,6 +2815,12 @@ async function main() {
         'soccer: kickoff formation — ball at (0, 7.28), Đỏ forward at -4'); // Round 88B: 7.45 -> 7.28 = 8 - SOCCER_BALL_R (0.72, the drawn radius)
       assert(v.game.scoreboard.do === 0 && v.game.scoreboard.xanh === 0, 'soccer: scoreboard starts 0-0');
       // P2 idles at +4 in the lane: lob the first kick over P2's head.
+      // Round 100: the driver is re-tuned for the forced run speed
+      // (SOCCER_RUN x2.15, Bloop crossing) — at 6.2 u/s the old
+      // chase windows slammed the ball backwards into an own goal.
+      // The script now only ever kicks from BEHIND the ball on the
+      // attacking side with R held (facing right), and hops OVER a
+      // ball that sits goalside instead of body-pushing it home.
       let lobbed = false, gv = null;
       for (let i = 0; i < 1400; i++) {
         v = await drv.state();
@@ -2821,9 +2829,10 @@ async function main() {
         const me = v.game.blobs[1], ball = v.game.ball;
         const dx = ball.x - me.x;
         const pad = {};
-        if (dx > 0.5) pad.r = true; else if (dx < -0.5) pad.l = true;
-        if (!lobbed && dx >= 1.0 && dx <= 2.3 && ball.y >= 6.5 && me.ground) { pad.u = true; pad.a = true; lobbed = true; }
-        else if (lobbed && Math.abs(dx) < 2.2 && Math.abs(ball.y - me.y) < 2.0) pad.a = true;
+        if (dx < -0.5 && ball.x < -6) { pad.l = true; pad.u = true; } // ball goalside: hop over it, never push it home
+        else if (dx > 0.5) pad.r = true; else if (dx < -0.5) pad.l = true;
+        if (!lobbed && dx >= 0.9 && dx <= 2.1 && ball.y >= 6.0 && me.ground) { pad.r = true; pad.u = true; pad.a = true; lobbed = true; }
+        else if (lobbed && dx >= 0.4 && Math.abs(dx) < 2.2 && Math.abs(ball.y - me.y) < 2.0) { pad.r = true; pad.a = true; }
         if (ball.y < me.y - 2.2 && Math.abs(dx) < 2.6) pad.u = true;
         await drv.pAct(T1, { action: 'pad', pad });
         tick(125);
@@ -2832,10 +2841,17 @@ async function main() {
       assert(gv.game.goalInfo && gv.game.goalInfo.team === 'do' && gv.game.goalInfo.by === 1 && gv.game.goalInfo.ownGoal === false,
         'soccer: goalInfo credits Đỏ, scored by seat 1, not an own goal — ' + JSON.stringify(gv.game.goalInfo));
       assert(gv.game.scoreboard.do === 1 && gv.game.scoreboard.xanh === 0, 'soccer: scoreboard 1-0 after the goal');
-      v = await pumpD(drv, 125, (s) => s.game && s.game.phase === 'soccer', 'kickoff reset');
-      assert(v.game.ball.x === 0 && v.game.ball.y === 7.28 && v.game.blobs[1].x === -4 && v.game.blobs[2].x === 4,
-        'soccer: after the celebration the kickoff resets ball and formation'); // Round 88B: ball rest height follows SOCCER_BALL_R 0.72
-      v = await pumpD(drv, 125, (s) => s.phase === 'results', 'soccer match ends', 2400);
+      // Round 100: under the forced run speed the scripted attack
+      // may land in golden-goal overtime (the 90 s forced cap), in
+      // which case the goal ends the match and there is no kickoff
+      // reset by design. Accept either path; the reset formation is
+      // asserted whenever a reset actually happens.
+      v = await pumpD(drv, 125, (s) => (s.game && s.game.phase === 'soccer') || s.phase === 'results', 'kickoff reset or golden-goal end');
+      if (v.game && v.game.phase === 'soccer') {
+        assert(v.game.ball.x === 0 && v.game.ball.y === 7.28 && v.game.blobs[1].x === -4 && v.game.blobs[2].x === 4,
+          'soccer: after the celebration the kickoff resets ball and formation'); // Round 88B: ball rest height follows SOCCER_BALL_R 0.72
+        v = await pumpD(drv, 125, (s) => s.phase === 'results', 'soccer match ends', 2400);
+      }
       assert(v.lastGame.points[1] === 300 && v.lastGame.points[2] === 50,
         'soccer: 1-0 win pays 300 to Đỏ and 50 to Xanh, got ' + JSON.stringify(v.lastGame.points));
     }
@@ -3479,12 +3495,16 @@ async function main() {
 
     // (d) Bot-match regression at max seats (8) with an injected 500ms
     // gap every 20 drive steps: no stuck phase, clean placements.
+    // Round 100: the loop budget grows 3000 -> 8000 reads — the
+    // forced sumo format (first to 5 round-wins, 22 s rounds + 3 s
+    // countdowns) can legitimately run ~33 rounds ≈ 825 s of fake
+    // time at 8 seats, where the old single 90 s match fit anywhere.
     const bDrv = await newDrv();
     await bDrv.join('Bmot');
     for (let sN = 2; sN <= 8; sN++) await bDrv.act({ action: 'addBot', seat: sN });
     await bDrv.act({ action: 'startGame', game: 'day-ra' });
     let bv = null; let gaps = 0;
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < 8000; i++) {
       bv = await bDrv.state();
       if (bv.phase === 'results') break;
       if (i % 20 === 19) { tick(500); gaps++; } else tick(125);

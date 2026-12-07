@@ -132,7 +132,7 @@ const BOT = {
 };
 
 const ROOM_TTL_SECONDS = 6 * 3600;
-const QUIZ_MS = 15000, QUIZ_REVEAL_MS = 4000;
+const QUIZ_MS = 11250, QUIZ_REVEAL_MS = 4000; // Round 100 FORCE: 15s/question -> 11.25s so 8 questions total 90s = Bloop cuatoan DEFAULT_CFG round:90
 const ROUND_PAUSE_MS = 3500;
 const PLAYLIST_GAP_MS = 8000; // results intermission before a playlist auto-starts its next game
 // Tick engine retuned 500ms -> 250ms for smoother motion. Every
@@ -164,6 +164,7 @@ const PLAYLIST_GAP_MS = 8000; // results intermission before a playlist auto-sta
 // temple+frog apex 3.15 / air 28, soccer apex ~3.50 / air 28 — the
 // discrim numbers are bit-identical to the 125ms build.
 const ARENA_R0 = 10, ARENA_RMIN = 4, ARENA_MS = 90000, ARENA_LIVES = 3, ARENA_OUT_TICKS = 60, TICK_MS = 1000 / 60;
+const SUMO_R0 = 14.72; // Round 100 FORCE: the sumo ring radius = Bloop sumo R0/CENTER = 46/50 = 92% of the half-width (ours FIELD_HW 16 -> 14.72). Deliberately a SEPARATE constant: ARENA_R0 is shared with the walled-arena family (spawn radius + view scale for dodge/steal/crown/tank/bomber/shared/box), whose rows carry no ring fraction — forcing it there moved the tank spawn into its wall (discrim dx 5.29 -> 4.56, wall-truncated) without any counterpart value asking for it. Only day-ra's ring takes the forced value.
 // ROUND 98 (user order, 2026-12-07: "cứ phá vỡ đi để làm mượt hơn" —
 // break the 16Hz architecture for smoothness): the sim tick goes
 // 62.5ms -> 1/60s and every per-tick constant in the real-time games
@@ -206,7 +207,7 @@ const CLAMP_X = FIELD_HW - BLOB_R, CLAMP_Y = FIELD_HH - BLOB_R; // blob rect cla
 const DASH_BOOST_TICKS = 15; // Round 98: 4 ticks at 62.5ms = 15 ticks at 1/60s (same 250ms)
 const SHOVE_RANGE = 2.7, SHOVE_FORCE = 2.7;
 // Né Đạn: same tick engine + walled arena (no shrinking, no ring-out).
-const DODGE_MS = 105000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 0.88, INVULN_TICKS = 120; // Round 98: INVULN 32 ticks x3.75 (same 2s). BALL_SPEED is unused since the laser redesign — left as-is. // Round 88B: 1.35 -> 0.88 = drawn ball r 0.31 + shared-blob visible r 0.53 + clearance (was hitting ~0.5u before the pictures touched)
+const DODGE_MS = 90000, DODGE_LIVES = 3, BALL_SPEED = 0.14375, BALL_HIT_DIST = 0.88, INVULN_TICKS = 120; // Round 100 FORCE (user order 2026-12-07 23:18): DODGE_MS 105000 -> 90000 = Bloop laser DEFAULT_CFG round:90. Round 98: INVULN 32 ticks x3.75 (same 2s). BALL_SPEED is unused since the laser redesign — left as-is. // Round 88B: 1.35 -> 0.88 = drawn ball r 0.31 + shared-blob visible r 0.53 + clearance (was hitting ~0.5u before the pictures touched)
 // Né Laze (ne-dan, redesigned 2026-11-27 on the user's order): beams
 // telegraph (warn) then fire across the whole arena. A LOW beam hits
 // grounded players — jump it (A). A HIGH beam hits airborne players —
@@ -218,12 +219,12 @@ const TALK_MS = 60000, CHOOSE_MS = 15000, POT = 400;
 // one banked point loose as a fresh star (unpickable for DROP_LOCK_TICKS
 // ticks so the victim cannot instantly re-grab it). A golden star worth
 // 3 spawns every GOLD_EVERY_TICKS ticks (12s) while none is on the field.
-const STEAL_MS = 75000, STEAL_SHOVE_FORCE = 4.5, GOLD_EVERY_TICKS = 720, DROP_LOCK_TICKS = 30; // Round 98: 192/8 ticks x3.75 (same 12s / 0.5s); STEAL_SHOVE_FORCE is an instant offset, unchanged
+const STEAL_MS = 90000, STEAL_SHOVE_FORCE = 4.5, GOLD_EVERY_TICKS = 720, DROP_LOCK_TICKS = 30; // Round 100 FORCE: STEAL_MS 75000 -> 90000 = Bloop tromqua DEFAULT_CFG round:90 (target:5 wired in stepSteal). Round 98: 192/8 ticks x3.75 (same 12s / 0.5s); STEAL_SHOVE_FORCE is an instant offset, unchanged
 // Giữ Vương Miện: hold the crown for +1 point per second (x2 in the
 // rush); the holder moves at HOLDER_SPEED of normal speed and cannot
 // shove; a knock-off locks only the loser out for CROWN_LOCK_TICKS
 // (0.8s).
-const CROWN_MS = 75000, HOLDER_SPEED = 0.85, CROWN_LOCK_TICKS = 49; // Round 98: 13 ticks x3.75 = 48.75 -> 49 (816.7ms vs 812.5, +0.5%)
+const CROWN_MS = 60000, HOLDER_SPEED = 0.85, CROWN_LOCK_TICKS = 49; // Round 100 FORCE: CROWN_MS 75000 -> 60000 = Bloop vuongmien DEFAULT_CFG duration:60. Round 98: 13 ticks x3.75 = 48.75 -> 49 (816.7ms vs 812.5, +0.5%)
 // Hợp tác (co-op): no per-player placement. Each co-op game ends with a
 // TEAM result: a tier (Vàng/Bạc/Đồng/none) and every player banks the
 // same pointsEach (300/200/100/50). See finishCoop().
@@ -280,7 +281,7 @@ const SHARED_MAZES = [
 // Đẩy Hộp Về Đích: crate = circle of radius BOX_CRATE_R; it only moves
 // when >=2 distinct players push it with a summed intent of magnitude
 // >= BOX_PUSH_MIN. Crate step = MOVE_STEP * BOX_STEP_MUL per tick.
-const BOX_MS = 105000, BOX_CRATE_R = 1.6, BOX_STEP_MUL = 0.6, BOX_PUSH_MIN = 1.2;
+const BOX_MS = 150000, BOX_CRATE_R = 1.6, BOX_STEP_MUL = 0.6, BOX_PUSH_MIN = 1.2; // Round 100 FORCE: BOX_MS 105000 -> 150000 = Bloop xephop DEFAULT_CFG round:150 (goal:10 wired in stepBox)
 // Tiers by deliveries: >=3 Vàng, 2 Bạc, 1 Đồng.
 const BOX_TIERS = [[3, 'vang'], [2, 'bac'], [1, 'dong']];
 // Chèo Thuyền: ROW_BEATS beats every ROW_BEAT_MS; a press within
@@ -299,7 +300,7 @@ const ROW_ERR = { kho: 120, vua: 220, de: 380 };
 // (1s) cooldown, and a player hit costs 1 life + INVULN_TICKS (2s) of
 // cover. Xe Tăng cover blocks are arena rects in {x,y,w,h} top-left
 // form, kept off the spawn axes so every spawn lane starts clear.
-const TANK_MS = 105000, TANK_LIVES = 3, SHELL_SPEED = 0.08, SHELL_CD_TICKS = 60, SHELL_HIT_DIST = 0.75; // Round 98: SHELL_SPEED 0.3/tick x(16/60) (same 4.8 u/s), CD 16 ticks x3.75 (same 1s) // Round 76: 1.0 hit ~21px before the drawn shell touched the drawn hull (audit); 0.75 sits between side contact (0.55) and nose contact (0.84)
+const TANK_MS = 60000, TANK_LIVES = 3, SHELL_SPEED = 0.08, SHELL_CD_TICKS = 60, SHELL_HIT_DIST = 0.75; // Round 100 FORCE: TANK_MS 105000 -> 60000 = Bloop tank DEFAULT_CFG round:60 (target:5 wired in stepTank/stepShells). Round 98: SHELL_SPEED 0.3/tick x(16/60) (same 4.8 u/s), CD 16 ticks x3.75 (same 1s) // Round 76: 1.0 hit ~21px before the drawn shell touched the drawn hull (audit); 0.75 sits between side contact (0.55) and nose contact (0.84)
 const TANK_BLOCKS = [
   { x: 2.9, y: -2.4, w: 2.7, h: 1.1 }, { x: -5.6, y: 1.35, w: 2.7, h: 1.1 },
   { x: -5.6, y: -2.4, w: 2.7, h: 1.1 }, { x: 2.9, y: 1.35, w: 2.7, h: 1.1 },
@@ -372,7 +373,7 @@ const TANK_LAYOUTS = [
 // Đặt Bom: 15x9 grid of 2-unit cells over the wide arena; hard pillars sit
 // on odd/odd cells (classic bomber layout), soft blocks are dealt per
 // match with Math.random so tests can queue the exact layout.
-const BOM_MS = 105000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 180, BOM_SOFT_P = 0.50; // Round 76 (user: "đặt bom kiểu gì cũng chết"): fuse 32->48 ticks (2s->3s) and crates 0.78->0.50 — a Dijkstra optimal-escape sim showed 46.7% of cells had NO escape within the old 2s fuse at the old density, even played perfectly Round 98: fuse 48 ticks x3.75 = 180 (exactly 3000ms at both rates).
+const BOM_MS = 90000, BOM_LIVES = 2, BOM_COLS = 15, BOM_ROWS = 9, BOM_FUSE_TICKS = 180, BOM_SOFT_P = 0.50; // Round 100 FORCE: BOM_MS 105000 -> 90000 = Bloop daboom DEFAULT_CFG round:90. // Round 76 (user: "đặt bom kiểu gì cũng chết"): fuse 32->48 ticks (2s->3s) and crates 0.78->0.50 — a Dijkstra optimal-escape sim showed 46.7% of cells had NO escape within the old 2s fuse at the old density, even played perfectly Round 98: fuse 48 ticks x3.75 = 180 (exactly 3000ms at both rates).
 // Kẻ Giả Mạo: one secret impostor per round secretly gets the variant
 // Ma Sói: hidden-role deduction. One night = wolves hunt + guard /
 // seer / witch act in the same window (the witch sees the wolves'
@@ -424,7 +425,7 @@ const CARO_TURN_MS = 120000, CARO_BOT_MS = 900, CARO_END_MS = 5000;
 const OAQ_TURN_MS = 120000, OAQ_BOT_MS = 900, OAQ_END_MS = 5000;
 const HUM_TURN_MS = 120000, HUM_BOT_MS = 900, HUM_END_MS = 5000;
 const CTU_TURN_MS = 120000, CTU_BOT_MS = 900, CTU_END_MS = 5000;
-const FLY_MS = 90000, FLY_GATES_WIN = 10, FLY_GATE_R = 2.2; // Round 88B: 6.5 -> 2.2 — the gate ring is drawn 1.5u wide; a 6.5u capture radius banked gates the plane visibly missed by ~5.8u. The page now draws the capture zone at exactly this radius.
+const FLY_MS = 60000, FLY_GATES_WIN = 10, FLY_GATE_R = 2.2; // Round 100 FORCE: FLY_MS 90000 -> 60000 = Bloop maybay DEFAULT_CFG round:60 (gate race to 10 unchanged). Round 88B: 6.5 -> 2.2 — the gate ring is drawn 1.5u wide; a 6.5u capture radius banked gates the plane visibly missed by ~5.8u. The page now draws the capture zone at exactly this radius.
 // Tiến Lên Miền Nam: 30s per turn (wall clock, like Cá Ngựa); bots act
 // ~1s into their turn; the winner banner holds 5s before results.
 const TL_TURN_MS = 30000, TL_BOT_MS = 900, TL_WIN_MS = 5000;
@@ -488,6 +489,11 @@ const PLAT_MAXFALL = 0.1733333, PLAT_HW = 0.45, PLAT_HH = 0.9; // Round 98: MAXF
 // hurt the victim already is. Ring-out (past the blast bounds) costs a
 // life; respawn is on the top platform, damage reset, 2s invulnerable.
 const FIGHT_MS = 90000, FIGHT_LIVES = 3;
+const SUMO_ROUND_MS = 22000, SUMO_TARGET = 5; // Round 100 FORCE: Bloop sumo DEFAULT_CFG {round:22, target:5} — day-ra becomes rounds of 22s, first to 5 round-wins (stepArena). Their delay:30 has no extractable semantics in the dossier and is NOT mapped (ledger).
+const FIGHT_ROUNDS = 3, FIGHT_ROUND_MS = 30000; // Round 100 FORCE: Bloop damloan DEFAULT_CFG {rounds:3, roundTime:30} — nguoi-que becomes 3 rounds of 30s (stepFight).
+const STEAL_TARGET = 5; // Round 100 FORCE: Bloop tromqua target:5 — first to bank 5 stars ends the match (stepSteal).
+const TANK_TARGET = 5; // Round 100 FORCE: Bloop tank target:5 — first to 5 eliminations ends the match (stepTank).
+const BOX_GOAL = 10; // Round 100 FORCE: Bloop xephop goal:10 — the co-op completes at 10 deliveries (stepBox).
 // SMOOTH3: FIGHT_JUMP = 15.5 * FIGHT_GRAV - 0.0003 (apex 4.20, air
 // 30 ticks); FIGHT_DJUMP = 13.5 * FIGHT_GRAV - 0.0003 (apex ~3.15,
 // air 26 ticks — the double jump keeps the temple arc's height).
@@ -613,7 +619,7 @@ const TEMP_MS = 200000, TEMP_HEARTS = 5; // 150s at the old 24-wide level, scale
 // and a stair jump's apex never rises past the slab tops).
 // SMOOTH3: TEMP_JUMP = 14.5 * TEMP_GRAV - 0.0003 (apex 3.15, air
 // 28 ticks = 1750ms, jump range 28 * 0.1625 = 4.55u — unchanged).
-const TEMP_RUN = 0.0433333, TEMP_JUMP = 0.12216; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 (apex 3.15, air 104 ticks = 1733ms vs 1750, -0.95%, shave 0.000162)
+const TEMP_RUN = 0.0433333, TEMP_JUMP = 0.12313; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 (apex 3.15, air 104 ticks = 1733ms vs 1750, -0.95%, shave 0.000162). Round 100 FORCE: 0.12216 -> 0.12313 (x sqrt(3.2/3.15)) so the discrete apex is 3.20 = Bloop blooppark JUMP_H 3.2; discrim target updated with the forced-value note.
 // 16:9 WAVE: the temple is re-laid for the 32x18 field WITHOUT
 // touching physics: every feature keeps its local relationships —
 // left-side features shift -4, right-side +4, centre-spanning solids
@@ -710,12 +716,12 @@ const TEMP_GEMS_TOTAL = 10;
 // Control map (phone + APK): disc/stick = run, U or Y = jump,
 // A = SÚT (kick), B = LƯỚT (dash). A goal pauses the match clock for a
 // 2.5s celebration, then everyone resets to the kickoff formation.
-const SOCCER_MS = 120000, SOCCER_GOAL_MS = 2500;
+const SOCCER_MS = 90000, SOCCER_GOAL_MS = 2500; // Round 100 FORCE: 120s -> 90s = Bloop bongda DEFAULT_CFG duration:90
 // SMOOTH3: SOCCER_JUMP = 14.5 * SOCCER_GRAV - 0.0003 (apex ~3.50,
 // air 28 ticks); ball gravity follows the x0.25 discrete rule.
-const SOCCER_RUN = 0.048, SOCCER_JUMP = 0.13575; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 on SOCCER_GRAV (apex 3.50, air 104 ticks)
+const SOCCER_RUN = 0.1033333, SOCCER_JUMP = 0.13575; // Round 98: RUN velocity x(16/60); JUMP family-derived k'=52 on SOCCER_GRAV (apex 3.50, air 104 ticks). Round 100 FORCE: RUN 0.048 -> 0.1033333 so the field crossing at run speed is 32u / 6.2 u/s = 5.16s = Bloop bongda W160 / SPEED 31 = 5.16s (geometry-normalised SPEED). Gravity/jump/kick keep our values — the forced row names the crossing only (see ROUND100 ledger).
 const SOCCER_KICK_CD = 45, SOCCER_KICK_VX = 0.1173333, SOCCER_KICK_VY = 0.0826667; // Round 98: CD 12 ticks x3.75; kick velocities x(16/60)
-const SOCCER_DASH_CD = 120, SOCCER_DASH_TICKS = 45, SOCCER_DASH_SPEED = 0.1266667; // Round 98: 32/12 ticks x3.75; dash velocity x(16/60)
+const SOCCER_DASH_CD = 120, SOCCER_DASH_TICKS = 45, SOCCER_DASH_SPEED = 0.27268; // Round 98: 32/12 ticks x3.75; dash velocity x(16/60). Round 100 FORCE: dash speed scaled by the same factor as SOCCER_RUN (x2.1528) so the dash/run ratio of the speed family is preserved under the forced crossing.
 const SOCCER_BALL_R = 0.72, SOCCER_BALL_GRAV = 0.0016, SOCCER_BALL_REST = 0.62; // Round 98: ball gravity 0.0225 x(16/60)^2; REST is a multiplier, unchanged // Round 88B: 0.55 -> 0.72 = the drawn ball's opaque radius (81px sprite, alpha width 0.867 -> r 0.72). At 0.55 the ball visibly sank 0.17u into the pitch and posts; at 0.72 the goal rule also matches the picture (whole ball over the line: post plane -16 vs goal flip -16.6).
 const SOCCER_SOLIDS = [
   { x: -19, y: 8, w: 38, h: 1.6 },
@@ -802,7 +808,7 @@ const FROG_WP = [
 // map: pad U/D sweeps the barrel angle (5-85 deg), pad L/R sweeps
 // power (0-100), X flips facing, A fires; the 'setAim' action sets
 // angle/power/face exactly (sliders / tests). NO trajectory preview.
-const CANNON_COLS = 160, CANNON_AIM_MS = 30000, CANNON_BOOM_MS = 800, CANNON_MATCH_MS = 360000;
+const CANNON_COLS = 160, CANNON_AIM_MS = 30000, CANNON_BOOM_MS = 800, CANNON_MATCH_MS = 120000; // Round 100 FORCE: match cap 360s -> 120s = Bloop banphao DEFAULT_CFG round:120 (our format stays turn-based; the cap is the round-length surface)
 // SMOOTH3: per-tick totals halve at the 62.5ms tick — grav and windK
 // halve (each tick applies sub x (value/sub)), maxV (a per-tick
 // velocity) halves; sub stays 4 so the integration shape is kept.
