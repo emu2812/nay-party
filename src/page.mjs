@@ -208,7 +208,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .crmk.o { color: #1565D8; }
 .oqboard { display: grid; grid-template-columns: minmax(0, 0.85fr) repeat(5, minmax(0, 1fr)) minmax(0, 0.85fr); grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; margin: 0 auto; flex: 0 0 auto; }
 .oqboard.small { max-width: 560px; }
-.oqcell { position: relative; background: #F7E3B0; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.oqcell { position: relative; background-color: #F7E3B0; background-image: url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/oaq-mat.webp"); background-size: 150px; background-repeat: repeat; border: 2px solid #8A5A2B; border-radius: 14px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; margin: 0; color: #3E2723; font-family: inherit; width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; }
 .oqboard.small .oqcell { min-height: 58px; }
 .oqcell.quan { background: #EFC65C; border-color: #6D4C1E; border-radius: 46px; grid-row: span 2; }
 .oqcell.sel { outline: 4px solid #FFC93D; outline-offset: -2px; }
@@ -220,7 +220,13 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .oqcell.play { cursor: pointer; }
 .oqnum { font-family: 'Baloo 2', cursive; font-weight: 800; font-size: 28px; line-height: 1.05; }
 .oqboard.small .oqnum { font-size: 19px; }
-.oqdots { font-size: 10px; line-height: 1.2; letter-spacing: 1px; color: #8A5A2B; max-width: 92%; overflow: hidden; white-space: nowrap; }
+/* Round 96: dan pits show real pebble stones (oaq-pebble.png) instead of
+   text dots, and the quan pit shows the Canva mandarin figure. */
+.oqdots { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; max-width: 92%; min-height: 15px; }
+.oqpeb { width: 16px; height: auto; display: block; pointer-events: none; }
+.oqboard.small .oqpeb { width: 10px; }
+.oqfig { height: 92px; width: auto; display: block; pointer-events: none; }
+.oqboard.small .oqfig { height: 40px; }
 .oqquan { font-size: 46px; line-height: 1.05; }
 .oqboard.small .oqquan { font-size: 27px; }
 .oqlab { font-size: 12px; font-weight: 700; opacity: .75; }
@@ -232,13 +238,18 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    own screen showed a tiny board in a huge empty stage). */
 .stage.g-o-an-quan:has(> .oqcol) { display: flex; flex-direction: column; min-height: calc(100dvh - 178px); }
 .stage.g-o-an-quan .oqcol { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
-.stage.g-o-an-quan .oqwrap { width: 100%; max-width: 1288px; margin: 10px auto 0; background: rgba(56,30,10,.50); border: 2px solid rgba(255,205,120,.35); border-radius: 24px; padding: 16px 20px 18px; box-shadow: 0 12px 32px rgba(20,8,0,.35); box-sizing: border-box; }
+/* Round 96: the board-scene photo sits UNDER the wrap's translucent brown
+   layer — as the stage backdrop its carved pits formed a second, misaligned
+   board behind the functional grid; as the wrap's tray surface only its wood
+   grain and mat show through the padding rim and the 6px cell gaps. */
+.stage.g-o-an-quan .oqwrap { width: 100%; max-width: 1288px; margin: 10px auto 0; background: linear-gradient(rgba(56,30,10,.55), rgba(56,30,10,.55)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/oaq-boardscene.webp") center / cover; border: 2px solid rgba(255,205,120,.35); border-radius: 24px; padding: 16px 20px 18px; box-shadow: 0 12px 32px rgba(20,8,0,.35); box-sizing: border-box; }
 @media (max-width: 560px) { .stage.g-o-an-quan .oqwrap { padding: 12px 10px 14px; } }
 .stage.pstage .oqboard.small { max-width: min(1240px, 100%); }
 .stage.pstage .oqboard.small .oqcell { min-height: clamp(58px, 6.4vw, 120px); }
 .stage.pstage .oqboard.small .oqnum { font-size: clamp(19px, 1.7vw, 28px); }
 .stage.pstage .oqboard.small .oqquan { font-size: clamp(27px, 2.7vw, 46px); }
-.stage.pstage .oqboard.small .oqdots { font-size: clamp(10px, .8vw, 13px); }
+.stage.pstage .oqboard.small .oqpeb { width: clamp(10px, 1vw, 16px); }
+.stage.pstage .oqboard.small .oqfig { height: clamp(54px, 8vw, 92px); }
 .hmboard { width: 100%; margin: 0 auto; flex: 0 0 auto; display: block; }
 .hmboard.small { max-width: 400px; }
 .hmboard text { user-select: none; pointer-events: none; font-family: 'Baloo 2', cursive; }
@@ -4147,12 +4158,12 @@ function oaqCellHTML(g, idx, playSeat, sel) {
   var cls = 'oqcell' + (isQ ? ' quan' : '') + (sel === idx ? ' sel' : '') + (isQ && !c.quan ? ' dead' : '');
   var inner = '';
   if (isQ) {
-    inner += c.quan ? '<div class=\"oqquan\">🗿</div><div class=\"oqlab\">QUAN · 10 điểm</div>' : '<div class=\"oqlab\">quan đã bị ăn</div>';
+    inner += c.quan ? '<img class=\"oqfig\" src=\"https://raw.githubusercontent.com/emu2812/nay-party/main/art/oaq-quan.png\" alt=\"Quan\"><div class=\"oqlab\">QUAN · 10 điểm</div>' : '<div class=\"oqlab\">quan đã bị ăn</div>';
     if (c.dan) inner += '<div class=\"oqnum\">' + c.dan + '</div><div class=\"oqlab\">dân</div>';
   } else {
     inner += '<div class=\"oqnum\">' + c.dan + '</div>';
     var dots = '';
-    for (var d = 0; d < Math.min(c.dan, 12); d++) dots += '●';
+    for (var d = 0; d < Math.min(c.dan, 12); d++) dots += '<img class=\"oqpeb\" src=\"https://raw.githubusercontent.com/emu2812/nay-party/main/art/oaq-pebble.png\" alt=\"\">';
     inner += '<div class=\"oqdots\">' + dots + '</div><div class=\"oqlab\">dân</div>';
   }
   // Round 91C (same class as the 91B caro gate): EVERY cell is a
