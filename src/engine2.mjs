@@ -7377,7 +7377,13 @@ function hostAction(room, body) {
       if (body.net && typeof body.net === 'object') {
         for (const nk of Object.keys(body.net)) {
           const ns = parseInt(nk, 10);
-          if (Number.isInteger(ns) && teleEntryOk(body.net[nk])) net[ns] = { path: body.net[nk].path, med: Math.round(body.net[nk].med), p90: Math.round(body.net[nk].p90), n: body.net[nk].n };
+          // Seat discipline, same as teleReport: a summary entry is
+          // only meaningful for a REMOTE HUMAN seat — bots, keyboard
+          // (local) seats, the host's own seat and unknown seats have
+          // no network path, so a well-formed entry naming one is
+          // still dropped (telemetry-verify-check §d).
+          const np = Number.isInteger(ns) ? playerAt(room, ns) : null;
+          if (np && np.type === 'human' && !np.local && !np.hostSeat && teleEntryOk(body.net[nk])) net[ns] = { path: body.net[nk].path, med: Math.round(body.net[nk].med), p90: Math.round(body.net[nk].p90), n: body.net[nk].n };
         }
       }
       if (Object.keys(net).length) room.lastGame.net = net;

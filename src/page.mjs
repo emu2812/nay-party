@@ -134,7 +134,7 @@ button.tlcard i { display: block; font-style: normal; font-size: 18px; }
 button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .lpanel .tlbtns { display: flex; gap: 6px; margin-top: 5px; pointer-events: auto; }
 .lpanel.tlwide { width: 512px; max-width: 96vw; }
-.tlhand { display: flex; flex-wrap: nowrap; gap: 3px; margin: 3px 0; }
+.tlhand { display: flex; gap: 3px; margin: 3px 0; }
 .tlhand .tlp { flex: 1 1 0; min-width: 0; margin: 0; padding: 6px 0; text-align: center; font-size: 16.5px; white-space: nowrap; overflow: hidden; }
 .aimrow { display: flex; gap: 4px; align-items: center; margin-top: 4px; flex-wrap: wrap; pointer-events: auto; }
 .aimrow .alab { font-weight: 800; min-width: 30px; }
@@ -4112,7 +4112,13 @@ function oaqCellHTML(g, idx, playSeat, sel) {
     for (var d = 0; d < Math.min(c.dan, 12); d++) dots += '●';
     inner += '<div class=\"oqdots\">' + dots + '</div><div class=\"oqlab\">dân</div>';
   }
-  if (mine) return '<button type=\"button\" class=\"' + cls + ' play\" data-cmd=\"oaqSq\" data-cell=\"' + idx + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
+  // Round 91C (same class as the 91B caro gate): EVERY cell is a
+  // button on the player's turn, not only the legal pits — a tap on
+  // an opponent/empty pit must dispatch oaqMove so the engine's
+  // rejection rides the ack back to a toast; a plain <div> swallows
+  // the tap and the player hears nothing.
+  var turnMine = playSeat != null && g.phase === 'oaq' && g.turn === playSeat;
+  if (turnMine) return '<button type=\"button\" class=\"' + cls + (mine ? ' play' : '') + '\" data-cmd=\"oaqSq\" data-cell=\"' + idx + '\" data-forseat=\"' + playSeat + '\">' + inner + '</button>';
   return '<div class=\"' + cls + '\">' + inner + '</div>';
 }
 function oaqBoardHTML(v, g, playSeat, flip, small) {
@@ -7664,10 +7670,21 @@ function runCmd(node) {
     if (!sentC) {
       var canC = false;
       for (var mj2 = 0; mj2 < movesC.length; mj2++) if (movesC[mj2].from === sqN) canC = true;
-      S.chSel = canC ? sqN : null; S.chSelFor = forSeatC;
-      sfxTap();
-      S.sig = ''; render();
-      S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      if (S.chSel != null && S.chSelFor === forSeatC && !canC) {
+        // Round 91C: a move was attempted (piece selected, tapped a
+        // square that is neither a legal destination nor another own
+        // piece) — dispatch it so the engine's verdict rides the
+        // Round-91 ack back to a toast instead of a silent deselect.
+        var badC = { action: 'chessMove', from: S.chSel, to: sqN, promo: 'Q' };
+        S.chSel = null;
+        sfxTap();
+        if (S.role === 'player') act(badC); else localAct(forSeatC, badC);
+      } else {
+        S.chSel = canC ? sqN : null; S.chSelFor = forSeatC;
+        sfxTap();
+        S.sig = ''; render();
+        S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      }
     }
   } else if (cmd === 'crSq') {
     var cellR = +node.getAttribute('data-cell'), forSeatR = +node.getAttribute('data-forseat');
@@ -7676,6 +7693,21 @@ function runCmd(node) {
     if (S.role === 'player') act(bodyR); else localAct(forSeatR, bodyR);
   } else if (cmd === 'oaqSq') {
     var cellQ = +node.getAttribute('data-cell'), forSeatQ = +node.getAttribute('data-forseat');
+    // Round 91C: an illegal pit (opponent's side, a quan cell, or an
+    // empty own pit) dispatches oaqMove so the engine's reason
+    // toasts via the Round-91 ack; a legal pit selects as before.
+    var gQ = S.view && S.view.game;
+    if (gQ && gQ.phase === 'oaq' && gQ.turn === forSeatQ) {
+      var sideQ = (gQ.sides || {})[forSeatQ] || [];
+      var danQ = (((gQ.cells || [])[cellQ] || {}).dan || 0);
+      if (sideQ.indexOf(cellQ) < 0 || !(danQ > 0)) {
+        var badQ = { action: 'oaqMove', cell: cellQ, dir: 1 };
+        S.oaqSel = null;
+        sfxTap();
+        if (S.role === 'player') act(badQ); else localAct(forSeatQ, badQ);
+        return;
+      }
+    }
     if (S.oaqSel === cellQ && S.oaqSelFor === forSeatQ) S.oaqSel = null;
     else { S.oaqSel = cellQ; S.oaqSelFor = forSeatQ; }
     sfxTap();
@@ -7714,10 +7746,19 @@ function runCmd(node) {
     if (!sentH) {
       var canH = false;
       for (var jh = 0; jh < movesH.length; jh++) if (movesH[jh].from === ptH) canH = true;
-      S.hmSel = canH ? ptH : null; S.hmSelFor = forSeatH;
-      sfxTap();
-      S.sig = ''; render();
-      S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      if (S.hmSel != null && S.hmSelFor === forSeatH && !canH) {
+        // Round 91C: attempted move to a non-legal point — dispatch
+        // for the engine verdict toast (see chSq).
+        var badH = { action: 'humMove', from: S.hmSel, to: ptH };
+        S.hmSel = null;
+        sfxTap();
+        if (S.role === 'player') act(badH); else localAct(forSeatH, badH);
+      } else {
+        S.hmSel = canH ? ptH : null; S.hmSelFor = forSeatH;
+        sfxTap();
+        S.sig = ''; render();
+        S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      }
     }
   } else if (cmd === 'ctSq') {
     var ptT = +node.getAttribute('data-pt'), forSeatT = +node.getAttribute('data-forseat');
@@ -7737,10 +7778,19 @@ function runCmd(node) {
     if (!sentT) {
       var canT = false;
       for (var jt = 0; jt < movesT.length; jt++) if (movesT[jt].from === ptT) canT = true;
-      S.ctSel = canT ? ptT : null; S.ctSelFor = forSeatT;
-      sfxTap();
-      S.sig = ''; render();
-      S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      if (S.ctSel != null && S.ctSelFor === forSeatT && !canT) {
+        // Round 91C: attempted move to a non-legal point — dispatch
+        // for the engine verdict toast (see chSq).
+        var badT = { action: 'ctMove', from: S.ctSel, to: ptT };
+        S.ctSel = null;
+        sfxTap();
+        if (S.role === 'player') act(badT); else localAct(forSeatT, badT);
+      } else {
+        S.ctSel = canT ? ptT : null; S.ctSelFor = forSeatT;
+        sfxTap();
+        S.sig = ''; render();
+        S.mySeatSig = ''; if (typeof renderMySeat === 'function') renderMySeat();
+      }
     }
   } else if (cmd === 'tlPlay') {
     if (!S.tlSel || !S.tlSel.length) { toast('Chọn ít nhất một lá bài trước đã.'); return; }

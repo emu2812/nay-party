@@ -274,4 +274,61 @@ console.log('— D. worker level, host-run: the verdict crosses the relay —');
   assert(!stored.game && !!stored.hostRun, 'the server room stayed a shell throughout (no server game)');
 }
 
+// ---------------------------------------------------------------------
+console.log('— E. engine level: Ma Sói / Đại Bác / Chèo Thuyền verdicts (wave-2 ledger gap) —');
+{
+  // Ma Sói: a non-wolf's wolfVote is rejected and acked; the verdict
+  // rides only that seat's view; a retry replays it without a vote.
+  const room = E.newRoom('334455', 'hosttok');
+  for (let i = 1; i <= 6; i++) room.players.push({ seat: i, name: 'P' + i, type: 'human', token: 't' + i, score: 0 });
+  E.hostDispatch(room, { action: 'startGame', game: 'ma-soi' });
+  const end = fakeNow + 3200; while (fakeNow < end) { fakeNow += 62.5; E.advance(room); }
+  assert(room.game && room.game.phase === 'night', 'ma-soi night running');
+  const w = room.game.wolf;
+  const villager = room.players.find((p) => w.roles[p.seat] !== 'soi');
+  const wolfSeat = room.players.find((p) => w.roles[p.seat] === 'soi').seat;
+  const bad = E.playerActionAck(room, villager, { action: 'wolfVote', seat: wolfSeat, aid: 'w:1' });
+  assert(bad.err && bad.ack && bad.ack.ok === false && bad.ack.code === 'ILLEGAL_MOVE', 'villager wolfVote acks ILLEGAL_MOVE');
+  assert(Object.keys(w.wolfVotes).length === 0, 'no wolf vote was recorded');
+  assert(E.buildView(room, 'player', villager.seat).ack && E.buildView(room, 'player', villager.seat).ack.ackOf === 'w:1', 'the verdict rides the issuing seat view');
+  const bad2 = E.playerActionAck(room, villager, { action: 'wolfVote', seat: wolfSeat, aid: 'w:1' });
+  assert(bad2.ack.already === true && Object.keys(w.wolfVotes).length === 0, 'retry replays the rejection, still no vote');
+}
+{
+  // Đại Bác: out-of-turn weapon pick -> NOT_YOUR_TURN; spent special
+  // ammo -> NOT_ENOUGH; a legal pick acks ok. (Ammo is zeroed directly
+  // to simulate a spent stock — the rig cannot spend it either, its
+  // fire button renders disabled once spent.)
+  const room = mkRoom('can-goc');
+  assert(room.game && room.game.phase === 'aim', 'cannon in aim phase');
+  const g = room.game, turn = g.turnSeat, other = turn === 1 ? 2 : 1;
+  const oot = E.playerActionAck(room, plOf(room, other), { action: 'setWeapon', weapon: 'std', aid: 'c:1' });
+  assert(oot.err && oot.ack.code === 'NOT_YOUR_TURN', 'out-of-turn setWeapon acks NOT_YOUR_TURN');
+  g.ammo[turn].mega = 0;
+  const spent = E.playerActionAck(room, plOf(room, turn), { action: 'setWeapon', weapon: 'mega', aid: 'c:2' });
+  assert(spent.err && spent.ack.code === 'NOT_ENOUGH' && spent.ack.msg.indexOf('hết loại đạn') >= 0, 'spent mega acks NOT_ENOUGH');
+  assert(g.weaponSel[turn] === 'std', 'weapon selection unchanged by the rejection');
+  const ok = E.playerActionAck(room, plOf(room, turn), { action: 'setWeapon', weapon: 'cluster', aid: 'c:3' });
+  assert(!ok.err && ok.ack.ok === true && g.weaponSel[turn] === 'cluster', 'legal weapon pick applies and acks ok');
+}
+{
+  // Chèo Thuyền: a tap never errors in phase (a miss is a splash) —
+  // the ack contract that matters is dedupe: a retried tap must not
+  // add a second stroke/splash.
+  const room = E.newRoom('334455', 'hosttok');
+  for (let i = 1; i <= 4; i++) room.players.push({ seat: i, name: 'P' + i, type: 'human', token: 't' + i, score: 0 });
+  E.hostDispatch(room, { action: 'startGame', game: 'cheo-thuyen' });
+  const end = fakeNow + 3200; while (fakeNow < end) { fakeNow += 62.5; E.advance(room); }
+  assert(room.game && room.game.phase === 'row', 'rowing in row phase');
+  const g = room.game;
+  const total = () => g.distance + Object.values(g.splash).reduce((a, b) => a + b, 0);
+  const before = total();
+  const tap = E.playerActionAck(room, plOf(room, 1), { action: 'tap', aid: 'r:1' });
+  assert(tap.ack && tap.ack.ok === true, 'tap acks ok');
+  const mid = total();
+  assert(mid >= before, 'the tap registered (stroke or splash)');
+  const dup = E.playerActionAck(room, plOf(room, 1), { action: 'tap', aid: 'r:1' });
+  assert(dup.ack.already === true && total() === mid, 'retried tap replays — no second stroke/splash');
+}
+
 console.log('\nALL ACK CHECKS PASSED — ' + passed + ' assertions');
