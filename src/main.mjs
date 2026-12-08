@@ -397,6 +397,22 @@ export default {
           } catch (e) { /* a lost push self-heals on the next one */ }
         }
         pokeRoom(env, code, ctx);
+        // Round 102: a host-run view push also drains the relay
+        // queues on its way back — the same payload hrPull returns
+        // (items + signals + spectator count) — so on the HTTP lane
+        // the host page's inputs ride the push it was already making
+        // at the 75 ms gate instead of a second fetch every 120 ms
+        // (profiled: fetch initiation was ~70 of the ~75 ms/s the
+        // host page spent in hrPump under CPU throttle; per-seat
+        // buildView was under 6 ms/s). Entry ids dedupe against the
+        // pull lane exactly as they dedupe the socket lane.
+        if (body.role === 'host' && body.action === 'hrPush') {
+          const sig2 = sigDrain(room, 'host');
+          if (sig2.length) await saveRoom(env, room);
+          const hv = buildView(room, 'host', seat);
+          hv.items = room._hrQueue || []; hv.seq = room._hrSeq || 0; hv.sig = sig2; hv.spec = (room.spectators || []).length; hv.hostRun = !!room.hostRun;
+          return json(hv);
+        }
         // Pad snapshots are fire-and-forget: clients ignore this response
         // body (the web page's sendPad callback is empty; views arrive via
         // /state polling). Shipping the full ~3.4KB view here would make

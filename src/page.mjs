@@ -480,7 +480,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
 .ablock.hedge { background: #256B3D; border-color: #0E3520; border-top: 6px solid #3E7C4F; background-image: radial-gradient(circle at 30% 35%, rgba(255,255,255,.14) 0 3px, transparent 4.5px), radial-gradient(circle at 70% 65%, rgba(0,0,0,.18) 0 4px, transparent 5.5px); background-size: 26px 26px, 34px 34px; }
 .orbwrap { position: relative; display: inline-block; }
 .abarrel { position: absolute; left: 50%; top: 50%; width: 42px; height: 11px; margin-top: -5.5px; transform-origin: 0 50%; border-radius: 4px; background: #FFC93D; pointer-events: none; }
-.ashell { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; z-index: 3; pointer-events: none; transition: left .18s linear, top .18s linear; background: #FFC93D; border: 2px solid #FF7A1A; }
+.ashell { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; z-index: 3; pointer-events: none; background: #FFC93D; border: 2px solid #FF7A1A; }
 .bhard { position: absolute; z-index: 1; pointer-events: none; border-radius: 5px; background: #374151; border: 2px solid #DCE6FF; }
 .bdoom { position: absolute; z-index: 1; width: 6.25%; height: 11.1111%; transform: translate(-50%, -50%); pointer-events: none; border-radius: 5px; background: #7F1D2D; border: 2px solid #FF6B81; color: #FFD9DE; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
 .pfield .bdoom { font-size: 8px; border-width: 1px; }
@@ -799,7 +799,7 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
   background: #FFB03A; color: #4A2503; font-size: 28px; box-shadow: 0 3px 0 rgba(120,70,0,.55); }
 .water { position: relative; height: min(48vh, 540px); border-radius: 18px; margin: 14px 0; overflow: hidden;
   background: linear-gradient(rgba(4,50,80,.10), rgba(4,50,80,.10)), url("https://raw.githubusercontent.com/emu2812/nay-party/main/art/bg-cheo-thuyen.webp"); background-size: 100% 100%; background-position: center; }
-.aboat { position: absolute; bottom: 84px; font-size: 118px; line-height: 1; transform: translateX(-50%); transition: left .4s ease; }
+.aboat { position: absolute; bottom: 84px; font-size: 118px; line-height: 1; transform: translateX(-50%); }
 .buoy { position: absolute; right: 6px; bottom: 22px; font-size: 44px; line-height: 1; }
 .beating { position: absolute; left: 50%; top: 44%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; pointer-events: none;
   border: 5px solid rgba(255,224,102,.9); opacity: 0; }
@@ -1903,6 +1903,17 @@ function hrApplyItems(items) {
   }
   if (applied) localApply();
 }
+// Round 102: one applier for the relay-drain payload, however it
+// arrived — the hrPull response and (now) the hrPush response carry
+// the same fields.
+function hrPullApply(v) {
+  if (!S.hostRun) return;
+  if (v && v.code === 'SESSION_TAKEN') { park(); return; }
+  if (v && v.ok && v.hostRun === false) { localStop(); poll(); return; } // the server ended the match (this runner was reaped)
+  if (v && v.ok && v.sig) rtcSigScan(v.sig); // Round 88B: signaling drained with the pull
+  if (v && v.ok && typeof v.spec === 'number') L.hrSpecCount = v.spec; // Round 92: mid-match spectators waiting for the public view
+  if (v && v.ok && v.items) hrApplyItems(v.items);
+}
 function hrPump() {
   var t = Date.now();
   // Round 88B: keep the direct WebRTC peers alive (create, re-offer
@@ -1916,17 +1927,18 @@ function hrPump() {
   // anything a half-open socket blackholed and still notices a
   // server-side reap / takeover within a second. The moment the
   // socket goes quiet (wsAlive false) the 120 ms pull resumes.
-  var pullEvery = wsAlive() ? 1000 : 120;
+  // Round 102: on the HTTP lane the push response now drains the
+  // same queues (see main.mjs), so while pushes are flowing the
+  // standalone pull is only a 1 s backstop too — during active
+  // play inputs arrive on the 75 ms push cadence, FASTER than the
+  // old 120 ms pull, and the page makes ~8 fewer fetches a second
+  // (fetch initiation was the dominant hrPump cost under throttle).
+  // When pushes stall (a quiet turn-based position) the 120 ms
+  // pull resumes unchanged.
+  var pullEvery = wsAlive() ? 1000 : ((t - (L.hrPushAt || 0)) < 250 ? 1000 : 120);
   if (t - (L.hrPullAt || 0) >= pullEvery) {
     L.hrPullAt = t;
-    api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull', inst: NP_INST }, function (v) {
-      if (!S.hostRun) return;
-      if (v && v.code === 'SESSION_TAKEN') { park(); return; }
-      if (v && v.ok && v.hostRun === false) { localStop(); poll(); return; } // the server ended the match (this runner was reaped)
-      if (v && v.ok && v.sig) rtcSigScan(v.sig); // Round 88B: signaling drained with the pull
-      if (v && v.ok && typeof v.spec === 'number') L.hrSpecCount = v.spec; // Round 92: mid-match spectators waiting for the public view
-      if (v && v.ok && v.items) hrApplyItems(v.items);
-    });
+    api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPull', inst: NP_INST }, hrPullApply);
   }
   // View push + heartbeat: at most one push per 75 ms, and only
   // when the game state actually moved — a quiet turn-based
@@ -2009,7 +2021,7 @@ function hrPump() {
   if (wsOpen() && wsConn) {
     try { wsConn.send(JSON.stringify({ type: 'hrViews', views: views, ack: L.hrAck || 0 })); return; } catch (e) {}
   }
-  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0, inst: NP_INST }, function () {});
+  api('/api/rooms/' + S.code + '/action', { role: 'host', token: S.token, action: 'hrPush', views: views, ack: L.hrAck || 0, inst: NP_INST }, hrPullApply); // Round 102: the push response drains the relay queues too
 }
 // ---------------------------------------------------------------------
 // Round 88B — WebRTC DIRECT transport (Bloop's topology, forensics
@@ -2362,6 +2374,7 @@ function liveFeed() {
     if (eg.crown) { bn = el('acrown'); if (bn) { var cx = eg.crown.x, cy = eg.crown.y, cvx = eg.crown.vx || 0, cvy = eg.crown.vy || 0; if (eg.crown.holder && eg.blobs && eg.blobs[eg.crown.holder]) { var hb = eg.blobs[eg.crown.holder]; cx = hb.x; cy = hb.y; cvx = hb.vx || 0; cvy = hb.vy || 0; } feedEl(bn, cx, cy, 'std', cvx, cvy); } }
     if (id === 'chung-mot-than' && eg.star) { bn = el('cstar'); if (bn) feedEl(bn, eg.star.x, eg.star.y, 'std', 0, 0); }
     if (id === 'day-hop' && eg.crate) { bn = el('acrate'); if (bn) feedEl(bn, eg.crate.x, eg.crate.y, 'std', eg.crate.vx, eg.crate.vy); }
+    if (id === 'cheo-thuyen' && eg.distance != null) { bn = el('aboat'); if (bn) { var bpct = Math.max(0, Math.min(100, eg.distance / (eg.course || 400) * 100)); feedEl(bn, 4 + bpct * 0.9, 0, 'pct'); } }
   } catch (e) {}
   S._anchorT = prevT;
 }
@@ -3085,6 +3098,14 @@ var GCOLORS = {
   'ne-dan': '#7C3AED'
 };
 function noX2(id) { return id === 'day-ra' || id === 'ne-dan' || id === 'cuop-sao' || id === 'giu-vuong-mien' || id === 'chung-mot-than' || id === 'day-hop' || id === 'cheo-thuyen' || id === 'xe-tank' || id === 'dat-bom' || id === 'thu-thanh' || id === 'nguoi-que' || id === 'den-lua-nuoc' || id === 'da-bong' || id === 'ech-op' || id === 'can-goc' || id === 'tien-len'; }
+function roundLabel(g) {
+  // Round 102: day-ra has no fixed round total — rounds replay until
+  // a seat's round-win tally reaches the target, so the old label
+  // read "Vòng 11/1" on the live check and looked like corrupt data.
+  // State the win condition in words instead of a denominator.
+  if (g.id === 'day-ra') return 'Vòng ' + g.round + ' · thắng ' + (g.roundTarget || 5) + ' vòng là thắng trận';
+  return 'Vòng ' + g.round + '/' + g.totalRounds;
+}
 function isActionGame(id) { return id === 'day-ra' || id === 'ne-dan' || id === 'cuop-sao' || id === 'giu-vuong-mien' || id === 'chung-mot-than' || id === 'day-hop' || id === 'cheo-thuyen' || id === 'xe-tank' || id === 'dat-bom' || id === 'thu-thanh' || id === 'nguoi-que' || id === 'den-lua-nuoc' || id === 'da-bong' || id === 'ech-op'; }
 function topbarHTML(v, isHost) {
   var h = '<div class="topbar"><span class="baloo" style="font-size:24px">Nảy Party</span>';
@@ -3638,7 +3659,7 @@ function hostHTML(v) {
   return h + '<div class="card center"><h2>Đang tải…</h2></div>';
 }
 function countdownHTML(g) {
-  var title = g.id === 'ma-soi' ? 'Đêm ' + g.round : (g.id === 'ca-ngua' || g.id === 'tien-len') ? 'Bắt đầu nào!' : 'Vòng ' + g.round + '/' + g.totalRounds + (g.finalRound && !noX2(g.id) ? ' · VÒNG QUYẾT ĐỊNH ×2' : '');
+  var title = g.id === 'ma-soi' ? 'Đêm ' + g.round : (g.id === 'ca-ngua' || g.id === 'tien-len') ? 'Bắt đầu nào!' : roundLabel(g) + (g.finalRound && !noX2(g.id) ? ' · VÒNG QUYẾT ĐỊNH ×2' : '');
   return '<div class="cdwrap"><div class="baloo" style="font-size:30px">' + title + '</div>'
     + (g.layoutName && g.layoutName !== 'Cổ điển' ? '<div class="baloo" style="font-size:21px;color:#FFC93D">🗺️ Bàn: ' + esc(g.layoutName) + '</div>' : '')
     + '<div class="cdnum" id="cdnum">3</div><div class="baloo" style="font-size:24px">Chuẩn bị…</div></div>';
@@ -3663,7 +3684,7 @@ function dmgColor(d) { return d >= 100 ? '#FF5A3C' : d >= 50 ? '#FFC93D' : '#7BE
 function hostStage(v) {
   var g = v.game;
   if (g.phase === 'countdown') return countdownHTML(g);
-  var h = '<h2>' + esc(g.name) + (g.id === 'ma-soi' ? ' · Đêm ' + (g.night || g.round) : (g.id === 'ca-ngua' || g.id === 'tien-len') ? '' : ' · Vòng ' + g.round + '/' + g.totalRounds + (g.finalRound && !noX2(g.id) ? ' · ×2' : '')) + '</h2>';
+  var h = '<h2>' + esc(g.name) + (g.id === 'ma-soi' ? ' · Đêm ' + (g.night || g.round) : (g.id === 'ca-ngua' || g.id === 'tien-len') ? '' : ' · ' + roundLabel(g) + (g.finalRound && !noX2(g.id) ? ' · ×2' : '')) + '</h2>';
   var t = serverNow();
   if (g.id === 'do-vui') {
     if (g.phase === 'question' || g.phase === 'reveal') {
@@ -5151,7 +5172,7 @@ function PX(x) { return (x + 16) / 32 * 100; }
 function PY(y) { return (y + 9) / 18 * 100; }
 function PSX(x) { return (x + 19) / 38 * 100; }
 function PSY(y) { return (y + 9.6) / 19.2 * 100; }
-function famPct(fam, x, y) { return fam === 'soc' ? [PSX(x), PSY(y)] : [PX(x), PY(y)]; }
+function famPct(fam, x, y) { return fam === 'soc' ? [PSX(x), PSY(y)] : fam === 'pct' ? [x, y] : [PX(x), PY(y)]; }
 // Round 76: faint blast-cross preview under every live bomb, so a
 // player can SEE where the blast will reach while the fuse runs.
 function syncBombPvs(g) {
@@ -5328,6 +5349,18 @@ function moverMode(node) {
   if (c.indexOf(' ashell ') >= 0 || c.indexOf(' aslime ') >= 0 || c.indexOf(' tgem ') >= 0 || c.indexOf(' ffly ') >= 0) return 'm';
   return 'c';
 }
+// Round 102: the field rect used for mover placement must be the
+// PADDING box. Absolutely-positioned children are placed inside the
+// field's 5px border, but getBoundingClientRect measures the border
+// box — every mover therefore rendered ~5px right/down of its world
+// position (a constant offset that made up about half of the cannon
+// shell's measured deviation in the Round 101 audit). clientWidth /
+// clientHeight are the padding-box size; the origin difference is
+// implicit because child coordinates start inside the border.
+function fieldRectOf(p) {
+  var r = p.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: p.clientWidth || r.width, height: p.clientHeight || r.height };
+}
 function writePos(e, rect) {
   var parent = e.el.parentElement;
   if (!parent) return;
@@ -5336,12 +5369,19 @@ function writePos(e, rect) {
   // render cost); cvFlush paints them from e.x/e.y after the loop.
   // Pose bookkeeping still runs — the canvas reads e._pose/e._face.
   if (e.cv && e._cvReady) { poseTick(e); return; }
+  // Round 102: 'pct' movers (the rowing boat) are positioned by a
+  // per-frame style.left percentage written from the interpolated
+  // render state — no CSS transition/ease on the position any more
+  // (the old .4s ease trailed the truth by up to 1.575 course-% p90).
+  if (e.fam === 'pct') { var lv = e.x.toFixed(2) + '%'; if (e._wt !== lv) { e._wt = lv; e.el.style.left = lv; } return; }
   // The field's size is cached across frames: measuring it forces
   // a synchronous layout of the whole page, and doing that inside
   // the frame loop (or at every mover spawn) is a steady tax on
   // weak machines. The cache is dropped on window resize.
-  rect = rect || (parent.id === 'afield' ? S.fieldRect : null) || parent.getBoundingClientRect();
-  if (parent.id === 'afield' && rect.width) S.fieldRect = rect;
+  if (parent.id === 'afield') {
+    rect = rect || S.fieldRect;
+    if (!rect || !rect.width) { rect = fieldRectOf(parent); if (rect.width) S.fieldRect = rect; }
+  } else rect = rect || parent.getBoundingClientRect();
   if (!rect.width) return;
   var p = famPct(e.fam, e.x, e.y);
   var t = 'translate3d(' + (p[0] / 100 * rect.width).toFixed(1) + 'px,' + (p[1] / 100 * rect.height).toFixed(1) + 'px,0)';
@@ -5835,7 +5875,7 @@ function cvFlush(rawGap, dt) {
     var ent = cvParentEntry(plist[g2].parent);
     if (!ent || !ent.ctx) continue;
     var rect = (ent.parent.id === 'afield' && S.fieldRect) ? S.fieldRect : ent.rect;
-    if (!rect || !rect.width) { ent.rect = ent.parent.getBoundingClientRect(); rect = ent.rect; }
+    if (!rect || !rect.width) { ent.rect = ent.parent.id === 'afield' ? fieldRectOf(ent.parent) : ent.parent.getBoundingClientRect(); rect = ent.rect; }
     if (!rect || !rect.width) continue;
     cvSizeCanvas(ent, rect);
     var ctx = ent.ctx;
@@ -5948,7 +5988,10 @@ function moveEl(node, x, y, fam, vx, vy) {
   }
   var e = S.raf[node.id];
   if (!e || e.el !== node) {
-    node.style.left = '0px'; node.style.top = '0px';
+    // 'pct' movers (the rowing boat) are placed by style.left alone
+    // (bottom-anchored by CSS): zeroing top would fight the bottom
+    // anchor, so only the transform-driven families are zeroed.
+    if (fam !== 'pct') { node.style.left = '0px'; node.style.top = '0px'; }
     var at0 = (S._anchorT || serverNow());
     var cls0 = ' ' + (node.className || '') + ' ';
     e = S.raf[node.id] = { el: node, fam: fam, mode: moverMode(node), bal: (cls0.indexOf(' ashell ') >= 0 || cls0.indexOf(' aball ') >= 0), x: x, y: y, px: x, py: y, atP: at0, px2: x, py2: y, atP2: at0, tx: x, ty: y, vx: vx || 0, vy: vy || 0, atS: at0, lastSpdX: vx ? Math.min(Math.abs(vx), 0.6) : null, lastSpdY: vy ? Math.min(Math.abs(vy), 0.6) : null };
@@ -5984,6 +6027,26 @@ function moveEl(node, x, y, fam, vx, vy) {
   // between them: motion judder at a steady 60 fps, worst on the
   // host's own big screen. Keeping the window makes it span the
   // real step interval again.
+  // Round 102: same-state duplicate anchor. On host/local pages one
+  // engine state reaches moveEl through TWO funnels in the same tick:
+  // patchPositions (the view's 2dp-rounded position, stamped with the
+  // view time) and liveFeed (the raw engine position, stamped ~0 ms
+  // later). Shifting the window for the second funnel collapsed the
+  // interpolation segment to ~0 ms wide: the render snapped to the
+  // newest anchor on the apply frame, then re-walked the following
+  // segment from its very start on the next frame — a snap+hold pair
+  // at the 50 ms apply cadence, measured as 14–27% single-frame-frozen
+  // bot movers on the fast profile (probe102-diag: frozen frames sit
+  // exactly one frame after apply frames). A changed position landing
+  // within 2 ms of the current head anchor is that duplicate (genuine
+  // anchors are >= one substep apart): refresh the head in place and
+  // keep the window intact.
+  if (newAtS - e.atS <= 2) {
+    if (x !== e.tx) e.lastMoveX = newAtS;
+    if (y !== e.ty) e.lastMoveY = newAtS;
+    e.tx = x; e.ty = y; e.vx = vx || 0; e.vy = vy || 0; e.fam = fam;
+    return;
+  }
   // Keep the previous anchor: non-predicted movers are rendered by
   // interpolating between the last two anchors on the server clock,
   // which is what makes their motion immune to delivery jitter.
@@ -6141,7 +6204,7 @@ function rafLoop(ts) {
     if (parent.id === 'afield' && S.fieldRect) rect = S.fieldRect;
     if (!rect) {
       for (var ci = 0; ci < rectCache.length; ci++) if (rectCache[ci][0] === parent) { rect = rectCache[ci][1]; break; }
-      if (!rect) { rect = parent.getBoundingClientRect(); rectCache.push([parent, rect]); if (parent.id === 'afield' && rect.width) S.fieldRect = rect; }
+      if (!rect) { rect = parent.id === 'afield' ? fieldRectOf(parent) : parent.getBoundingClientRect(); rectCache.push([parent, rect]); if (parent.id === 'afield' && rect.width) S.fieldRect = rect; }
     }
     var pp = predPadFor(id);
     if (pp) {
@@ -6742,7 +6805,7 @@ function patchPositions(v) {
     // alone capped this game near 30 fps (weak-profile sweep).
     var rp4 = el('rowprog'); if (rp4 && rp4._w !== pctR) { rp4._w = pctR; rp4.style.width = pctR + '%'; }
     var rd = el('rowdist'); var rdt = Math.round(g.distance || 0); if (rd && rd._t !== rdt) { rd._t = rdt; rd.textContent = rdt; }
-    var bt = el('aboat'); var bl5 = 4 + pctR * 0.9; if (bt && bt._l !== bl5) { bt._l = bl5; bt.style.left = bl5 + '%'; }
+    var bt = el('aboat'); if (bt) moveEl(bt, 4 + pctR * 0.9, 0, 'pct'); // Round 102: the boat rides the same anchor/interpolation machinery as every other mover (per-frame positions from state); the old direct style.left write sat under a .4s CSS ease and trailed the truth
     var rb2 = el('rowbeat'); var rbt = g.beat || 1; if (rb2 && rb2._t !== rbt) { rb2._t = rbt; rb2.textContent = rbt; }
     var syc = el('syncChip'); if (syc) { var syv = g.syncFlash ? '' : 'none'; if (syc._sv !== syv) { syc._sv = syv; syc.style.display = syv; } }
     var spc = el('sprintChip'); if (spc) { var spv = g.sprint ? '' : 'none'; if (spc._sv !== spv) { spc._sv = spv; spc.style.display = spv; } }
@@ -7128,7 +7191,7 @@ function playerGame(v) {
   var me = playerOf(v, S.seat);
   var h = '<div class="stage pstage g-' + g.id + (isActionGame(g.id) ? ' neon-stage' : '') + '">';
   if (g.phase === 'countdown') { h += '<div class="center baloo" style="font-size:26px">' + esc(g.name) + '</div>' + countdownHTML(g) + '</div>'; return h; }
-  h += '<h2>' + esc(g.name) + (g.id === 'ma-soi' ? ' · Đêm ' + (g.night || g.round) : (g.id === 'ca-ngua' || g.id === 'tien-len') ? '' : ' · Vòng ' + g.round + '/' + g.totalRounds + (g.finalRound && !noX2(g.id) ? ' · ×2' : '')) + '</h2>';
+  h += '<h2>' + esc(g.name) + (g.id === 'ma-soi' ? ' · Đêm ' + (g.night || g.round) : (g.id === 'ca-ngua' || g.id === 'tien-len') ? '' : ' · ' + roundLabel(g) + (g.finalRound && !noX2(g.id) ? ' · ×2' : '')) + '</h2>';
   // Round 66: the setups get different player screens, not one
   // shared page. TV room: the phone is a CONTROLLER — the game
   // lives on the TV, so no field is rendered here at all.

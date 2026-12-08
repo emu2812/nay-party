@@ -6733,6 +6733,7 @@ function gameView(room, role, seat, t) {
   } else if (g.id === 'day-ra') {
     v.arenaR = g.arenaR;
     v.roundWins = g.roundWins || {}; // Round 100 FORCE: sumo round-win tally is the match score now
+    v.roundTarget = SUMO_TARGET; // Round 102: the win condition the page's round label states in words (the match has no fixed round total — rounds replay until a seat reaches this tally, so "Vòng N/1" read as corrupt data)
     v.pillar = g.pillar || 0;
     v.arenaVariant = g.arenaVariant || 0;
     v.layoutName = ['Cổ điển', 'Vòng nhỏ', 'Trụ giữa', 'Trụ lớn', 'Chảo lửa', 'Bão lửa'][g.arenaVariant || 0];
@@ -7044,6 +7045,7 @@ function gameView(room, role, seat, t) {
   } else if (g.id === 'nguoi-que') {
     v.phaseDur = FIGHT_ROUND_MS; // Round 100 FORCE: the phase clock is the 30s round now
     v.roundWins = g.roundWins || {}; // Round 100 FORCE: damloan round-win tally is the match score
+    v.totalRounds = FIGHT_ROUNDS; v.finalRound = g.round >= FIGHT_ROUNDS; // Round 102: the match runs exactly FIGHT_ROUNDS rounds (fightRoundEnd) — the meta total of 1 made the counter read "Vòng 2/1", "Vòng 3/1"
     v.platforms = g.plats || FIGHT_PLATFORMS;
     v.fightLayout = g.layout || 0;
     v.blobs = {};
