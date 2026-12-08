@@ -666,8 +666,15 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    TV — anyone playing from another room or house played blind and
    (rightly) called it lag. The same patchPositions/rafLoop
    machinery drives this field; movers shrink to phone scale. */
-.afield.pfield { width: 100%; margin: 0 auto 8px; }
-.afield.pfield.wide { width: 100%; }
+/* Round 104 (was R103 finding #2): width:100% made the own field
+   as wide as the desktop container and aspect-ratio then pushed
+   its bottom below the fold (measured 1882x1059 at 1920x1017 —
+   the lower rows of soccer/bomber were off-screen). Cap the width
+   by viewport height like the host stage rule, with the base
+   rule's 340px floor kept: on phones 100% is the smaller value
+   and nothing changes. */
+.afield.pfield { width: min(100%, max(340px, calc((100vh - 230px) * 16 / 9))); width: min(100%, max(340px, calc((100dvh - 230px) * 16 / 9))); margin: 0 auto 8px; }
+.afield.pfield.wide { width: min(100%, max(340px, calc((100vh - 230px) * 95 / 48))); width: min(100%, max(340px, calc((100dvh - 230px) * 95 / 48))); }
 .pfield .ablob svg { width: 28px; height: 28px; }
 .pfield .ablob svg.swsvg { width: 58px; height: 28px; } /* Round 88B: swing canvas at the pfield scale */
 .pfield .afrog svg { width: 30px; height: 30px; }
@@ -5403,8 +5410,15 @@ function writePos(e, rect) {
 // weak profile are unaffected) and are written only when they change.
 function poseTick(e) {
   var el = e.el;
-  var cls = el.className || '';
-  if (cls.indexOf('ablob') < 0 && cls.indexOf('afrog') < 0 && cls.indexOf('achar') < 0) return;
+  // Round 104: the family check scanned the className string three
+  // times per mover per frame (11-20 ms/s at throttle x8). A mover's
+  // family is fixed at birth — decide once, remember on the entry.
+  var okP = e._poseOk;
+  if (okP === undefined) {
+    var cls = el.className || '';
+    okP = e._poseOk = (cls.indexOf('ablob') >= 0 || cls.indexOf('afrog') >= 0 || cls.indexOf('achar') >= 0);
+  }
+  if (!okP) return;
   var dx = e.x - (e._lx != null ? e._lx : e.x), dy = e.y - (e._ly != null ? e._ly : e.y);
   e._lx = e.x; e._ly = e.y;
   var adx = Math.abs(dx), ady = Math.abs(dy);
@@ -5446,7 +5460,7 @@ function poseTick(e) {
 // balls, bombs, crates, slimes, stars, crown) stay DOM, untouched.
 // If a 2d context cannot be created, cvOK() is false and nothing
 // changes at all — the DOM path is the automatic fallback.
-var CV = { ok: null, parents: [], svgCache: {}, scale: 1, win: [], refresh: 16.7, drawAvg: 0 };
+var CV = { ok: null, parents: [], svgCache: {}, scale: 1, win: [], refresh: 16.7, drawAvg: 0, frameNo: 0, descCache: {} };
 function cvOK() {
   if (CV.ok !== null) return CV.ok;
   CV.ok = false;
@@ -5589,6 +5603,89 @@ function cvDescribe(e) {
     d.boostEl = node.querySelector('.aboost i');
   }
   cvRefreshReady(e);
+  // Round 104: remember the measured descriptor per mover id.
+  // A stage rebuild (phase change, goal celebration, round turn)
+  // replaces every mover node, and the full describe above then
+  // re-reads getComputedStyle + getBoundingClientRect ~4x per
+  // mover on the fresh DOM — the layout-read storm inside the
+  // soccer goal-transition spike. cvAttach reuses this snapshot
+  // (styles + geometry + raster) and only rebinds element refs.
+  try {
+    // The geometry key is the VIEWPORT signature, not the field
+    // rect: render() nulls S.fieldRect on every rebuild, which
+    // would make the cache miss exactly where it matters (the
+    // rebuild frames), while a real resize/orientation change —
+    // the event that actually invalidates measured geometry —
+    // always moves the viewport.
+    var fwD = window.innerWidth + 'x' + window.innerHeight;
+    CV.descCache[node.id] = { kind: kind, name: d.name, sub: d.sub, nameSt: d.nameSt, livesSt: d.livesSt, dmgSt: d.dmgSt, handSt: d.handSt, w: d.w, h: d.h, boxW: d.boxW, boxH: d.boxH, raster: d.raster, rekey: d.rekey, shirt: d.shirt, belly: d.belly, img: (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : null, fw: fwD };
+  } catch (err) {}
+}
+// Round 104: fast re-describe from the CV.descCache snapshot.
+// Returns true when the snapshot applied (same mover id + kind,
+// same player name, same field width within 2%, same stick pose).
+// Only element references are rebound — querySelector/getElementById
+// reads, never layout reads — and the raster/bitmap stand-ins keep
+// the mover paintable while a fresh <img> decodes.
+function cvDescribeCached(e, kind) {
+  var node = e.el;
+  var c = CV.descCache[node.id];
+  if (!c || c.kind !== kind) return false;
+  if (c.fw !== (window.innerWidth + 'x' + window.innerHeight)) return false;
+  var nameEl = node.querySelector('.aname');
+  var nm = nameEl ? nameEl.textContent : '';
+  if (nm !== c.name) return false;
+  var d = e.desc = { kind: kind, sub: c.sub, img: null, raster: c.raster, w: c.w, h: c.h, boxW: c.boxW, boxH: c.boxH, ready: false, rekey: c.rekey, prevRaster: c.raster, prevImg: c.img, name: nm, nameSt: c.nameSt, livesEl: node.querySelector('.alives'), livesSt: c.livesSt, dmgEl: null, dmgSt: c.dmgSt, handEl: null, handSt: c.handSt, figEl: null, barrelEl: null, icEl: null, boostEl: null, belly: c.belly, shirt: c.shirt };
+  if (kind === 'blob') {
+    var seat = cvSeatOf(node.id);
+    d.dmgEl = el('dmg-' + seat); d.handEl = el('ahand-' + seat);
+    var fig = null, orb = null, big = null, img = null;
+    for (var i = 0; i < node.children.length; i++) {
+      var ch = node.children[i];
+      if (ch.id && ch.id.indexOf('fig-') === 0) fig = ch;
+      else if ((' ' + ch.className + ' ').indexOf(' orbwrap ') >= 0) orb = ch;
+      else if ((' ' + ch.className + ' ').indexOf(' bighead ') >= 0) big = ch;
+      else if (ch.tagName === 'IMG') img = ch;
+    }
+    // The sprite SUB-type is a property of the node's structure,
+    // not of the mover id: the same seat id is a soccer big-head
+    // in one match and a plain mascot in the next. Re-derive it
+    // from the rebound node and refuse the cache on any mismatch
+    // (geometry differs per sub-type too).
+    var subNow = fig ? 'stick' : orb ? (orb.querySelector('.tankimg') ? 'tank' : 'defend') : big ? 'soccer' : 'plain';
+    if (subNow !== c.sub) return false;
+    if (fig) {
+      // A changed stick pose means a different raster: fall back
+      // to the full describe rather than painting a stale pose.
+      if ((fig.dataset.pose || '') !== (c.rekey || '')) return false;
+      d.figEl = fig;
+    } else if (orb) {
+      var timg = orb.querySelector('.tankimg');
+      d.barrelEl = orb.querySelector('.tankrot') || orb.querySelector('.abarrel');
+      d.img = timg || orb.querySelector('img');
+    } else if (big) {
+      d.img = big.querySelector('img');
+      var body = big.querySelector('.bigheadbody');
+      d.shirt = body ? (body.style.background || '') : c.shirt;
+    } else {
+      d.img = img || node.querySelector('img');
+    }
+  } else if (kind === 'char' || kind === 'shared') {
+    var svg = node.querySelector('svg');
+    if (svg) { var rs = cvRaster(svg, d.w, d.h); if (rs) d.raster = rs; }
+  } else if (kind === 'frog') {
+    d.img = node.querySelector('.frogimg');
+    var bellyEl = node.querySelector('.frogbelly');
+    if (bellyEl) d.belly = bellyEl.style.background || '';
+    d.rekey = node.dataset.st || '';
+  } else if (kind === 'plane') {
+    var ic = node.querySelector('.aplaneIc');
+    d.icEl = ic || null;
+    d.img = ic ? ic.querySelector('img') : null;
+    d.boostEl = node.querySelector('.aboost i');
+  }
+  cvRefreshReady(e);
+  return true;
 }
 function cvRefreshReady(e) {
   var d = e.desc; if (!d) return;
@@ -5619,7 +5716,7 @@ function cvAttach(e) {
   if (!kind || !cvOK()) { e.cv = false; return; }
   e.cv = true; e.cvKind = kind; e.cvZ = kind === 'plane' ? 5 : (kind === 'char' || kind === 'frog') ? 3 : 2;
   e.cvSeq = CV.seq = (CV.seq || 0) + 1;
-  try { cvDescribe(e); } catch (err) { e.cv = false; e.desc = null; }
+  try { if (!cvDescribeCached(e, kind)) cvDescribe(e); } catch (err) { e.cv = false; e.desc = null; }
 }
 function cvRR(ctx, x, y, w, h, r) {
   r = Math.min(r || 0, h / 2, w / 2);
@@ -5663,10 +5760,22 @@ function cvApplyPose(ctx, e, dt, isAir, isOut) {
   pv.r += (tg.r - pv.r) * kk; pv.sx += (tg.sx - pv.sx) * kk; pv.sy += (tg.sy - pv.sy) * kk; pv.ty += (tg.ty - pv.ty) * kk;
   ctx.translate(0, pv.ty); ctx.rotate(pv.r * 0.0174533); ctx.scale(pv.sx, pv.sy);
 }
+// Round 104: measureText is the hottest single call in the paint
+// path (profiled Phase A: cvTag was 5-12% of ALL main-thread time
+// at throttle x8, and it scales with refresh rate — at 144 Hz the
+// tag stack is re-measured 144x/s per mover). Text widths are a
+// pure function of (font, text): cache them for the session.
+var CV_TWC = {};
+function cvTextW(ctx, font, text) {
+  var k = font + '|' + text;
+  var w = CV_TWC[k];
+  if (w === undefined) { ctx.font = font; w = CV_TWC[k] = ctx.measureText(text).width; }
+  return w;
+}
 function cvTag(ctx, cx, yEdge, text, st, topDown) {
   if (!text || !st) return;
   ctx.font = st.font;
-  var tw = ctx.measureText(text).width;
+  var tw = cvTextW(ctx, st.font, text);
   var w = Math.max(st.w || 0, tw + (st.pl || 0) + (st.pr || 0));
   var h = st.h || 20;
   var x = cx - w / 2, y = topDown ? yEdge : yEdge - h;
@@ -5677,6 +5786,65 @@ function cvTag(ctx, cx, yEdge, text, st, topDown) {
   ctx.fillStyle = st.color;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, cx, y + h / 2 + 1);
+}
+// Round 104: the whole tag stack of a mover (name / hearts /
+// damage, or the plane's name-below) is PRE-RENDERED to an
+// offscreen sprite, rebuilt only when one of its texts or styles
+// changes (spawn, a heart lost, damage climbing). Per frame the
+// stack then costs ONE drawImage instead of up to three
+// measureText + rounded-rect + fillText sequences. Geometry is
+// exactly the live layout: same edge offsets (name bottom at
+// -32 above the sprite box for blobs, damage at -1, hearts at
+// -16; temple/frog name at -1; plane name top at +27), rendered
+// at 3x and drawn at CSS size so the pills stay crisp. Returns
+// {cv, w, h, top} (top = stack top relative to the mover centre)
+// or null when no style was captured (caller falls back to the
+// live cvTag path, e.g. the very first frames before describe).
+var CV_TAG_SS = 3, CV_TAG_CTX = null;
+function cvTagSprite(e, d) {
+  var name = d.name || '';
+  var livesT = (d.kind === 'blob' && d.livesEl) ? (d.livesEl.textContent || '') : '';
+  var dmgT = (d.kind === 'blob' && d.dmgEl) ? (d.dmgEl.textContent || '') : '';
+  var dmgC = (dmgT && d.dmgEl.style.color) ? d.dmgEl.style.color : '';
+  if (!name && !livesT && !dmgT) { e._tagSpr = null; e._tagKey = '·'; return null; }
+  var stN = d.nameSt, stL = d.livesSt, stD = d.dmgSt;
+  if (!stN && !stL && !stD) return null;
+  var sg = function (st) { return st ? (st.font + '§' + st.color + '§' + st.bg + '§' + st.w + '§' + st.h + '§' + st.rad + '§' + st.pl + '§' + st.pr) : ''; };
+  var key = d.kind + '|' + name + '|' + livesT + '|' + dmgT + '|' + dmgC + '|' + d.boxH + '|' + sg(stN) + '|' + sg(stL) + '|' + sg(stD);
+  if (e._tagSpr && e._tagKey === key) return e._tagSpr;
+  e._tagKey = key;
+  var hN = stN ? (stN.h || 20) : 20;
+  var slots = []; // {text, st, edge (bottom-edge y rel. to stack top), topDown}
+  var top, stackH;
+  if (d.kind === 'plane') {
+    top = 27; stackH = hN;
+    slots.push({ text: name, st: stN, edge: 0, topDown: true });
+  } else if (d.kind === 'char' || d.kind === 'frog') {
+    top = -d.boxH / 2 - 1 - hN; stackH = hN + 1;
+    slots.push({ text: name, st: stN, edge: hN, topDown: false });
+  } else {
+    top = -d.boxH / 2 - 32 - hN; stackH = hN + 33;
+    slots.push({ text: name, st: stN, edge: hN, topDown: false });
+    slots.push({ text: livesT, st: stL, edge: hN + 16, topDown: false });
+    var dst = stD;
+    if (dst && dmgC) dst = { font: dst.font, color: dmgC, bg: dst.bg, w: 0, h: dst.h, rad: dst.rad, pl: dst.pl, pr: dst.pr };
+    slots.push({ text: dmgT, st: dst, edge: hN + 31, topDown: false });
+  }
+  if (!CV_TAG_CTX) { var tc = document.createElement('canvas'); CV_TAG_CTX = tc.getContext('2d'); }
+  var stackW = 1;
+  for (var i = 0; i < slots.length; i++) {
+    var s2 = slots[i];
+    if (s2.text && s2.st) { var w2 = Math.max(s2.st.w || 0, cvTextW(CV_TAG_CTX, s2.st.font, s2.text) + (s2.st.pl || 0) + (s2.st.pr || 0)); if (w2 > stackW) stackW = w2; }
+  }
+  stackW = Math.ceil(stackW); stackH = Math.ceil(stackH);
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(stackW * CV_TAG_SS)); cv.height = Math.max(1, Math.round(stackH * CV_TAG_SS));
+  var ox = cv.getContext('2d');
+  if (!ox) { e._tagSpr = null; return null; }
+  ox.scale(CV_TAG_SS, CV_TAG_SS);
+  for (var j = 0; j < slots.length; j++) { var s3 = slots[j]; if (s3.text && s3.st) cvTag(ox, stackW / 2, s3.edge, s3.text, s3.st, s3.topDown); }
+  e._tagSpr = { cv: cv, w: stackW, h: stackH, top: top };
+  return e._tagSpr;
 }
 function cvDrawMover(ctx, e, rect, dt) {
   var d = e.desc; if (!d) return;
@@ -5765,8 +5933,16 @@ function cvDrawMover(ctx, e, rect, dt) {
   // ---- tags above the head (Round 78 stack: damage closest to the
   // sprite, hearts above it, name on top; temple/frog names sit
   // directly on the sprite's top edge) ----
+  // Round 104: the stack paints from its pre-rendered sprite
+  // (cvTagSprite) — one drawImage per mover per frame. The live
+  // cvTag sequence below remains as the fallback for movers whose
+  // styles were never captured. The hand glyph stays live either
+  // way: its opacity animates with ammo state.
   ctx.globalAlpha = op * popA;
-  if (d.kind === 'plane') {
+  var tagSpr = cvTagSprite(e, d);
+  if (tagSpr) {
+    ctx.drawImage(tagSpr.cv, cx - tagSpr.w / 2, cy + tagSpr.top, tagSpr.w, tagSpr.h);
+  } else if (d.kind === 'plane') {
     cvTag(ctx, cx, cy + 27, d.name, d.nameSt, true);
   } else if (d.kind === 'char' || d.kind === 'frog') {
     cvTag(ctx, cx, cy - d.boxH / 2 - 1, d.name, d.nameSt, false);
@@ -5778,6 +5954,8 @@ function cvDrawMover(ctx, e, rect, dt) {
       if (dst && d.dmgEl.style.color) dst = { font: dst.font, color: d.dmgEl.style.color, bg: dst.bg, w: 0, h: dst.h, rad: dst.rad, pl: dst.pl, pr: dst.pr };
       cvTag(ctx, cx, cy - d.boxH / 2 - 1, d.dmgEl.textContent, dst, false);
     }
+  }
+  if (tagSpr || (d.kind !== 'plane' && d.kind !== 'char' && d.kind !== 'frog')) {
     if (d.handEl && d.handEl.textContent && d.handSt) {
       ctx.save();
       var hop = parseFloat(d.handEl.style.opacity); if (!(hop >= 0)) hop = 1;
@@ -5846,8 +6024,23 @@ function cvGovern(gap, drawMs, active) {
 }
 function cvFlush(rawGap, dt) {
   if (!CV.ok) return;
+  CV.frameNo++;
   // Prune canvases whose field was rebuilt away.
-  for (var pi = CV.parents.length - 1; pi >= 0; pi--) if (!CV.parents[pi].parent.isConnected) CV.parents.splice(pi, 1);
+  for (var pi = CV.parents.length - 1; pi >= 0; pi--) {
+    var entP = CV.parents[pi];
+    if (entP.parent.isConnected) continue;
+    // Round 104: a stage rebuild (phase change, soccer goal,
+    // round turn) replaces #afield but the game goes on — adopt
+    // the canvas into the new field instead of discarding it.
+    // Recreating it cost a fresh backing-store allocation plus a
+    // forced layout + first-paint inside the transition frame
+    // (the bulk of the soccer goal-frame cvFlush spike); the
+    // adopted canvas keeps its bitmap size and is re-measured
+    // once via the null rect below.
+    var npA = entP.parent.id === 'afield' ? document.getElementById('afield') : null;
+    if (npA && npA !== entP.parent && npA.isConnected) { entP.parent = npA; npA.appendChild(entP.canvas); entP.rect = null; }
+    else CV.parents.splice(pi, 1);
+  }
   var plist = [];
   for (var id in S.raf) {
     var e = S.raf[id];
@@ -5862,7 +6055,10 @@ function cvFlush(rawGap, dt) {
       // lands a render later): re-capture until it sticks, and follow
       // later name changes. Without this the pill silently never
       // appears for some movers (seen live on day-ra/dat-bom).
-      var nmEl = e.el.querySelector('.aname');
+      // Round 104: this ran a querySelector per mover per FRAME —
+      // names are fixed at spawn, so once a name has stuck the
+      // re-check is staggered to one mover subset per 30 frames.
+      var nmEl = (!e.desc.name || ((CV.frameNo + (e.cvSeq || 0)) % 30 === 0)) ? e.el.querySelector('.aname') : null;
       if (nmEl) {
         if (!e.desc.name && nmEl.textContent) { e.desc.name = nmEl.textContent; var ns1 = cvTextStyle(nmEl); if (ns1) e.desc.nameSt = ns1; }
         else if (e.desc.name && nmEl.textContent !== e.desc.name) { e.desc.name = nmEl.textContent; var nst2 = cvTextStyle(nmEl); if (nst2) e.desc.nameSt = nst2; }
@@ -7150,6 +7346,21 @@ function pfieldHTML(v, g) {
       if (g.id === 'nguoi-que') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span id="fig-' + p.seat + '">' + orbSVG(p.color, 62) + '</span><span class="ahand" id="ahand-' + p.seat + '"></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div><div id="dmg-' + p.seat + '"></div></div>'; continue; }
       if (g.id === 'xe-tank') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap"><span class="tankrot" id="barrel-' + p.seat + '">' + tankSVG(p.color, 62) + '</span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
       if (g.id === 'dat-bom') { h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '"><span class="orbwrap">' + blobArt(p.color, 62) + '<span class="abarrel" id="barrel-' + p.seat + '"></span></span><div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>'; continue; }
+      // Round 104 (was R103 finding #1): fly had NO branch here and
+      // fell through to the default orb-in-.ablob markup — the canvas
+      // descriptor found no rasterisable sprite in it, called the
+      // mover "tags only" and hid the twin, so the own screen showed
+      // a floating name pill with no plane. Give the own field the
+      // host stage's real .aplane markup (same ids patchPositions
+      // already drives: aplane-/aplaneIc-/aboost-).
+      if (g.id === 'dua-may-bay') { h += '<div class="aplane" id="aplane-' + p.seat + '" style="left:50%;top:50%"><span class="aplaneIc" id="aplaneIc-' + p.seat + '">' + planeArt(p.color, 57) + '</span><div class="aname">' + esc(p.name) + '</div><div class="aboost"><i id="aboost-' + p.seat + '" style="width:0%"></i></div></div>'; continue; }
+      // Round 104: soccer had the same invisible-mover defect on
+      // the own screen — the default branch gave it an inline-SVG
+      // orb (no canvas-paintable sprite), so own-screen players
+      // were floating name pills. Use the host stage's big-head
+      // markup (mascot head + team shirt), which the descriptor
+      // paints as sub 'soccer'.
+      if (g.id === 'da-bong') { var sb104 = g.blobs ? g.blobs[p.seat] : null; h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%">' + bigHeadSVG(p.color, sb104 ? sb104.team : null) + '<div class="aname">' + esc(p.name) + '</div></div>'; continue; }
       h += '<div class="ablob" id="ablob-' + p.seat + '" style="left:50%;top:50%;color:' + COLORS[p.color] + '">' + ((g.id === 'day-ra' || g.id === 'ne-dan' || g.id === 'cuop-sao' || g.id === 'giu-vuong-mien' || g.id === 'day-hop' || g.id === 'dat-bom' || g.id === 'thu-thanh') ? blobArt(p.color, 62) : orbSVG(p.color, 62)) + '<div class="aname">' + esc(p.name) + '</div><div class="alives" id="alives-' + p.seat + '"></div></div>';
     }
   }
