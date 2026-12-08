@@ -5601,9 +5601,17 @@ function cvRefreshReady(e) {
   else if (d.img) ready = !!(d.img.complete && d.img.naturalWidth > 0) || !!d.prevImg;
   else ready = true;
   d.ready = ready;
-  if (ready && !e._cvReady) {
+  if (ready) {
     e._cvReady = true;
-    e.el.classList.add('cvhide');
+    // Round 103: re-assert cvhide EVERY pass, not only on the
+    // not-ready -> ready transition. patchAttrs rewrites className
+    // wholesale for state classes (crown 'holder', temple 'home',
+    // frog state swaps), wiping cvhide — after which the DOM twin
+    // stayed visible next to its canvas painting (double movers,
+    // seen in r103 screenshots of giu-vuong-mien). This runs per
+    // frame from cvDraw, so a wiped class is restored before the
+    // next paint.
+    if (e.el.classList && !e.el.classList.contains('cvhide')) e.el.classList.add('cvhide');
   }
 }
 function cvAttach(e) {
