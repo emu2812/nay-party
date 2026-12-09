@@ -746,6 +746,13 @@ button.tlp { border: 0; cursor: pointer; font: inherit; pointer-events: auto; }
    for the two layering deltas this causes (bombs/blasts, fx). */
 .cvlay { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
 .cvhide { visibility: hidden !important; }
+/* Round 105: a canvas-hidden twin is never seen — its CSS transitions
+   and animations must not run either. A pose-class flip on the twin
+   used to start a 160 ms transform transition on its sprite, and the
+   style engine re-resolved the field subtree for the whole
+   transition (the census's #2 cost stage in nearly every real-time
+   game: 46-112 ms/s of UpdateLayoutTree on the weak profile). */
+.cvhide, .cvhide * { transition: none !important; animation: none !important; }
 /* Every frame-moved element gets its own compositor layer so the
    GPU moves it without repainting (Round 26 render diet). */
 .ablob, .aball, .ashell, .aring, .astar, .acrown, .acrate, .abomb, .aslime, .tgem, .ffly, .alaser { will-change: transform; }
@@ -1098,6 +1105,13 @@ input[type=text], input[type=tel] { font-family: 'Quicksand', sans-serif; font-w
    and solid borders only, so a weak machine only ever composites
    flat shapes. Effects return untouched outside play. */
 #app.perf *, #app.perf *::before, #app.perf *::after { box-shadow: none !important; filter: none !important; text-shadow: none !important; backdrop-filter: none !important; animation: none !important; }
+/* Round 105: the blanket above kills animations but not TRANSITIONS.
+   The day-ra/ne-dan shrinking ring (.aring.dynring) transitions its
+   transform over .13s while the patch layer rewrites that transform
+   on every apply — a permanently-running transition and a
+   permanently-dirty style tree. During play the ring follows its
+   writes exactly (applies land at 20-60/s; the shrink is slow). */
+#app.perf .aring.dynring { transition: none !important; }
 /* LITE MODE (Round 22: toggle removed from rafLoop — Round 21 FLAT
    already shed the heavy paint everywhere, and toggling mid-game cost
    a full style recalc per switch. Rules stay, unused, for a future
@@ -5428,18 +5442,31 @@ function poseTick(e) {
   if (spd > 0.11) pose = 'dash';
   else if (ady > 0.05 && ady > adx * 1.3) pose = dy < 0 ? 'air' : 'fall';
   else if (spd > 0.02) pose = (Math.floor(e._dist / 0.55) % 2) ? 'r2' : 'r1';
-  if (pose !== e._pose || (pose && !el.classList.contains('pose-' + pose))) {
-    e._pose = pose;
+  // Round 105: a canvas-painted mover's twin is invisible, so the
+  // pose classes and the facing scale on it are pure style churn —
+  // each run-cycle flip started a 160 ms CSS transition on the
+  // twin's sprite and the style engine re-resolved the field
+  // subtree for the whole transition (46-112 ms/s of style recalc
+  // in the census, nearly every real-time game). The canvas reads
+  // e._pose / e._face directly, so while canvas-ready only the
+  // bookkeeping moves; the DOM writes resume on DOM fallback
+  // (_poseDom tracks what the twin actually wears, and the
+  // contains-check still repairs wholesale className rewrites).
+  var cvOn = !!(e.cv && e._cvReady);
+  if (pose !== e._pose) e._pose = pose;
+  if (!cvOn && (e._poseDom !== pose || (pose && !el.classList.contains('pose-' + pose)))) {
+    e._poseDom = pose;
     el.classList.remove('pose-r1', 'pose-r2', 'pose-air', 'pose-fall', 'pose-dash');
     if (pose) el.classList.add('pose-' + pose);
   }
   if (adx > 0.02 && adx >= ady) {
     var face = dx > 0 ? 1 : -1;
-    if (face !== e._face) {
-      e._face = face;
-      var inner = el.querySelector('svg, img.mascotimg');
-      if (inner) inner.style.scale = face + ' 1';
-    }
+    if (face !== e._face) e._face = face;
+  }
+  if (!cvOn && e._face && e._faceDom !== e._face) {
+    e._faceDom = e._face;
+    var inner = el.querySelector('svg, img.mascotimg');
+    if (inner) inner.style.scale = e._face + ' 1';
   }
 }
 // --- Round 88A: CANVAS MOVER LAYER + ADAPTIVE QUALITY GOVERNOR.
@@ -5484,8 +5511,8 @@ function cvSeatOf(id) { var m = /-([0-9]+)$/.exec(id || ''); return m ? +m[1] : 
 // Rasterise an inline SVG sprite once (at 3x its display size) and
 // cache it by its markup — stick figures re-rasterise only when the
 // pose markup actually changes (the cache key IS the markup).
-function cvRaster(svgEl, w, h) {
-  var key = svgEl.outerHTML;
+function cvRaster(svgEl, w, h) { return cvRasterStr(svgEl.outerHTML, w, h); }
+function cvRasterStr(key, w, h) {
   var c = CV.svgCache[key];
   if (c) return c;
   c = CV.svgCache[key] = { ready: false, cv: null };
@@ -5505,6 +5532,35 @@ function cvRaster(svgEl, w, h) {
     im.src = url;
   } catch (err) { /* raster failed: the mover keeps its DOM paint */ }
   return c;
+}
+// Round 105: a stick-pose change used to re-run the FULL cvDescribe
+// inside cvFlush — 3x getComputedStyle plus several
+// getBoundingClientRect per fighter per pose change, i.e. forced
+// synchronous layout in the frame loop (68.8 ms/s of the nguoi-que
+// probe, single calls up to 294 ms: that game's judder). A pose swap
+// needs none of it: typography and tag geometry carry over, the
+// display size scales by the new pose's intrinsic SVG size (swing
+// poses are intrinsically 198 wide vs 95 — the ratio is the same in
+// every CSS context, and height never changes), and the raster
+// cache is keyed by the markup itself. The previous raster stands
+// in until the new one decodes, exactly as the full describe did.
+function cvStickSwap(e) {
+  var d = e.desc;
+  if (!d || !d.figEl || !d.stickColor) { cvDescribe(e); return; }
+  var key = d.figEl.dataset.pose || '';
+  var parts = key.split('|');
+  var str = stickSVG(d.stickColor, parts[0], +(parts[1] || 1));
+  var mw = /width="([0-9.]+)"/.exec(str), mh = /height="([0-9.]+)"/.exec(str);
+  var niw = mw ? parseFloat(mw[1]) : 0, nih = mh ? parseFloat(mh[1]) : 0;
+  d.prevRaster = d.raster;
+  if (niw && d.iw) {
+    var rw = niw / d.iw, rh = (nih && d.ih) ? nih / d.ih : rw;
+    d.w = d.w * rw; d.h = d.h * rh; d.boxW = d.w; d.boxH = d.h;
+    d.iw = niw; if (nih) d.ih = nih;
+  }
+  d.raster = cvRasterStr(str, d.w, d.h);
+  d.rekey = key;
+  cvRefreshReady(e);
 }
 function cvTextStyle(elm) {
   // Snapshot the tag typography from the live node so the canvas
@@ -5552,6 +5608,14 @@ function cvDescribe(e) {
       d.sub = 'stick'; d.figEl = fig; d.rekey = fig.dataset.pose || '';
       d.w = fr.width || 95; d.h = fr.height || 95; d.boxW = d.w; d.boxH = d.h;
       d.raster = cvRaster(fsvg, d.w, d.h);
+      // Round 105: what a later pose swap needs to avoid re-measuring
+      // anything — the pose's intrinsic SVG size (display size scales
+      // by the intrinsic ratio) and the fighter's colour (the swap
+      // regenerates the markup itself; the twin's svg stays stale).
+      d.iw = parseFloat(fsvg.getAttribute('width')) || d.w;
+      d.ih = parseFloat(fsvg.getAttribute('height')) || d.h;
+      var plS = S.view ? playerOf(S.view, seat) : null;
+      d.stickColor = plS ? plS.color : null;
     } else if (orb) {
       var timg = orb.querySelector('.tankimg');
       d.barrelEl = orb.querySelector('.tankrot') || orb.querySelector('.abarrel');
@@ -5618,7 +5682,7 @@ function cvDescribe(e) {
     // the event that actually invalidates measured geometry —
     // always moves the viewport.
     var fwD = window.innerWidth + 'x' + window.innerHeight;
-    CV.descCache[node.id] = { kind: kind, name: d.name, sub: d.sub, nameSt: d.nameSt, livesSt: d.livesSt, dmgSt: d.dmgSt, handSt: d.handSt, w: d.w, h: d.h, boxW: d.boxW, boxH: d.boxH, raster: d.raster, rekey: d.rekey, shirt: d.shirt, belly: d.belly, img: (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : null, fw: fwD };
+    CV.descCache[node.id] = { kind: kind, name: d.name, sub: d.sub, nameSt: d.nameSt, livesSt: d.livesSt, dmgSt: d.dmgSt, handSt: d.handSt, w: d.w, h: d.h, boxW: d.boxW, boxH: d.boxH, raster: d.raster, rekey: d.rekey, shirt: d.shirt, belly: d.belly, iw: d.iw, ih: d.ih, stickColor: d.stickColor, img: (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : null, fw: fwD };
   } catch (err) {}
 }
 // Round 104: fast re-describe from the CV.descCache snapshot.
@@ -5635,7 +5699,7 @@ function cvDescribeCached(e, kind) {
   var nameEl = node.querySelector('.aname');
   var nm = nameEl ? nameEl.textContent : '';
   if (nm !== c.name) return false;
-  var d = e.desc = { kind: kind, sub: c.sub, img: null, raster: c.raster, w: c.w, h: c.h, boxW: c.boxW, boxH: c.boxH, ready: false, rekey: c.rekey, prevRaster: c.raster, prevImg: c.img, name: nm, nameSt: c.nameSt, livesEl: node.querySelector('.alives'), livesSt: c.livesSt, dmgEl: null, dmgSt: c.dmgSt, handEl: null, handSt: c.handSt, figEl: null, barrelEl: null, icEl: null, boostEl: null, belly: c.belly, shirt: c.shirt };
+  var d = e.desc = { kind: kind, sub: c.sub, img: null, raster: c.raster, w: c.w, h: c.h, boxW: c.boxW, boxH: c.boxH, ready: false, rekey: c.rekey, prevRaster: c.raster, prevImg: c.img, name: nm, nameSt: c.nameSt, livesEl: node.querySelector('.alives'), livesSt: c.livesSt, dmgEl: null, dmgSt: c.dmgSt, handEl: null, handSt: c.handSt, figEl: null, barrelEl: null, icEl: null, boostEl: null, belly: c.belly, shirt: c.shirt, iw: c.iw, ih: c.ih, stickColor: c.stickColor };
   if (kind === 'blob') {
     var seat = cvSeatOf(node.id);
     d.dmgEl = el('dmg-' + seat); d.handEl = el('ahand-' + seat);
@@ -5658,6 +5722,10 @@ function cvDescribeCached(e, kind) {
       // A changed stick pose means a different raster: fall back
       // to the full describe rather than painting a stale pose.
       if ((fig.dataset.pose || '') !== (c.rekey || '')) return false;
+      // Same seat, new match, different fighter colour: the cached
+      // raster wears the old colour — refuse it too.
+      var plC = S.view ? playerOf(S.view, seat) : null;
+      if (plC && c.stickColor && plC.color !== c.stickColor) return false;
       d.figEl = fig;
     } else if (orb) {
       var timg = orb.querySelector('.tankimg');
@@ -5804,7 +5872,12 @@ var CV_TAG_SS = 3, CV_TAG_CTX = null;
 function cvTagSprite(e, d) {
   var name = d.name || '';
   var livesT = (d.kind === 'blob' && d.livesEl) ? (d.livesEl.textContent || '') : '';
-  var dmgT = (d.kind === 'blob' && d.dmgEl) ? (d.dmgEl.textContent || '') : '';
+  // Round 105: the stick fighter's damage % changes on nearly every
+  // hit — baked into the sprite it rebuilt the whole 3x tag stack
+  // per change (133 rebuilds / 27.6 ms/s in the nguoi-que probe).
+  // For sub 'stick' the damage line stays OUT of the sprite and
+  // cvDrawMover paints it live at the same slot instead.
+  var dmgT = (d.kind === 'blob' && d.dmgEl && d.sub !== 'stick') ? (d.dmgEl.textContent || '') : '';
   var dmgC = (dmgT && d.dmgEl.style.color) ? d.dmgEl.style.color : '';
   if (!name && !livesT && !dmgT) { e._tagSpr = null; e._tagKey = '·'; return null; }
   var stN = d.nameSt, stL = d.livesSt, stD = d.dmgSt;
@@ -5942,6 +6015,11 @@ function cvDrawMover(ctx, e, rect, dt) {
   var tagSpr = cvTagSprite(e, d);
   if (tagSpr) {
     ctx.drawImage(tagSpr.cv, cx - tagSpr.w / 2, cy + tagSpr.top, tagSpr.w, tagSpr.h);
+    if (d.sub === 'stick' && d.dmgEl && d.dmgEl.textContent) {
+      var dst2 = d.dmgSt;
+      if (dst2 && d.dmgEl.style.color) dst2 = { font: dst2.font, color: d.dmgEl.style.color, bg: dst2.bg, w: 0, h: dst2.h, rad: dst2.rad, pl: dst2.pl, pr: dst2.pr };
+      cvTag(ctx, cx, cy - d.boxH / 2 - 1, d.dmgEl.textContent, dst2, false);
+    }
   } else if (d.kind === 'plane') {
     cvTag(ctx, cx, cy + 27, d.name, d.nameSt, true);
   } else if (d.kind === 'char' || d.kind === 'frog') {
@@ -6049,7 +6127,7 @@ function cvFlush(rawGap, dt) {
     // the twin (dataset.pose for the stick figure, dataset.st for
     // the frog): re-describe and the raster cache does the rest.
     try {
-      if (e.desc.sub === 'stick' && e.desc.figEl && (e.desc.figEl.dataset.pose || '') !== e.desc.rekey) cvDescribe(e);
+      if (e.desc.sub === 'stick' && e.desc.figEl && (e.desc.figEl.dataset.pose || '') !== e.desc.rekey) cvStickSwap(e);
       else if (e.desc.kind === 'frog' && (e.el.dataset.st || '') !== e.desc.rekey) cvDescribe(e);
       // The name pill can be zero-width at first describe (its text
       // lands a render later): re-capture until it sticks, and follow
@@ -6823,7 +6901,17 @@ function patchPositions(v) {
       var fg = el('fig-' + qSeat);
       if (fg) {
         var poseKey = fightPose(qb2) + '|' + (qb2.face || 1);
-        if (fg.dataset.pose !== poseKey) { fg.dataset.pose = poseKey; var plq = playerOf(v, +qSeat); fg.innerHTML = stickSVG(plq ? plq.color : 'blue', fightPose(qb2), qb2.face); }
+        if (fg.dataset.pose !== poseKey) {
+          fg.dataset.pose = poseKey;
+          // Round 105: while the canvas paints this fighter the
+          // twin's svg is invisible — regenerating it on every pose
+          // change churned the DOM for nothing (and its markup was
+          // what fed the old full re-describe in cvFlush). The
+          // canvas swaps rasters from dataset.pose alone; the DOM
+          // regeneration resumes the moment canvas paint drops.
+          var rq = S.raf['ablob-' + qSeat];
+          if (!(rq && rq.cv && rq._cvReady && rq.desc && rq.desc.sub === 'stick')) { var plq = playerOf(v, +qSeat); fg.innerHTML = stickSVG(plq ? plq.color : 'blue', fightPose(qb2), qb2.face); }
+        }
       }
     }
     if (g.weapons) syncDyn(g.weapons, 'awpn-', 'awpnitem', function (n, it) { n.textContent = it.kind === 'sword' ? '\uD83D\uDDE1\uFE0F' : it.kind === 'gun' ? '\uD83D\uDD2B' : it.kind === 'shotgun' ? '\uD83D\uDCA5' : it.kind === 'heavy' ? '\uD83D\uDE80' : '\uD83C\uDF4D'; });
