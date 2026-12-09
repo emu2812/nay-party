@@ -3702,6 +3702,10 @@ function fightPose(b) {
   return 'idle';
 }
 function dmgColor(d) { return d >= 100 ? '#FF5A3C' : d >= 50 ? '#FFC93D' : '#7BE0B8'; }
+// Round 106: soccer goal banner/line builders, shared by the
+// full stage render and the phase-aware partial render.
+function soccerBannerText(g) { return (g.goalInfo.golden ? '🌟 BÀN VÀNG! ' : 'GÔÔÔL! ') + (g.goalInfo.team === 'do' ? '🔴' : '🔵') + (g.goalInfo.double ? ' ×2' : ''); }
+function soccerLineHTML(v, g) { var gp8 = g.goalInfo.by ? playerOf(v, g.goalInfo.by) : null; return (gp8 ? esc(gp8.name) + (g.goalInfo.ownGoal ? ' đá phản lưới nhà! 😱' : ' ghi bàn!') : 'Vào rồi!') + (g.goalInfo.header ? ' ⚽💥 ĐÁNH ĐẦU!' : '') + (g.goalInfo.double ? ' Bàn thắng tính ĐÔI!' : ''); }
 function hostStage(v) {
   var g = v.game;
   if (g.phase === 'countdown') return countdownHTML(g);
@@ -4140,9 +4144,11 @@ function hostStage(v) {
     }
     if (g.ball) h += '<div class="sball" id="sball" style="left:' + ((g.ball.x + 19) / 38 * 100) + '%;top:' + ((g.ball.y + 9.6) / 19.2 * 100) + '%"><img class="ballimg" alt="" src="' + ART + 'sprite-ball.webp" onerror="this.remove()"></div>';
     if (g.phase === 'goal' && g.goalInfo) {
-      var gp8 = g.goalInfo.by ? playerOf(v, g.goalInfo.by) : null;
-      h += '<div class="goalbanner">' + (g.goalInfo.golden ? '🌟 BÀN VÀNG! ' : 'GÔÔÔL! ') + (g.goalInfo.team === 'do' ? '🔴' : '🔵') + (g.goalInfo.double ? ' ×2' : '') + '</div>';
-      h += '<div class="center baloo" style="font-size:21px;position:relative;z-index:6">' + (gp8 ? esc(gp8.name) + (g.goalInfo.ownGoal ? ' đá phản lưới nhà! 😱' : ' ghi bàn!') : 'Vào rồi!') + (g.goalInfo.header ? ' ⚽💥 ĐÁNH ĐẦU!' : '') + (g.goalInfo.double ? ' Bàn thắng tính ĐÔI!' : '') + '</div>';
+      // Round 106: stable ids + shared builders — the phase-aware
+      // partial render (render()) syncs exactly these two nodes in
+      // place at goal transitions instead of rebuilding the page.
+      h += '<div class="goalbanner" id="goalbanner">' + soccerBannerText(g) + '</div>';
+      h += '<div class="center baloo" id="goalline" style="font-size:21px;position:relative;z-index:6">' + soccerLineHTML(v, g) + '</div>';
     }
     h += '</div>';
   } else if (g.id === 'ech-op') {
@@ -4793,6 +4799,48 @@ function clusterNodes(root) {
   var rl = root.querySelector('[data-cmd="roll"]'); if (rl && rl.parentElement && out.indexOf(rl.parentElement) < 0) out.push(rl.parentElement);
   return out;
 }
+// Round 106: the phase-normalized soccer signature. viewSig
+// embeds the game phase exactly once ("da-bong","<phase>"); the
+// hostPlayer's appended myView JSON carries it as "phase":"<p>".
+// Normalizing both lets render() prove that two views differ
+// ONLY by the in-match phase (goal <-> soccer) — everything else
+// (score, round, players, timer base) is byte-identical.
+function socNormSig(v, sig) {
+  var g = v && v.game;
+  if (!g || g.id !== 'da-bong' || (g.phase !== 'soccer' && g.phase !== 'goal')) return null;
+  var out = sig.split('"da-bong","' + g.phase + '"').join('"da-bong","*"');
+  out = out.split('"phase":"' + g.phase + '"').join('"phase":"*"');
+  return out;
+}
+// Round 106: apply ONLY what a soccer phase flip changes.
+// Player surface: re-fill the #socfrag wrapper (score line +
+// goal banner, or pads + timer bar). Host/spectator surface:
+// create/update/remove the two in-field banner nodes. Returns
+// false (caller falls back to the full rebuild) when any node
+// the partial path owns is missing.
+function socPartialApply(v, rv, usePlayer) {
+  var g = rv.game; if (!g) return false;
+  var f = el('afield'); if (!f) return false;
+  if (usePlayer) {
+    var fr = el('socfrag');
+    if (!fr) return false;
+    fr.innerHTML = soccerFragHTML(rv, g);
+    return true;
+  }
+  var bn = el('goalbanner'), ln = el('goalline');
+  if (g.phase === 'goal' && g.goalInfo) {
+    if (!bn) { bn = document.createElement('div'); bn.id = 'goalbanner'; bn.className = 'goalbanner'; f.appendChild(bn); }
+    var bt = soccerBannerText(g);
+    if (bn._h !== bt) { bn._h = bt; bn.textContent = bt; }
+    if (!ln) { ln = document.createElement('div'); ln.id = 'goalline'; ln.className = 'center baloo'; ln.style.cssText = 'font-size:21px;position:relative;z-index:6'; f.appendChild(ln); }
+    var lh = soccerLineHTML(v, g);
+    if (ln._h !== lh) { ln._h = lh; ln.innerHTML = lh; }
+  } else {
+    if (bn) bn.remove();
+    if (ln) ln.remove();
+  }
+  return true;
+}
 function render() {
   var app = el('app');
   // Round 75: the ROOM's mode is the truth (Round 68) — sync the
@@ -4859,7 +4907,25 @@ function render() {
   // a myView-only change (a witch toggle, a dealt hand) must
   // repaint it even when the public signature stands still.
   if (S.role === 'host' && S.phoneMode && v.myView) sig += '|mv' + JSON.stringify(v.myView);
+  var sigN = socNormSig(v, sig);
   if (sig === S.sig) return;
+  // Round 106: phase-aware partial render. A soccer goal
+  // celebration and the kickoff that follows differ ONLY in the
+  // goal banner/line (host surface) or the player fragment —
+  // the field, the movers and their canvas layer persist. When
+  // the phase-normalized signature of the incoming view equals
+  // the stored one and both phases are in-match, apply just that
+  // delta and skip the full-page rebuild (measured Round 104:
+  // 18.7–32.8 ms of JS per transition, whole-transition
+  // longtasks 59–111 ms at the ×4 profile). Strictly opt-in:
+  // soccer only, both surfaces checked, any missing node falls
+  // back to the full rebuild below.
+  if (sigN && sigN === S._socNorm && (S._socPhase === 'soccer' || S._socPhase === 'goal') && v.phase === 'playing' && rv.phase === 'playing' && rv.game && rv.game.id === 'da-bong' && (rv.game.phase === 'soccer' || rv.game.phase === 'goal') && S._socSurf === (usePlayer ? 'p' : 'h') && socPartialApply(v, rv, usePlayer)) {
+    S.sig = sig; S._socNorm = sigN; S._socPhase = rv.game.phase; S._socSurf = usePlayer ? 'p' : 'h';
+    if (usePlayer) { var savedSeat106 = S.seat; if (S.hostPlayer) S.seat = hpSeat; S.ctrlKey = playerCtrlKey(rv); S.seat = savedSeat106; }
+    afterRender(rv);
+    return;
+  }
   var transplant = null;
   if (usePlayer && rv.phase === 'playing' && rv.game) {
     var savedSeatT = S.seat; if (S.hostPlayer) S.seat = hpSeat;
@@ -4869,6 +4935,9 @@ function render() {
     S.ctrlKey = key;
   } else S.ctrlKey = '';
   S.sig = sig;
+  // Round 106: soccer partial-render bookkeeping — the normalized
+  // signature/phase/surface of the view this DOM was built from.
+  S._socNorm = sigN; S._socPhase = (rv.game && rv.game.id === 'da-bong') ? rv.game.phase : null; S._socSurf = usePlayer ? 'p' : 'h';
   S.fieldRect = null; // stage DOM is new: any cached field size is stale
   var savedSeatR = S.seat; if (S.hostPlayer) S.seat = hpSeat;
   var pageHTML = S.role === 'spectator' ? specHTML(v) : (S.role === 'host' && !usePlayer ? hostHTML(v) : playerHTML(rv));
@@ -5204,8 +5273,12 @@ function syncBombPvs(g) {
     (b.cells || []).forEach(function (cell, i) {
       var id = 'bpv-' + b.id + '-' + i; seen[id] = 1;
       var n = reg[id];
-      if (!n || n.parentElement !== field) { n = document.createElement('div'); n.className = 'abpv'; n.id = id; field.appendChild(n); reg[id] = n; }
-      n.style.left = (cell[0] * 6.25 + 3.125) + '%'; n.style.top = (cell[1] * 11.1111) + '%';
+      if (!n || n.parentElement !== field) { n = document.createElement('div'); n.className = 'abpv'; n.id = id; field.appendChild(n); reg[id] = n; n._bk = null; }
+      // Round 106: a preview cell's position is a pure function of
+      // its grid cell — rewrite the styles only when the cell the
+      // node stands for actually changes.
+      var bk106 = cell[0] + ',' + cell[1];
+      if (n._bk !== bk106) { n._bk = bk106; n.style.left = (cell[0] * 6.25 + 3.125) + '%'; n.style.top = (cell[1] * 11.1111) + '%'; }
     });
   });
   for (var id in reg) if (!seen[id]) { if (reg[id].parentElement) reg[id].remove(); delete reg[id]; }
@@ -5233,6 +5306,24 @@ function syncDyn(items, prefix, cls, decorate) {
   // over the field on every apply (profiled Round 30: the sweeps
   // were a steady per-step tax in shell/slime-heavy games).
   for (var rid in myReg) if (!seen[rid]) { var rn = el(rid) || myReg[rid]; if (rn) rn.remove(); delete myReg[rid]; if (S.raf) delete S.raf[rid]; }
+}
+// Round 106: syncDyn decorates a node only at creation, so state
+// classes that flip mid-life never reached the twin — proven on
+// the pre-round build: a taken temple gem stayed visible for the
+// rest of the match, and ghost slimes never flickered (the view's
+// vis flag toggled while the twin's class and opacity stood
+// still, so the render disagreed with the engine's hit rules).
+// This guarded sync re-asserts the class string only when it
+// actually changes (the canvas twin keeps its cvhide token).
+function syncDynCls(items, prefix, clsOf) {
+  for (var i = 0; i < items.length; i++) {
+    var n = el(prefix + items[i].id); if (!n) continue;
+    var c = clsOf(items[i]);
+    if (n._dc106 !== c) {
+      n._dc106 = c;
+      n.className = c + (n.classList && n.classList.contains('cvhide') ? ' cvhide' : '');
+    }
+  }
 }
 // Index-keyed variant for the dodge/shared balls (no server id): nodes
 // are nball-<index>, created/pruned as the ball count changes, so the
@@ -5505,9 +5596,34 @@ function cvKindOf(node) {
   if (id.indexOf('achar-') === 0) return 'char';
   if (id.indexOf('afrog-') === 0) return 'frog';
   if (id.indexOf('ablob-') === 0) return 'blob';
+  // Round 106: the remaining per-frame DOM movers join the canvas
+  // layer. The Round 105 census + Round 106 attribution probes
+  // proved their per-frame inline-style writes were the residual
+  // style/layout sink of thu-thanh (slimes+shells ~198 mutations/s),
+  // xe-tank (shells 306/s), giu-vuong-mien (crown 45/s), da-bong
+  // (ball 62/s), day-hop (crate 36/s) and chung-mot-than (balls
+  // 131/s). Their DOM twins keep all state (classes, dataset,
+  // children) exactly as before; only the paint moves.
+  if (id === 'acrown') return 'crown';
+  if (id === 'sball') return 'ball';
+  if (id === 'acrate' || id === 'acrateT') return 'crate';
+  if (id === 'cstar') return 'star';
+  if (id.indexOf('shell-') === 0) return 'shell';
+  if (id.indexOf('slime-') === 0) return 'slime';
+  if (id.indexOf('nball-') === 0) return 'ball';
+  if (id.indexOf('astar-') === 0) return 'star';
+  if (id.indexOf('tgem-') === 0) return 'gem';
+  if (id.indexOf('ffly-') === 0) return 'ffly';
   return null;
 }
 function cvSeatOf(id) { var m = /-([0-9]+)$/.exec(id || ''); return m ? +m[1] : 0; }
+// Round 106: descriptor rekeys for the adopted prop kinds. The
+// slime key is its type/size signature (its sprite file follows
+// it); the fly/gem key is the state-class string with the canvas
+// layer's own tokens (cvhide, pop) stripped, so the cvFlush watch
+// fires on real state flips only, never on the layer's bookkeeping.
+function slimeKeyOf(node) { var s = ' ' + (node.className || '') + ' '; var tm = / t-([a-z]+)/.exec(s); return (tm ? tm[1] : 'basic') + '|' + (s.indexOf(' big ') >= 0 ? 'big' : ''); }
+function propKeyOf(node) { var c = ' ' + (node.className || '') + ' '; c = c.replace(' cvhide ', ' ').replace(' pop ', ' '); return c.replace(/^\s+|\s+$/g, ''); }
 // Rasterise an inline SVG sprite once (at 3x its display size) and
 // cache it by its markup — stick figures re-rasterise only when the
 // pose markup actually changes (the cache key IS the markup).
@@ -5665,6 +5781,83 @@ function cvDescribe(e) {
     var ir = d.img ? d.img.getBoundingClientRect() : { width: 57, height: 57 };
     d.w = ir.width || 57; d.h = ir.height || 57;
     d.boostEl = node.querySelector('.aboost i');
+  } else if (kind === 'crown') {
+    // Round 106: the crown is a bare <img> in a plain div — the
+    // descriptor is the image plus its rendered size (the mode
+    // 'crown' -135% hover anchor is applied at draw time).
+    d.img = node.querySelector('img');
+    var cr = (d.img || node).getBoundingClientRect();
+    d.w = cr.width || 60; d.h = cr.height || 60; d.boxW = d.w; d.boxH = d.h;
+  } else if (kind === 'shell') {
+    // Round 106: a shell is pure CSS art (a bordered circle) — the
+    // descriptor is just its rendered size; the draw is procedural.
+    var shr = node.getBoundingClientRect();
+    d.w = shr.width || 17; d.h = shr.height || 17; d.boxW = d.w; d.boxH = d.h;
+  } else if (kind === 'slime') {
+    // Round 106: the slime body is a CSS background webp chosen by
+    // its type classes (the same file map the stylesheet uses);
+    // the two eye dots are <i> children whose geometry is captured
+    // as fractions of the node box so every size context (host %,
+    // pfield px) paints them where the DOM put them.
+    var scls = ' ' + (node.className || '') + ' ';
+    var tm = / t-([a-z]+)/.exec(scls);
+    var styp = tm ? tm[1] : 'basic';
+    var sfile = (scls.indexOf(' big ') >= 0 || styp === 'boss') ? 'boss' : (styp === 'med' ? 'basic' : styp);
+    d.img = new Image();
+    d.img.src = ART + 'slime-' + sfile + '.webp';
+    var slr = node.getBoundingClientRect();
+    d.w = slr.width || 60; d.h = slr.height || 60; d.boxW = d.w; d.boxH = d.h;
+    var eyes = node.querySelectorAll('i');
+    if (eyes.length >= 2 && slr.width) {
+      var e1 = eyes[0].getBoundingClientRect(), e2 = eyes[1].getBoundingClientRect();
+      d.eye = { x1: (e1.left - slr.left) / slr.width, x2: (e2.left - slr.left) / slr.width, y: (e1.top - slr.top) / slr.height, w: e1.width / slr.width, h: e1.height / slr.height };
+    }
+    d.rekey = slimeKeyOf(node);
+  } else if (kind === 'ball') {
+    var bimg = node.querySelector('img');
+    var blr = node.getBoundingClientRect();
+    d.w = blr.width || 34; d.h = blr.height || 34; d.boxW = d.w; d.boxH = d.h;
+    if (bimg) { d.sub = 'sb'; d.img = bimg; } // soccer ball: glow disc + sprite
+    else d.sub = 'nb'; // chung dodge ball: flat CSS circle, procedural
+  } else if (kind === 'crate') {
+    // Round 106: wood-gradient box + centred emoji. Geometry and
+    // the emoji font size are captured; the 'stuck' recolour is a
+    // class the draw reads live (no re-describe on the flip).
+    var krr = node.getBoundingClientRect();
+    d.w = krr.width || 46; d.h = krr.height || 46; d.boxW = d.w; d.boxH = d.h;
+    var kcs = window.getComputedStyle ? getComputedStyle(node) : null;
+    d.fs = kcs ? (parseFloat(kcs.fontSize) || 64) : 64;
+  } else if (kind === 'star') {
+    d.img = node.querySelector('img');
+    var str2 = node.getBoundingClientRect();
+    d.boxW = str2.width || 47; d.boxH = str2.height || 47; d.w = d.boxW; d.h = d.boxH;
+    if (d.img) {
+      d.sub = 'stimg';
+      var sir = d.img.getBoundingClientRect();
+      d.iw2 = sir.width || 42; d.ih2 = sir.height || 42;
+    } else {
+      d.sub = 'sttext';
+      var scs = window.getComputedStyle ? getComputedStyle(node) : null;
+      d.sfont = scs ? scs.font : '47px sans-serif';
+      d.scolor = scs ? scs.color : '#FFE066';
+    }
+  } else if (kind === 'gem') {
+    // Round 106: the gem's <i> fills the node with a coloured
+    // backing + webp (contain). The element class picks the file.
+    var gcls = ' ' + (node.className || '') + ' ';
+    d.el2 = gcls.indexOf(' nuoc ') >= 0 ? 'nuoc' : 'lua';
+    d.img = new Image();
+    d.img.src = ART + 'sprite-gem-' + d.el2 + '.webp';
+    var gmr = node.getBoundingClientRect();
+    d.w = gmr.width || 22; d.h = gmr.height || 22; d.boxW = d.w; d.boxH = d.h;
+    d.rekey = propKeyOf(node);
+  } else if (kind === 'ffly') {
+    // Round 106: the fly is a radial-gradient disc (gold variant
+    // recolours it); size comes from the node, variant + taken
+    // state are read live at draw time.
+    var flr = node.getBoundingClientRect();
+    d.w = flr.width || 27; d.h = flr.height || 27; d.boxW = d.w; d.boxH = d.h;
+    d.rekey = propKeyOf(node);
   }
   cvRefreshReady(e);
   // Round 104: remember the measured descriptor per mover id.
@@ -5682,7 +5875,7 @@ function cvDescribe(e) {
     // the event that actually invalidates measured geometry —
     // always moves the viewport.
     var fwD = window.innerWidth + 'x' + window.innerHeight;
-    CV.descCache[node.id] = { kind: kind, name: d.name, sub: d.sub, nameSt: d.nameSt, livesSt: d.livesSt, dmgSt: d.dmgSt, handSt: d.handSt, w: d.w, h: d.h, boxW: d.boxW, boxH: d.boxH, raster: d.raster, rekey: d.rekey, shirt: d.shirt, belly: d.belly, iw: d.iw, ih: d.ih, stickColor: d.stickColor, img: (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : null, fw: fwD };
+    CV.descCache[node.id] = { kind: kind, name: d.name, sub: d.sub, nameSt: d.nameSt, livesSt: d.livesSt, dmgSt: d.dmgSt, handSt: d.handSt, w: d.w, h: d.h, boxW: d.boxW, boxH: d.boxH, raster: d.raster, rekey: d.rekey, shirt: d.shirt, belly: d.belly, iw: d.iw, ih: d.ih, stickColor: d.stickColor, eye: d.eye, fs: d.fs, sfont: d.sfont, scolor: d.scolor, el2: d.el2, iw2: d.iw2, ih2: d.ih2, img: (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : null, fw: fwD };
   } catch (err) {}
 }
 // Round 104: fast re-describe from the CV.descCache snapshot.
@@ -5699,7 +5892,7 @@ function cvDescribeCached(e, kind) {
   var nameEl = node.querySelector('.aname');
   var nm = nameEl ? nameEl.textContent : '';
   if (nm !== c.name) return false;
-  var d = e.desc = { kind: kind, sub: c.sub, img: null, raster: c.raster, w: c.w, h: c.h, boxW: c.boxW, boxH: c.boxH, ready: false, rekey: c.rekey, prevRaster: c.raster, prevImg: c.img, name: nm, nameSt: c.nameSt, livesEl: node.querySelector('.alives'), livesSt: c.livesSt, dmgEl: null, dmgSt: c.dmgSt, handEl: null, handSt: c.handSt, figEl: null, barrelEl: null, icEl: null, boostEl: null, belly: c.belly, shirt: c.shirt, iw: c.iw, ih: c.ih, stickColor: c.stickColor };
+  var d = e.desc = { kind: kind, sub: c.sub, img: null, raster: c.raster, w: c.w, h: c.h, boxW: c.boxW, boxH: c.boxH, ready: false, rekey: c.rekey, prevRaster: c.raster, prevImg: c.img, name: nm, nameSt: c.nameSt, livesEl: node.querySelector('.alives'), livesSt: c.livesSt, dmgEl: null, dmgSt: c.dmgSt, handEl: null, handSt: c.handSt, figEl: null, barrelEl: null, icEl: null, boostEl: null, belly: c.belly, shirt: c.shirt, iw: c.iw, ih: c.ih, stickColor: c.stickColor, eye: c.eye, fs: c.fs, sfont: c.sfont, scolor: c.scolor, el2: c.el2, iw2: c.iw2, ih2: c.ih2 };
   if (kind === 'blob') {
     var seat = cvSeatOf(node.id);
     d.dmgEl = el('dmg-' + seat); d.handEl = el('ahand-' + seat);
@@ -5751,6 +5944,16 @@ function cvDescribeCached(e, kind) {
     d.icEl = ic || null;
     d.img = ic ? ic.querySelector('img') : null;
     d.boostEl = node.querySelector('.aboost i');
+  } else if (kind === 'crown' || kind === 'star') {
+    d.img = node.querySelector('img'); // Round 106 prop kinds
+  } else if (kind === 'slime' || kind === 'gem') {
+    // Round 106: image-backed props — the cached bitmap is the
+    // detached Image the full describe created. Without it there
+    // is nothing to paint: refuse the cache, full describe runs.
+    if (!c.img) return false;
+    d.img = c.img;
+  } else if (kind === 'ball') {
+    if (c.sub === 'sb') d.img = node.querySelector('img');
   }
   cvRefreshReady(e);
   return true;
@@ -5782,8 +5985,17 @@ function cvRefreshReady(e) {
 function cvAttach(e) {
   var kind = cvKindOf(e.el);
   if (!kind || !cvOK()) { e.cv = false; return; }
-  e.cv = true; e.cvKind = kind; e.cvZ = kind === 'plane' ? 5 : (kind === 'char' || kind === 'frog') ? 3 : 2;
+  e.cv = true; e.cvKind = kind;
+  // Round 106: z-order mirrors the DOM z-index of each prop class
+  // (shells/ball/crown above the blobs, slimes/stars/dodge-balls
+  // below, crate just under the blobs it can be pushed behind).
+  var CVZ = { plane: 5, shell: 4, crown: 4, char: 3, frog: 3, blob: 2, shared: 2, gem: 2, ffly: 2, crate: 1.5, star: 1, slime: 1 };
+  e.cvZ = kind === 'ball' ? (e.el.id === 'sball' ? 4 : 1) : (CVZ[kind] != null ? CVZ[kind] : 2);
   e.cvSeq = CV.seq = (CV.seq || 0) + 1;
+  // Round 106: syncDyn-born props wear the CSS spawn-pop class;
+  // once the twin hides, the canvas replays the pop from birth so
+  // adopted props still pop in like the DOM ones did.
+  if (e.el.classList && e.el.classList.contains('pop')) e._popAt = performance.now();
   try { if (!cvDescribeCached(e, kind)) cvDescribe(e); } catch (err) { e.cv = false; e.desc = null; }
 }
 function cvRR(ctx, x, y, w, h, r) {
@@ -5919,6 +6131,92 @@ function cvTagSprite(e, d) {
   e._tagSpr = { cv: cv, w: stackW, h: stackH, top: top };
   return e._tagSpr;
 }
+// Round 106: procedural paint for the adopted prop kinds. Every
+// shape mirrors the twin's CSS art (same colours, same geometry
+// ratios — the descriptor measured the twin's own boxes), so the
+// canvas frame is the DOM frame with the DOM writes removed.
+function cvDrawProp(ctx, e, d, cx, cy, alpha, popS) {
+  var node = e.el;
+  var w = d.boxW || d.w || 0, h = d.boxH || d.h || 0;
+  if (!w || !h) return;
+  var spr = (d.img && d.img.complete && d.img.naturalWidth > 0) ? d.img : d.prevImg;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (popS !== 1) { ctx.translate(cx, cy); ctx.scale(popS, popS); ctx.translate(-cx, -cy); }
+  if (d.kind === 'crown') {
+    if (spr) ctx.drawImage(spr, cx - w / 2, cy - 1.35 * h, w, h); // the -50%,-135% hover anchor
+  } else if (d.kind === 'shell') {
+    ctx.beginPath(); ctx.arc(cx, cy, w / 2 - 1, 0, 6.2832);
+    ctx.fillStyle = '#FFC93D'; ctx.fill();
+    ctx.lineWidth = Math.max(1, w * 2 / 17); ctx.strokeStyle = '#FF7A1A'; ctx.stroke();
+  } else if (d.kind === 'slime') {
+    if (node.classList.contains('ghide')) ctx.globalAlpha = alpha * 0.25;
+    if (spr) ctx.drawImage(spr, cx - w / 2, cy - h / 2, w, h);
+    if (d.eye) {
+      ctx.fillStyle = '#10331C';
+      var ew = d.eye.w * w, eh = d.eye.h * h, ey = cy - h / 2 + d.eye.y * h + eh / 2;
+      ctx.beginPath(); ctx.ellipse(cx - w / 2 + d.eye.x1 * w + ew / 2, ey, ew / 2, eh / 2, 0, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx - w / 2 + d.eye.x2 * w + ew / 2, ey, ew / 2, eh / 2, 0, 0, 6.2832); ctx.fill();
+    }
+  } else if (d.kind === 'ball') {
+    if (d.sub === 'sb') {
+      var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.52, 'rgba(255,255,255,.95)'); gr.addColorStop(0.7, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(cx, cy, w / 2, 0, 6.2832); ctx.fill();
+      if (spr) ctx.drawImage(spr, cx - w / 2, cy - h / 2, w, h);
+    } else {
+      ctx.beginPath(); ctx.arc(cx, cy, w / 2 - 1, 0, 6.2832);
+      ctx.fillStyle = '#FF8C42'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#D63C14'; ctx.stroke();
+    }
+  } else if (d.kind === 'crate') {
+    var stuck = node.classList.contains('stuck');
+    var x0 = cx - w / 2, y0 = cy - h / 2;
+    cvRR(ctx, x0, y0, w, h, Math.min(10, h * 0.09));
+    if (stuck) {
+      ctx.fillStyle = '#7F1D1D'; ctx.fill();
+      ctx.lineWidth = Math.max(1, w * 0.03); ctx.strokeStyle = '#EF4444'; ctx.stroke();
+    } else {
+      ctx.fillStyle = '#A9711F'; ctx.fill();
+      ctx.save();
+      cvRR(ctx, x0, y0, w, h, Math.min(10, h * 0.09)); ctx.clip();
+      ctx.fillStyle = '#8A5518';
+      for (var sy = y0 + 26; sy < y0 + h; sy += 30) ctx.fillRect(x0, sy, w, 4);
+      ctx.restore();
+      cvRR(ctx, x0, y0, w, h, Math.min(10, h * 0.09));
+      ctx.lineWidth = Math.max(1, w * 0.045); ctx.strokeStyle = '#5F3D0E'; ctx.stroke();
+    }
+    ctx.font = (d.fs || 64) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('\uD83D\uDCE6', cx, cy + h * 0.04);
+  } else if (d.kind === 'star') {
+    if (spr) {
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(w, h) / 2 - 1, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,210,63,.30)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.stroke();
+      ctx.drawImage(spr, cx - (d.iw2 || 42) / 2, cy - (d.ih2 || 42) / 2, d.iw2 || 42, d.ih2 || 42);
+    } else {
+      ctx.font = d.sfont || '47px sans-serif'; ctx.fillStyle = d.scolor || '#FFE066';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('\u2605', cx, cy + h * 0.04);
+    }
+  } else if (d.kind === 'gem') {
+    if (!node.classList.contains('taken')) {
+      ctx.fillStyle = d.el2 === 'nuoc' ? '#3FA9F5' : '#FF5A3C';
+      ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+      if (spr) ctx.drawImage(spr, cx - w / 2, cy - h / 2, w, h);
+    }
+  } else if (d.kind === 'ffly') {
+    if (node.classList.contains('taken')) ctx.globalAlpha = 0;
+    var gold = node.classList.contains('gold');
+    var gr2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+    if (gold) { gr2.addColorStop(0, '#8A5A00'); gr2.addColorStop(0.30, '#8A5A00'); gr2.addColorStop(0.38, '#FFD23E'); gr2.addColorStop(0.72, '#FFD23E'); gr2.addColorStop(1, '#FFF3BF'); }
+    else { gr2.addColorStop(0, '#26232E'); gr2.addColorStop(0.32, '#26232E'); gr2.addColorStop(0.36, '#EDEDF2'); gr2.addColorStop(1, '#EDEDF2'); }
+    ctx.fillStyle = gr2;
+    ctx.beginPath(); ctx.arc(cx, cy, w / 2, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
 function cvDrawMover(ctx, e, rect, dt) {
   var d = e.desc; if (!d) return;
   var node = e.el;
@@ -5931,6 +6229,8 @@ function cvDrawMover(ctx, e, rect, dt) {
     if (pq >= 1) e._popAt = 0;
     else { popA = pq; if (d.kind === 'char' || d.kind === 'shared' || (d.kind === 'blob' && d.sub !== 'tank')) popS = 0.3 + 0.7 * pq; }
   }
+  // Round 106: prop kinds paint procedurally — no pose, no tags.
+  if (d.kind === 'shell' || d.kind === 'slime' || d.kind === 'crown' || d.kind === 'ball' || d.kind === 'crate' || d.kind === 'star' || d.kind === 'gem' || d.kind === 'ffly') { cvDrawProp(ctx, e, d, cx, cy, op * popA, popS === 1 && e._popAt ? 0.3 + 0.7 * popA : popS); return; }
   var isAir = node.classList.contains('air'), isOut = node.classList.contains('out');
   var spr = null;
   if (d.raster) spr = d.raster.ready ? d.raster.cv : (d.prevRaster ? d.prevRaster.cv : null);
@@ -6129,6 +6429,11 @@ function cvFlush(rawGap, dt) {
     try {
       if (e.desc.sub === 'stick' && e.desc.figEl && (e.desc.figEl.dataset.pose || '') !== e.desc.rekey) cvStickSwap(e);
       else if (e.desc.kind === 'frog' && (e.el.dataset.st || '') !== e.desc.rekey) cvDescribe(e);
+      // Round 106: adopted props whose sprite depends on state
+      // classes (slime type/size, fly gold size, gem element)
+      // re-describe when the twin's class signature flips.
+      else if (e.desc.kind === 'slime' && slimeKeyOf(e.el) !== e.desc.rekey) cvDescribe(e);
+      else if ((e.desc.kind === 'ffly' || e.desc.kind === 'gem') && propKeyOf(e.el) !== e.desc.rekey) cvDescribe(e);
       // The name pill can be zero-width at first describe (its text
       // lands a render later): re-capture until it sticks, and follow
       // later name changes. Without this the pill silently never
@@ -6873,7 +7178,7 @@ function patchPositions(v) {
     if (g.blasts) syncBlasts(g.blasts);
   }
   if (g.id === 'thu-thanh') {
-    if (g.slimes) syncDyn(g.slimes, 'slime-', 'aslime', function (n, it) { n.className = 'aslime' + (it.big ? ' big' : '') + ' t-' + (it.type || 'basic') + (it.type === 'ghost' && !it.vis ? ' ghide' : ''); n.innerHTML = '<i></i><i></i>'; });
+    if (g.slimes) { syncDyn(g.slimes, 'slime-', 'aslime', function (n, it) { n.className = 'aslime' + (it.big ? ' big' : '') + ' t-' + (it.type || 'basic') + (it.type === 'ghost' && !it.vis ? ' ghide' : ''); n.innerHTML = '<i></i><i></i>'; }); syncDynCls(g.slimes, 'slime-', function (it) { return 'aslime' + (it.big ? ' big' : '') + ' t-' + (it.type || 'basic') + (it.type === 'ghost' && !it.vis ? ' ghide' : ''); }); }
     if (g.pads) g.pads.forEach(function (pd, pdi) { var pl = el('apadlv-' + pdi); if (pl) { var pt = pd.level === 0 ? (pd.cost + ' xu') : pd.level === 1 ? ('Lv1 · nâng ' + pd.cost) : 'Lv2 MAX'; if (pl._t !== pt) { pl._t = pt; pl.textContent = pt; } } var pn = el('apad-' + pdi); if (pn) { var pc = 'apad' + (pd.level ? ' built lv' + pd.level : ''); if (pn._c !== pc) { pn._c = pc; pn.className = pc; } } });
     var xn = el('xun'); if (xn) setT(xn, g.xu || 0);
     var wn = el('waven'); if (wn) setT(wn, g.wave || 1);
@@ -6932,7 +7237,7 @@ function patchPositions(v) {
       }
     }
     var ctN = el('acrateT'); if (ctN && g.crateT) moveEl(ctN, g.crateT.x, g.crateT.y, 'std');
-    if (g.gems) syncDyn(g.gems, 'tgem-', 'tgem', function (n, it) { n.className = 'tgem ' + it.el + (it.taken ? ' taken' : ''); if (!n.firstChild) n.innerHTML = '<i></i>'; });
+    if (g.gems) { syncDyn(g.gems, 'tgem-', 'tgem', function (n, it) { n.className = 'tgem ' + it.el + (it.taken ? ' taken' : ''); if (!n.firstChild) n.innerHTML = '<i></i>'; }); syncDynCls(g.gems, 'tgem-', function (it) { return 'tgem ' + it.el + (it.taken ? ' taken' : ''); }); }
     (g.gates || []).forEach(function (gt2, gi2) { var gn = el('gate-' + gi2); if (gn) gn.className = 'tgate' + (g.gateOpen ? ' open' : ''); });
     var gl2 = el('gemlua'); if (gl2 && g.gemCount) setT(gl2, g.gemCount.lua);
     var gw2 = el('gemnuoc'); if (gw2 && g.gemCount) setT(gw2, g.gemCount.nuoc);
@@ -6982,14 +7287,17 @@ function patchPositions(v) {
       syncDyn(g.flies, 'ffly-', 'ffly', null);
       for (var flI = 0; flI < g.flies.length; flI++) {
         var flN = el('ffly-' + g.flies[flI].id);
-        if (flN) flN.className = 'ffly' + (g.flies[flI].taken ? ' taken' : '') + (g.flies[flI].gold ? ' gold' : '');
+        // Round 106: was an unguarded wholesale rewrite on every
+        // apply (~57 class mutations/s — the game's style sink);
+        // the class only changes on taken/gold flips.
+        if (flN) { var fc106 = 'ffly' + (g.flies[flI].taken ? ' taken' : '') + (g.flies[flI].gold ? ' gold' : ''); if (flN._fc !== fc106) { flN._fc = fc106; flN.className = fc106 + (flN.classList && flN.classList.contains('cvhide') ? ' cvhide' : ''); } }
       }
     }
-    var fh9 = el('froghearts'); if (fh9) fh9.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
-    var ff9 = el('frogflies'); if (ff9) ff9.textContent = g.fliesEaten || 0;
-    var fc9 = el('frogcham'); if (fc9) fc9.textContent = g.chamber || 1;
-    var fhp = el('frogheartsp'); if (fhp) fhp.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
-    var ffp = el('frogfliesp'); if (ffp) ffp.textContent = g.fliesEaten || 0;
+    setT(el('froghearts'), '\u2764'.repeat(Math.max(0, g.hearts || 0))); // Round 106: setT guards — these five raw writes churned ~112 text nodes/s
+    setT(el('frogflies'), g.fliesEaten || 0);
+    setT(el('frogcham'), g.chamber || 1);
+    setT(el('frogheartsp'), '\u2764'.repeat(Math.max(0, g.hearts || 0)));
+    setT(el('frogfliesp'), g.fliesEaten || 0);
     arenaFX(v, g);
   }
   if (g.id === 'can-goc') {
@@ -7030,12 +7338,19 @@ function patchPositions(v) {
       var nn = el('ablob-' + nSeat);
       if (nn) {
         moveEl(nn, nb2.x, nb2.y, 'std', nb2.vx, nb2.vy);
-        if (g.id === 'giu-vuong-mien') nn.className = 'ablob' + (g.crown && g.crown.holder === +nSeat ? ' holder' : '');
+        // Round 106: this wholesale className rewrite ran on EVERY
+        // apply for EVERY blob — it wiped cvhide + pose classes,
+        // cvRefreshReady re-added cvhide, and the pair churned
+        // ~182 class mutations/s (the game's proven style sink).
+        // The holder flag flips rarely: write only on the flip,
+        // keeping the twin's other tokens (the R105 repair checks
+        // in poseTick/cvRefreshReady cover the flip frame itself).
+        if (g.id === 'giu-vuong-mien') { var isH106 = !!(g.crown && g.crown.holder === +nSeat); if (nn._hld !== isH106) { nn._hld = isH106; nn.className = 'ablob' + (isH106 ? ' holder' : '') + (nn.classList && nn.classList.contains('cvhide') ? ' cvhide' : ''); } }
       }
     }
     if (g.id === 'cuop-sao') {
-      var mb2 = el('mybank'); if (mb2) mb2.textContent = g.mine || 0;
-      if (g.banked) for (var bkSeat in g.banked) { var bkn = el('bankn-' + bkSeat); if (bkn) bkn.textContent = g.banked[bkSeat]; }
+      setT(el('mybank'), g.mine || 0); // Round 106: setT guards — the raw textContent writes churned a text node per seat per apply (~182 child mutations/s in cuop-sao)
+      if (g.banked) for (var bkSeat in g.banked) setT(el('bankn-' + bkSeat), g.banked[bkSeat]);
       if (g.stars) syncDyn(g.stars, 'astar-', 'astar', function (n, it) { n.className = 'astar' + (it.gold ? ' gold' : ''); if (it.gold) { if (!n.querySelector('img')) n.innerHTML = '<img class="starimg" alt="" src="' + ART + 'sprite-star.webp" onerror="this.remove()">'; } else n.textContent = '\u2605'; });
     }
     if (g.id === 'giu-vuong-mien') {
@@ -7046,8 +7361,8 @@ function patchPositions(v) {
         if (g.crown.holder && g.blobs[g.crown.holder]) { cx2 = g.blobs[g.crown.holder].x; cy2 = g.blobs[g.crown.holder].y; cvx = g.blobs[g.crown.holder].vx || 0; cvy = g.blobs[g.crown.holder].vy || 0; }
         moveEl(cr2, cx2, cy2, 'std', cvx, cvy);
       }
-      for (var hSeat in g.hold || {}) { var hn2 = el('holdn-' + hSeat); if (hn2) hn2.textContent = g.hold[hSeat]; }
-      var mh2 = el('myhold'); if (mh2) mh2.textContent = g.mine || 0;
+      for (var hSeat in g.hold || {}) setT(el('holdn-' + hSeat), g.hold[hSeat]); // Round 106: setT guards (see cuop-sao note)
+      setT(el('myhold'), g.mine || 0);
     }
     arenaFX(v, g);
   }
@@ -7057,7 +7372,7 @@ function patchPositions(v) {
     var cs = el('cstar');
     if (cs && g.star) moveEl(cs, g.star.x, g.star.y, 'std', 0, 0);
     if (g.balls) syncDynIdx(g.balls, 'nball-', 'aball');
-    var cn2 = el('checkn'); if (cn2) cn2.textContent = g.checks || 0;
+    setT(el('checkn'), g.checks || 0); // Round 106: setT guard
     var swC = el('swapChip'); if (swC) { var swD = g.swapFlash ? '' : 'none'; if (swC._d !== swD) { swC._d = swD; swC.style.display = swD; } }
     var crC = el('crashChip');
     if (crC) {
@@ -7071,9 +7386,9 @@ function patchPositions(v) {
         } else crC.style.display = 'none';
       }
     }
-    var th = el('teamhearts'); if (th) th.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
-    var thp2 = el('teamheartsp'); if (thp2) thp2.textContent = '\u2764'.repeat(Math.max(0, g.hearts || 0));
-    var cnp = el('checknp'); if (cnp) cnp.textContent = g.checks || 0;
+    setT(el('teamhearts'), '\u2764'.repeat(Math.max(0, g.hearts || 0))); // Round 106: setT guards
+    setT(el('teamheartsp'), '\u2764'.repeat(Math.max(0, g.hearts || 0)));
+    setT(el('checknp'), g.checks || 0);
   }
   if (g.id === 'day-hop' && g.blobs) {
     for (var xSeat in g.blobs) {
@@ -7086,8 +7401,8 @@ function patchPositions(v) {
     var stc = el('stuckChip'); if (stc) { var ssv = g.crateStuck ? '' : 'none'; if (stc._sv !== ssv) { stc._sv = ssv; stc.style.display = ssv; } }
     var pch = el('parChip'); if (pch) { var psv = g.parFlash ? '' : 'none'; if (pch._sv !== psv) { pch._sv = psv; pch.style.display = psv; } }
     var rch = el('resetChip'); if (rch) { var rsv = g.resetFlash ? '' : 'none'; if (rch._sv !== rsv) { rch._sv = rsv; rch.style.display = rsv; } }
-    var dv = el('delivn'); if (dv) dv.textContent = g.deliveries || 0;
-    var dvp = el('delivp'); if (dvp) dvp.textContent = g.deliveries || 0;
+    setT(el('delivn'), g.deliveries || 0); // Round 106: setT guards
+    setT(el('delivp'), g.deliveries || 0);
   }
   if (g.id === 'cheo-thuyen' && g.phase === 'row') {
     var pctR = Math.max(0, Math.min(100, (g.distance || 0) / (g.course || 400) * 100));
@@ -7493,6 +7808,23 @@ function cgFieldHTML(v, g) {
   s += '</svg></div>';
   return s;
 }
+// Round 106: the player-surface soccer fragment, shared by the
+// full playerGame render and the phase-aware partial render. The
+// wrapper's id is what the partial render re-fills at goal
+// transitions (score line + goal banner, or pads + timer bar).
+function soccerFragHTML(v, g) {
+  var h = '<div id="socfrag">';
+  var sbp = g.scoreboard || { do: 0, xanh: 0 };
+  h += '<div class="center baloo" style="font-size:21px">Bạn: ' + (g.myTeam === 'do' ? '🔴 ĐỘI ĐỎ' : '🔵 ĐỘI XANH') + ' · Đỏ ' + sbp.do + ' — ' + sbp.xanh + ' Xanh</div>';
+  if (g.phase === 'goal') {
+    h += '<div class="center baloo" style="font-size:30px">⚽ GÔÔÔL! ' + (g.goalInfo && g.goalInfo.team === 'do' ? '🔴' : '🔵') + '</div><p class="center">Đá lại từ giữa sân sau vài giây…</p>';
+  } else if (g.phase === 'soccer') {
+    h += '<div class="padwrap">' + moveHTML(g.id) + '<div class="acol">' + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '<div class="udrow"><button class="abtn sm" data-pad="u">▲<span>BỔNG</span></button><button class="abtn sm" data-pad="d">▼<span>SỆT</span></button></div></div></div>';
+    h += '<p class="center small">Chạy theo bóng, đến gần thì A = SÚT về phía bạn đang quay mặt (giữ ▲ khi bấm A = sút bổng, ▼ = sút sệt) · ▲/Y = nhảy đánh đầu · B = lướt.</p>';
+    h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
+  }
+  return h + '</div>';
+}
 function playerGame(v) {
   var g = v.game;
   var me = playerOf(v, S.seat);
@@ -7850,15 +8182,7 @@ function playerGame(v) {
       h += '</div>';
     }
   } else if (g.id === 'da-bong') {
-    var sbp = g.scoreboard || { do: 0, xanh: 0 };
-    h += '<div class="center baloo" style="font-size:21px">Bạn: ' + (g.myTeam === 'do' ? '🔴 ĐỘI ĐỎ' : '🔵 ĐỘI XANH') + ' · Đỏ ' + sbp.do + ' — ' + sbp.xanh + ' Xanh</div>';
-    if (g.phase === 'goal') {
-      h += '<div class="center baloo" style="font-size:30px">⚽ GÔÔÔL! ' + (g.goalInfo && g.goalInfo.team === 'do' ? '🔴' : '🔵') + '</div><p class="center">Đá lại từ giữa sân sau vài giây…</p>';
-    } else if (g.phase === 'soccer') {
-      h += '<div class="padwrap">' + moveHTML(g.id) + '<div class="acol">' + abtnsHTML(g.id, 'SÚT', 'LƯỚT') + '<div class="udrow"><button class="abtn sm" data-pad="u">▲<span>BỔNG</span></button><button class="abtn sm" data-pad="d">▼<span>SỆT</span></button></div></div></div>';
-      h += '<p class="center small">Chạy theo bóng, đến gần thì A = SÚT về phía bạn đang quay mặt (giữ ▲ khi bấm A = sút bổng, ▼ = sút sệt) · ▲/Y = nhảy đánh đầu · B = lướt.</p>';
-      h += '<div class="tbar"><i data-start="' + (g.endsAt - (g.phaseDur || 90000)) + '" data-end="' + g.endsAt + '" style="width:100%"></i></div>';
-    }
+    h += soccerFragHTML(v, g);
   } else if (g.id === 'ech-op') {
     h += '<div class="center baloo" style="font-size:20px">Màn ' + (g.chamber || 1) + '/' + (g.chambersTotal || 3) + ' · Tim đội: <span id="frogheartsp" style="color:#FFD7DE">' + '❤'.repeat(Math.max(0, g.hearts || 0)) + '</span> · 🐝 <span id="frogfliesp">' + (g.fliesEaten || 0) + '</span>/' + (g.fliesTotal || 9) + '</div>';
     if (g.phase === 'frogClear') {
