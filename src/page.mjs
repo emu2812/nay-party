@@ -1621,6 +1621,200 @@ function teleTick() {
   var s = teleMake();
   if (s) telePend = s;
 }
+// ---------------------------------------------------------------------
+// Round 107 — REAL-MACHINE FRAME-PERFORMANCE BEACON. Rounds 97-106
+// certified smoothness in the sandbox rig (SwiftShader, 60 Hz rAF cap,
+// DPR 1) and the user's real machine (~144 Hz Windows Chrome, modest
+// laptop) still lags in every game: the rig proxies are not the
+// machine. This collector measures the actual device during actual
+// matches and ships one small aggregate JSON every ~30 s of play and
+// at match end to POST /api/perf (stored server-side, 7-day TTL,
+// latest ~200 reports). Frame statistics ONLY: no player names,
+// no room codes, no input content.
+// Overhead discipline: the per-frame hook (perfFrame, fed the delta
+// rafLoop already computed) is one branch, one store into a
+// preallocated ring buffer and a few counter bumps — no allocation,
+// no DOM, no clock reads. Percentiles are computed only at flush
+// (every ~30 s) and, downsampled, at the netmeter's existing 500 ms
+// cadence. Sending is fire-and-forget (sendBeacon, else fetch
+// keepalive), wrapped in try/catch, never retried: a failed beacon
+// must be invisible to the game. Segment lifecycle (match start/end,
+// mode, periodic flush) is decided in perfTick on tick()'s existing
+// 150 ms timer, never per frame.
+var PF = { on: false, key: '', game: '', mode: '', role: '', hr: 0, seats: 0, bots: 0,
+  buf: new Float32Array(8192), mbuf: new Float32Array(1024), idx: 0, bufN: 0,
+  frames: 0, sum: 0, max: 0, over50: 0, stalls: 0, applies: 0,
+  ltN: 0, ltMs: 0, ltObs: false, winStart: 0, winStartPerf: 0, seg: 0, gl: null, glTried: false };
+var PF_LT = null;
+function perfLtInit() {
+  if (PF_LT || PF.ltObs) return;
+  try {
+    if (typeof PerformanceObserver === 'undefined') return;
+    PF_LT = new PerformanceObserver(function (list) {
+      try {
+        if (!PF.on) return;
+        var es = list.getEntries();
+        for (var i = 0; i < es.length; i++) {
+          if (es[i].startTime >= PF.winStartPerf - 5) { PF.ltN++; PF.ltMs += es[i].duration; }
+        }
+      } catch (e) {}
+    });
+    PF_LT.observe({ entryTypes: ['longtask'] });
+    PF.ltObs = true;
+  } catch (e) { PF_LT = null; PF.ltObs = false; }
+}
+function perfFrame(dt, hadPrev) {
+  if (!PF.on || !hadPrev) return;
+  if (!(dt > 0)) return;
+  if (dt > 1000) { PF.stalls++; return; } // hidden tab / sleep: rAF was paused, this is not a frame
+  PF.buf[PF.idx] = dt;
+  PF.idx = (PF.idx + 1) & 8191;
+  if (PF.bufN < 8192) PF.bufN++;
+  PF.frames++; PF.sum += dt;
+  if (dt > PF.max) PF.max = dt;
+  if (dt > 50) { PF.over50++; if (!PF.ltObs) { PF.ltN++; PF.ltMs += dt; } }
+}
+function perfApply() { if (PF.on) PF.applies++; }
+function perfRtcOn() {
+  try { return !!(typeof rtcMe !== 'undefined' && rtcMe && rtcMe.pc && rtcMe.pc.connectionState === 'connected'); } catch (e) { return false; }
+}
+function perfMode(v) {
+  if (S.localActive) return S.hostRun ? 'host-run-host' : 'local';
+  if (S.role === 'player' && v && v.as === 'ctrl') return 'controller';
+  if ((v && v.hrRemote) || perfRtcOn()) return 'host-run-remote';
+  if (S.role === 'host' && v && v.hostRun) return 'host-run-host';
+  return 'do-run-own-screen';
+}
+function perfHr(v, mode) {
+  return (mode === 'host-run-host' || mode === 'host-run-remote' || (v && v.hrRemote) || perfRtcOn()) ? 1 : 0;
+}
+function perfCounts(v) {
+  var seats = 0, bots = 0;
+  if (v && v.players) {
+    seats = v.players.length;
+    for (var i = 0; i < v.players.length; i++) if (v.players[i].type === 'bot') bots++;
+  }
+  PF.seats = seats; PF.bots = bots;
+}
+function perfResetWindow() {
+  PF.idx = 0; PF.bufN = 0; PF.frames = 0; PF.sum = 0; PF.max = 0;
+  PF.over50 = 0; PF.stalls = 0; PF.applies = 0; PF.ltN = 0; PF.ltMs = 0;
+  PF.winStart = Date.now();
+  PF.winStartPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+}
+function perfGl() {
+  if (PF.glTried) return PF.gl;
+  PF.glTried = true;
+  try {
+    var cv = document.createElement('canvas');
+    var gl = cv.getContext('webgl') || cv.getContext('experimental-webgl');
+    if (gl) {
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) PF.gl = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '').slice(0, 160) || null;
+      var lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch (e) { PF.gl = null; }
+  return PF.gl;
+}
+function perfPct(sorted, q) {
+  if (!sorted.length) return 0;
+  var i = Math.floor(q * (sorted.length - 1) + 0.5);
+  return sorted[Math.max(0, Math.min(sorted.length - 1, i))];
+}
+function perfR2(x) { return Math.round(x * 100) / 100; }
+function perfSend(rep) {
+  try {
+    var body = JSON.stringify(rep);
+    if (!body || body.length > 3500) return;
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/perf', body)) return;
+    if (typeof fetch === 'function') fetch('/api/perf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+  } catch (e) {}
+}
+function perfFlush(reason, endSeg) {
+  try {
+    var nowMs = Date.now();
+    var winMs = Math.max(1, nowMs - PF.winStart);
+    if (PF.on && PF.frames >= 30 && PF.bufN >= 30) {
+      var a = PF.buf.slice(0, PF.bufN); a.sort();
+      var mean = PF.sum / PF.frames;
+      // Estimated display refresh: the 5th-percentile frame delta
+      // clusters on the vsync interval even when the game renders
+      // below refresh (a 72 fps render on a 144 Hz panel still shows
+      // occasional 6.9 ms deltas); snap to a common panel rate when
+      // close, else report the raw estimate.
+      var p05 = perfPct(a, 0.05);
+      var hz = null;
+      if (p05 >= 2 && p05 <= 40) {
+        var rawHz = 1000 / p05;
+        var rates = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
+        var best = null, bestErr = 1e9;
+        for (var i = 0; i < rates.length; i++) {
+          var err = Math.abs(rates[i] - rawHz) / rates[i];
+          if (err < bestErr) { bestErr = err; best = rates[i]; }
+        }
+        hz = bestErr <= 0.06 ? best : Math.round(rawHz);
+      }
+      perfSend({ v: 1, ts: nowMs, build: (typeof PAGE_V !== 'undefined' ? PAGE_V : ''), seg: PF.seg, flush: reason,
+        game: PF.game, mode: PF.mode, role: PF.role, hr: PF.hr, seats: PF.seats, bots: PF.bots,
+        winMs: winMs, frames: PF.frames, buf: PF.bufN,
+        ft: { p50: perfR2(perfPct(a, 0.5)), p90: perfR2(perfPct(a, 0.9)), p99: perfR2(perfPct(a, 0.99)), max: perfR2(PF.max), mean: perfR2(mean), over50: PF.over50 },
+        fps: Math.round(10000 / mean) / 10, hz: hz,
+        lt: { src: PF.ltObs ? 'observer' : 'gap', n: PF.ltN, ms: Math.round(PF.ltMs) },
+        apply: { n: PF.applies, rate: Math.round(PF.applies * 10000 / winMs) / 10 },
+        stalls: PF.stalls,
+        vw: window.innerWidth || 0, vh: window.innerHeight || 0,
+        dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+        hc: navigator.hardwareConcurrency || null,
+        dm: navigator.deviceMemory || null,
+        gl: perfGl(),
+        ua: String(navigator.userAgent || '').slice(0, 180) });
+    }
+  } catch (e) {}
+  PF.seg++;
+  perfResetWindow();
+  if (endSeg) { PF.on = false; PF.key = ''; }
+}
+function perfTick() {
+  try {
+    var v = S.view;
+    var playing = !!(v && v.phase === 'playing' && v.game && S.role && !S.parked);
+    if (!playing) { if (PF.on) perfFlush('end', true); return; }
+    var mode = perfMode(v);
+    var key = v.game.id + '|' + mode;
+    if (!PF.on || PF.key !== key) {
+      if (PF.on) perfFlush('end', true);
+      perfLtInit();
+      PF.on = true; PF.key = key; PF.game = v.game.id; PF.mode = mode; PF.role = S.role;
+      PF.hr = perfHr(v, mode);
+      perfCounts(v);
+      perfResetWindow();
+      return;
+    }
+    PF.role = S.role; PF.hr = perfHr(v, mode); perfCounts(v);
+    if (Date.now() - PF.winStart >= 30000 && PF.frames > 0) perfFlush('periodic', false);
+  } catch (e) {}
+}
+function perfMeterText() {
+  try {
+    if (!PF.on || PF.bufN < 30) return '';
+    var stride = Math.ceil(PF.bufN / 1024);
+    var m = 0;
+    for (var i = 0; i < PF.bufN; i += stride) PF.mbuf[m++] = PF.buf[i];
+    var s = PF.mbuf.subarray(0, m); s.sort();
+    var p99 = s[Math.min(m - 1, Math.floor(0.99 * m))];
+    return ' · p99 ' + Math.round(p99) + 'ms · tác vụ dài ' + PF.ltN;
+  } catch (e) { return ''; }
+}
+try {
+  document.addEventListener('visibilitychange', function () { if (document.hidden && PF.on) perfFlush('hide', false); });
+  window.addEventListener('pagehide', function () { if (PF.on) perfFlush('hide', true); });
+} catch (e) {}
+// Rig/debug handle (same pattern as __NP_ENGINE): lets the test rig
+// read collector state and time the per-frame hook. No game data.
+window.__NP_PERF = { frame: perfFrame, apply: perfApply, tick: perfTick,
+  flush: function () { perfFlush('end', true); },
+  state: function () { return { on: PF.on, game: PF.game, mode: PF.mode, role: PF.role, frames: PF.frames, bufN: PF.bufN, applies: PF.applies, ltN: PF.ltN, ltObs: PF.ltObs, seg: PF.seg }; } };
 // Stale-view watchdog. poll()'s own failure counter only counts failures
 // spaced >=600ms apart, so when polls fail FAST (flaky WiFi against the
 // 120ms in-game poll) an outage never registers and the screen can sit
@@ -1679,7 +1873,7 @@ function poll() {
   lastPollAt = tPoll;
   var pollT0 = Date.now();
   api(stateUrl(), null, function (v) {
-    if (v && v.ok) { S._pollRtt = Date.now() - pollT0; S.claimNext = false; if (v.takenOver) { park(); return; } specUpgrade(v); if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
+    if (v && v.ok) { S._pollRtt = Date.now() - pollT0; S.claimNext = false; if (v.takenOver) { park(); return; } specUpgrade(v); if (v._sig) rtcSigScan(v._sig); S.failN = 0; S.failSince = 0; if (!viewStale(v) && !S.localActive) { var gapP = Date.now(); if (S.lastStateAt) { S._gapH = S._gapH || []; S._gapHT = S._gapHT || []; S._gapH.push(gapP - S.lastStateAt); S._gapHT.push(gapP); if (S._gapH.length > 20) { S._gapH.shift(); S._gapHT.shift(); } } S.lastStateAt = gapP; S._lastSrc = 'http'; perfApply(); S.view = v; noteServerTime(v.serverNow); render(); patchPositions(v); hostKbAutoSeat(v); hrMaybeAdopt(v); } noteOk(); return; }
     if (v && v.net) {
       // No answer at all (offline / DNS / non-JSON reply): the room may
       // well still exist, so keep waiting — but never spin on the
@@ -2020,6 +2214,7 @@ function hrPump() {
       var vw = null;
       try { vw = E.buildView(L.room, 'player', p.seat); } catch (e) { vw = null; }
       if (!vw) continue;
+      vw.hrRemote = 1; // Round 107: the relayed view carries no hostRun marker (the mirror has none) — stamp it so the receiving page's perf beacon can classify host-run-remote vs DO-run
       views[p.seat] = vw;
       if (vw.ack && L.hrAckPushed) L.hrAckPushed[p.seat] = vw.ack.ackOf;
     }
@@ -2036,7 +2231,7 @@ function hrPump() {
   if (L.hrSpecCount > 0 && (changed || ackDirty || L.hrSpecCount !== L.hrSpecSeen)) {
     var svw = null;
     try { svw = E.buildView(L.room, 'spectator', null); } catch (e) { svw = null; }
-    if (svw) views[0] = svw;
+    if (svw) { svw.hrRemote = 1; views[0] = svw; } // Round 107 stamp, as above
   }
   if (L.hrSpecCount !== L.hrSpecSeen) L.hrSpecSeen = L.hrSpecCount;
   if (wsOpen() && wsConn) {
@@ -2332,6 +2527,7 @@ function localMirror() {
 }
 function localApply() {
   var E = window.__NP_ENGINE; if (!E || !L.room) return;
+  perfApply(); // Round 107 beacon: view-apply rate (local + host-run-host path)
   L._applyAt = Date.now(); // Round 99: shared apply clock — every publish path stamps it, the play-phase publishers respect it
   var v = E.buildView(L.room, 'host', null);
   // NOTE: S.sig must NOT be cleared here. Clearing it defeats
@@ -2764,7 +2960,7 @@ function wsEnsure() {
       S._lastSrc = 'ws';
       S.lastStateAt = gapNow;
       S.lastWsAt = gapNow;
-      S.failN = 0; S.failSince = 0; if (!S.localActive) { S.view = msg.view; noteServerTime(msg.view.serverNow); render(); patchPositions(msg.view); } noteOk();
+      S.failN = 0; S.failSince = 0; if (!S.localActive) { perfApply(); S.view = msg.view; noteServerTime(msg.view.serverNow); render(); patchPositions(msg.view); } noteOk();
       hrMaybeAdopt(msg.view);
     } else if (msg.type === 'input' && msg.items) {
       // Round 86: relayed remote inputs for the match THIS page
@@ -6510,9 +6706,15 @@ var PRED_GAMES = { 'day-ra': 1, 'ne-dan': 1, 'cuop-sao': 1, 'giu-vuong-mien': 1,
 var OWN_DELAY_MS = 12;
 function ownMover(id) {
   if (id === 'sharedblob') return true;
-  var m = /^(ablob|aplane|achar|afrog)-([0-9]+)$/.exec(id);
-  if (!m) return false;
-  var seat = +m[2];
+  // Round 107: prefix parse instead of a regex exec — this runs per
+  // mover per frame in rafLoop/moveEl (7.1k calls in a 12 s x10
+  // attribution window) and the id shapes are fixed.
+  var dash = id ? id.lastIndexOf('-') : -1;
+  if (dash < 1) return false;
+  var pre = id.slice(0, dash);
+  if (pre !== 'ablob' && pre !== 'aplane' && pre !== 'achar' && pre !== 'afrog') return false;
+  var seat = +id.slice(dash + 1);
+  if (!(seat > 0)) return false;
   if (S.role === 'player') return seat === S.seat;
   if (S.hostPlayer && seat === S.hSeat) return true;
   var v = S.view;
@@ -6548,7 +6750,15 @@ function predPadFor(id) {
   // interpolation path.
   var vb = v.game.blobs ? v.game.blobs[seat] : null;
   if (vb && typeof vb.pm === 'number') {
-    return { u: !!(vb.pm & 1), d: !!(vb.pm & 2), l: !!(vb.pm & 4), r: !!(vb.pm & 8), a: !!(vb.pm & 16), b: !!(vb.pm & 32), x: !!(vb.pm & 64), y: !!(vb.pm & 128) }; // Round 50: keys are u/d/l/r like every other pad — the old up/down/left/right names never matched the integrator, so remote humans silently got no pad prediction at all, only anchor-velocity following (a rubber-band on every turn)
+    // Round 107: cache the decoded pad per seat — predPadFor runs per
+    // mover per frame and the bitmask changes at push cadence, so the
+    // old fresh object per call was pure GC churn. Callers only read.
+    var pc = S._pmCache || (S._pmCache = {});
+    var ent = pc[seat];
+    if (!ent || ent.pm !== vb.pm) {
+      ent = pc[seat] = { pm: vb.pm, pad: { u: !!(vb.pm & 1), d: !!(vb.pm & 2), l: !!(vb.pm & 4), r: !!(vb.pm & 8), a: !!(vb.pm & 16), b: !!(vb.pm & 32), x: !!(vb.pm & 64), y: !!(vb.pm & 128) } }; // Round 50: keys are u/d/l/r like every other pad — the old up/down/left/right names never matched the integrator, so remote humans silently got no pad prediction at all, only anchor-velocity following (a rubber-band on every turn)
+    }
+    return ent.pad;
   }
   return null;
 }
@@ -6752,6 +6962,7 @@ function rafLoop(ts) {
   // read-only UI text and has no business in the frame budget.
   var rawGap = S.rafLast ? nowMs - S.rafLast : 16; // uncapped: the quality governor reads the true gap
   var dt = S.rafLast ? Math.min(100, nowMs - S.rafLast) : 16;
+  perfFrame(rawGap, !!S.rafLast); // Round 107 beacon: one ring-buffer store, no allocation (see PF)
   S.rafLast = nowMs;
   // Round 22 — single clock: drive the local engine here, on the frame
   // clock, instead of the old separate 31ms timer (see localStart).
@@ -6777,6 +6988,28 @@ function rafLoop(ts) {
   var ks = 1 - Math.exp(-dt / (RAF_TAU * 6));
   var nowS = serverNow();
   var rectCache = [];
+  // Round 107: the render-delay target is a property of the CHANNEL,
+  // not of any mover — compute it ONCE per frame, here. It used to be
+  // recomputed inside the mover loop: freshGaps + a slice/sort
+  // percentile per mover per frame (allocation churn scaling with
+  // mover count AND refresh rate), and worse, the <=2 ms/frame glide
+  // mutated S._rDelayCur once PER MOVER, so with a dozen movers the
+  // delay stepped ~24 ms per frame and movers later in the loop
+  // rendered at a different delay than earlier ones in the same
+  // frame. The sizing rules and their measured rationale stay with
+  // the interpolation code below (Rounds 32/52/57/73/97); only the
+  // computation moved. Local/host-page modes snap to one tick and
+  // never read the network gap history (Round 57/97), as before.
+  if (S.localActive) S._rDelayCur = TICK_MS_CLIENT;
+  else {
+    var gapHist = freshGaps((S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH, (S._gapWs && S._gapWs.length >= 6) ? S._gapWsT : S._gapHT);
+    var gapP90 = pctOf(gapHist, 0.9) || medOf(gapHist) || 63;
+    var rDelayT = gapP90 <= 85 ? 0 : Math.min(160, Math.max(40, (gapP90 - 15) * 0.9));
+    if (rDelayT < 75) rDelayT = 75;
+    if (S._rDelayCur === undefined) S._rDelayCur = rDelayT;
+    else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
+    else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
+  }
   for (var id in S.raf) {
     var e = S.raf[id];
     if (e.el.isConnected === false) { delete S.raf[id]; continue; }
@@ -6915,14 +7148,13 @@ function rafLoop(ts) {
     // and snapped all match long. The 90th-percentile gap is the
     // honest size of the hole the buffer must cover. On a truly
     // clean channel (p90 <= 85 ms) the delay stays zero.
-    var gapHist = freshGaps((S._gapWs && S._gapWs.length >= 6) ? S._gapWs : S._gapH, (S._gapWs && S._gapWs.length >= 6) ? S._gapWsT : S._gapHT);
-    var gapP90 = pctOf(gapHist, 0.9) || medOf(gapHist) || 63;
+    // (S._rDelayCur itself is computed once per frame above the
+    // mover loop — Round 107 hoist; the notes below are its rules.)
     // Round 73: the delay cap drops 240 -> 160 ms. On a lumpy
     // channel (the remote-play complaint) a 240 ms buffer made
     // every other mover feel a quarter-second late all the time;
     // a 160 cap trades rare short extrapolation over a hole for
     // a world that answers noticeably sooner.
-    var rDelayT = gapP90 <= 85 ? 0 : Math.min(160, Math.max(40, (gapP90 - 15) * 0.9));
     // Round 52: a hard floor of 75 ms on the render delay for
     // non-ballistic movers, on EVERY channel. Measured cause (real
     // play, trajectory logs of all 15 mover games): at delay 0 the
@@ -6938,7 +7170,6 @@ function rafLoop(ts) {
     // player's own blob is predicted separately and unaffected.
     // Ballistic movers keep a short delay (capped where rt is
     // computed): their extrapolation is exact, so they stay current.
-    if (rDelayT < 75) rDelayT = 75;
     // Round 57: LOCAL play must never read the network gap history.
     // The mirror's snapshots arrive on the local tick (62.5 ms,
     // metronomic), but the history is written by the server room's
@@ -6975,7 +7206,6 @@ function rafLoop(ts) {
     // proof in ROUND97_NOTES), so the Bloop gap is closed on the
     // render side instead: Bloop draws a 60 Hz sim with ~0 delay;
     // we draw a 16 Hz sim exactly one tick behind truth, smoothly.
-    if (S.localActive) rDelayT = TICK_MS_CLIENT;
     // Round 35 note: local play keeps this same gap-driven delay
     // (its history is empty, so the delay is 0 and movers render at
     // the newest anchor). A fixed one-tick local delay was tried
@@ -6987,9 +7217,6 @@ function rafLoop(ts) {
     // frame): the rolling median steps as samples enter and leave,
     // and a stepping delay makes the render clock wobble, which is
     // visible as judder all by itself.
-    if (S._rDelayCur === undefined || S.localActive) S._rDelayCur = rDelayT;
-    else if (S._rDelayCur < rDelayT) S._rDelayCur = Math.min(rDelayT, S._rDelayCur + 2);
-    else if (S._rDelayCur > rDelayT) S._rDelayCur = Math.max(rDelayT, S._rDelayCur - 2);
     // Round 97: the one-tick interpolation delay above applies
     // to every mover EXCEPT the local seats' own movers. Measured
     // reason (probe97, weak profile, dua-may-bay): routing the
@@ -7442,6 +7669,7 @@ function patchPositions(v) {
 }
 
 function tick() {
+  perfTick(); // Round 107 beacon segment lifecycle on this existing 150 ms timer
   paintQr();
   // Round 22: while a local game runs, the server-side machinery below
   // is dead weight — watchdog/wsWatchdog/engLoad/versionCheck and the
@@ -7507,8 +7735,8 @@ function tick() {
       var labM = lagM == null ? '' : (lagM < 150 ? ' · mạng tốt' : (lagM <= 500 ? ' · mạng hơi chậm' : ' · mạng chậm'));
       var hN = 0, hW = 0;
       if (S._hitch) { var cutH = Date.now() - 10000; S._hitch = S._hitch.filter(function (h) { return h.t > cutH; }); hN = S._hitch.length; for (var hi = 0; hi < hN; hi++) if (S._hitch[hi].d > hW) hW = S._hitch[hi].d; }
-      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' + rtcTeleText() : ' · TẠI CHỖ — không qua mạng') + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
-      else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + labM + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
+      if (S.localActive) nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + (S.hostRun ? ' · VÁN CHẠY TRÊN MÁY NÀY — bạn bè nối qua mạng' + rtcTeleText() : ' · TẠI CHỖ — không qua mạng') + perfMeterText() + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
+      else nmEl.textContent = '⚡ ' + (fpsM ? fpsM + ' fps' : '— fps') + ' · ping ' + (rttM != null ? rttM + 'ms' : '—') + ' · nhịp ' + (gapM != null ? gapM + 'ms' : '—') + (S._lastSrc ? ' · ' + S._lastSrc : '') + labM + perfMeterText() + (hN ? ' · khựng ' + hN + ' (nặng nhất ' + hW + 'ms)' : '');
       nmEl.style.display = '';
     }
   } else if (nmEl) nmEl.style.display = 'none';

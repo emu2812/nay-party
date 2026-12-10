@@ -1,6 +1,96 @@
 /*__ENGINE_BUNDLE__*/
 /*__PAGE_V__*/
 /*__QR_BUNDLE__*/
+
+// ---------------------------------------------------------------------------
+// Round 107 — REAL-MACHINE FRAME-PERFORMANCE BEACON (server half).
+// The page collector (see PF in page.mjs) POSTs one small aggregate
+// frame-statistics JSON every ~30 s of play and at match end; reports
+// are stored as a capped array (latest 200, 7-day TTL) under one key
+// in the existing ROOMS KV namespace (the rooms fallback binding —
+// rooms themselves live in the Durable Object, so this is the only
+// steady KV writer: one put per flush, a handful per match, far
+// under the free-tier daily write budget). A single-key array is
+// deliberate: it needs only get/put (works identically on real KV
+// and the rig stub), pruning is a slice, and the read endpoint is
+// one get. The trade-off is read-modify-write: two clients flushing
+// in the same instant can lose one report, and KV's eventual
+// consistency can serve a slightly stale list for up to ~a minute —
+// both acceptable for a diagnostic beacon, neither affects gameplay.
+// SECURITY/PRIVACY: there is no auth in this app, so the stored
+// object is REBUILT here from a whitelist of numeric/enum/capped
+// string fields — a buggy or hostile client cannot smuggle player
+// names, room codes, tokens or anything else into storage, and the
+// GET endpoint therefore exposes frame statistics and device shape
+// (viewport, DPR, core count, GPU renderer string, UA) only.
+const PERF_KEY = 'perf:reports:v1';
+const PERF_MODES = { local: 1, 'host-run-host': 1, 'host-run-remote': 1, 'do-run-own-screen': 1, controller: 1 };
+function perfNum(x, lo, hi, dflt) {
+  const n = typeof x === 'number' ? x : NaN;
+  if (!Number.isFinite(n)) return dflt;
+  return Math.min(hi, Math.max(lo, n));
+}
+function perfInt(x, lo, hi, dflt) {
+  const n = perfNum(x, lo, hi, NaN);
+  return Number.isFinite(n) ? Math.round(n) : dflt;
+}
+function perfStr(x, cap) {
+  if (typeof x !== 'string') return null;
+  const s = x.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, cap);
+  return s || null;
+}
+function perfSanitize(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  if (b.v !== 1) return null;
+  if (!PERF_MODES[b.mode]) return null;
+  if (typeof b.game !== 'string' || !/^[a-z0-9-]{1,32}$/.test(b.game)) return null;
+  const ft = (b.ft && typeof b.ft === 'object' && !Array.isArray(b.ft)) ? b.ft : {};
+  const lt = (b.lt && typeof b.lt === 'object' && !Array.isArray(b.lt)) ? b.lt : {};
+  const ap = (b.apply && typeof b.apply === 'object' && !Array.isArray(b.apply)) ? b.apply : {};
+  return {
+    v: 1,
+    ts: perfInt(b.ts, 0, 4102444800000, 0),
+    build: perfStr(b.build, 32) || '',
+    seg: perfInt(b.seg, 0, 100000, 0),
+    flush: (b.flush === 'periodic' || b.flush === 'end' || b.flush === 'hide') ? b.flush : 'end',
+    game: b.game,
+    mode: b.mode,
+    role: (b.role === 'host' || b.role === 'player' || b.role === 'spectator') ? b.role : '',
+    hr: b.hr ? 1 : 0,
+    seats: perfInt(b.seats, 0, 12, 0),
+    bots: perfInt(b.bots, 0, 12, 0),
+    winMs: perfInt(b.winMs, 0, 3600000, 0),
+    frames: perfInt(b.frames, 0, 10000000, 0),
+    buf: perfInt(b.buf, 0, 8192, 0),
+    ft: {
+      p50: perfNum(ft.p50, 0, 5000, 0), p90: perfNum(ft.p90, 0, 5000, 0),
+      p99: perfNum(ft.p99, 0, 5000, 0), max: perfNum(ft.max, 0, 5000, 0),
+      mean: perfNum(ft.mean, 0, 5000, 0), over50: perfInt(ft.over50, 0, 1000000, 0),
+    },
+    fps: perfNum(b.fps, 0, 1000, 0),
+    hz: b.hz == null ? null : perfInt(b.hz, 1, 1000, null),
+    lt: { src: lt.src === 'observer' ? 'observer' : 'gap', n: perfInt(lt.n, 0, 100000, 0), ms: perfInt(lt.ms, 0, 3600000, 0) },
+    apply: { n: perfInt(ap.n, 0, 1000000, 0), rate: perfNum(ap.rate, 0, 1000, 0) },
+    stalls: perfInt(b.stalls, 0, 100000, 0),
+    vw: perfInt(b.vw, 0, 20000, 0),
+    vh: perfInt(b.vh, 0, 20000, 0),
+    dpr: perfNum(b.dpr, 0, 10, 1),
+    hc: b.hc == null ? null : perfInt(b.hc, 1, 1024, null),
+    dm: b.dm == null ? null : perfNum(b.dm, 0, 1024, null),
+    gl: perfStr(b.gl, 160),
+    ua: perfStr(b.ua, 180) || '',
+  };
+}
+async function perfLoad(env) {
+  if (!env.ROOMS) return [];
+  const raw = await env.ROOMS.get(PERF_KEY).catch(() => null);
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
 export default {
   async fetch(request, env, ctx) {
     // A malformed request target must never escape as an unhandled
@@ -31,6 +121,42 @@ export default {
     }
     if (!path.startsWith('/api/')) {
       return new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+    if (path === '/api/perf') {
+      // Round 107 beacon endpoint (see perfSanitize above). POST
+      // stores one sanitized report and answers 204; GET returns
+      // the stored reports oldest-to-newest (?limit=N, default 50,
+      // max 200) so the main agent can read the user's real-machine
+      // numbers after their sessions. Garbage is rejected with 400,
+      // storage failures are swallowed into 204 — this endpoint
+      // must never throw into a game.
+      try {
+        if (request.method === 'GET') {
+          const reports = await perfLoad(env);
+          let limit = parseInt(url.searchParams.get('limit') || '50', 10);
+          if (!Number.isFinite(limit) || limit < 1) limit = 50;
+          if (limit > 200) limit = 200;
+          return json({ ok: true, count: reports.length, kv: !!env.ROOMS, reports: reports.slice(-limit) });
+        }
+        if (request.method !== 'POST') return fail('Không tìm thấy đường dẫn.', 404);
+        const text = await request.text().catch(() => '');
+        if (!text || text.length > 4096) return fail('Báo cáo không hợp lệ.', 400);
+        let body = null;
+        try { body = JSON.parse(text); } catch (e) { return fail('Báo cáo không hợp lệ.', 400); }
+        const rep = perfSanitize(body);
+        if (!rep) return fail('Báo cáo không hợp lệ.', 400);
+        if (env.ROOMS) {
+          rep.serverTs = Date.now();
+          const reports = await perfLoad(env);
+          reports.push(rep);
+          const capped = reports.length > 200 ? reports.slice(-200) : reports;
+          await env.ROOMS.put(PERF_KEY, JSON.stringify(capped), { expirationTtl: 7 * 24 * 3600 }).catch(() => {});
+        }
+        return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+      } catch (e) {
+        if (request.method === 'GET') return fail('Lỗi máy chủ.', 500);
+        return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+      }
     }
     try {
       if (path === '/api/rooms' && request.method === 'POST') {
